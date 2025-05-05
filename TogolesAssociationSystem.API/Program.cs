@@ -1,20 +1,17 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using TogoleseSolidarity.API.Middleware;
 using TogoleseSolidarity.Application.AutoMapper;
+using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
-using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Infrastructure.Repositories;
-using TogoleseSolidarity.API.Middleware;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Identity.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,13 +20,37 @@ builder.Services.AddControllers();
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddApplicationInsightsTelemetry();
 
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
-//var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
+var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
-
+// Dynamically set the policy
+var policy = azureAdB2CConfig.SignUpSignInPolicyId.ToString();
+var authority = string.Format("https://{0}.b2clogin.com/{1}/{2}/v2.0", azureAdB2CConfig.TenantId, azureAdB2CConfig.TenantId, policy);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAdB2C"));
+    .AddJwtBearer(options =>
+    {
+        builder.Configuration.Bind("AzureAdB2C", options);
+        options.Authority = authority;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            SaveSigninToken = true,
+            ValidateLifetime = true,
+            ValidateAudience = true,
+            ValidateIssuer = true,
+            ValidAudiences = [builder.Configuration["AzureAdB2C:Audience"]],
+            ValidIssuer = authority,
+        };
+        options.Audience = azureAdB2CConfig.ClientId;
+    })
+    .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+    {
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Strict;
+    });
 
 //builder.Services.AddSwaggerGen(o =>
 //{

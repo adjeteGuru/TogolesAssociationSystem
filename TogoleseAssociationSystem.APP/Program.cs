@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -11,21 +12,31 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7203/") });
 
-builder.Services.AddHttpClient("TogoleseSolidarity.API", client => client.BaseAddress = new Uri("https://localhost:7203/"))
-    .AddHttpMessageHandler<BaseAddressAuthorizationMessageHandler>();
+// Configure a single HttpClient instance with optional authorization
+builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
+{
+    client.BaseAddress = new Uri("https://localhost:7203/");
+}).AddHttpMessageHandler(sp =>
+{
+    // Ensure a new instance of AuthorizationMessageHandler is created for each request
+    return sp.GetRequiredService<AuthorizationMessageHandler>()
+        .ConfigureHandler(
+            authorizedUrls: new[] { "https://localhost:7203/" },
+            scopes: new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" });
+});
 
-//builder.Services.AddHttpClient("B2CSystemPractice.ServerAPI", client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress))
-//    .AddHttpMessageHandler<BaseAddressAuthorizationMessageHandler>();
-
-// Supply HttpClient instances that include access tokens when making requests to the server project
+// Register the HttpClient for general use
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
 
+// Register application services
+builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddScoped<IAlertService, AlertService>();
+
+// Configure MSAL authentication
 builder.Services.AddMsalAuthentication(options =>
 {
     builder.Configuration.Bind("AzureAdB2C", options.ProviderOptions.Authentication);
-    options.ProviderOptions.DefaultAccessTokenScopes.Add("https://togolesesolidarity.onmicrosoft.com/363da589-99ba-4069-944a-a8a3147ca765/User.ReadWrite");
+    options.ProviderOptions.DefaultAccessTokenScopes.Add("https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite");
 });
-builder.Services.AddScoped<IMemberService, MemberService>();
-builder.Services.AddScoped<IAlertService, AlertService>();
 
 await builder.Build().RunAsync();

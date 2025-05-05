@@ -18,7 +18,7 @@ namespace TogoleseSolidarity.API.Controllers;
 public class MemberController(IMemberService memberService, IMapper mapper, ILogger<MemberController> logger) : ControllerBase
 {
 
-    //[Authorize]
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetAllMembersAsync(string? filter = null)
     {

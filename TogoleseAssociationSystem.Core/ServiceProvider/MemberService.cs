@@ -1,6 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using TogoleseSolidarity.Core.DTOs;
@@ -14,15 +16,17 @@ public class MemberService : IMemberService
     private readonly HttpClient httpClient;
     private readonly IAlertService alertService;
     private readonly ILogger<MemberService> logger;
+    private readonly IAccessTokenProvider tokenProvider;
     private static string RequestUri = "api/member";
     private static string MembershipUri = "api/membership";
     private static string ClaimUri = "api/claim";
 
-    public MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger)
+    public MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger, IAccessTokenProvider tokenProvider)
     {
         this.httpClient = httpClient;
         this.alertService = alertService;
         this.logger = logger;
+        this.tokenProvider = tokenProvider;
     }
 
     public async Task<MemberRead> GetMemberByIdAsync(Guid id)
@@ -59,6 +63,12 @@ public class MemberService : IMemberService
     public async Task<IEnumerable<MemberRead>> GetMembersAsync(int currentPage, int ItemsPerPage, string? filter = null)
     {
         logger.LogInformation("Request received to get members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, ItemsPerPage);
+        var accessToken = await tokenProvider.RequestAccessToken();
+        if (accessToken.TryGetToken(out var token))
+        {
+            httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", token.Value);
+        }
         var httpResponse = await httpClient.GetAsync($"{RequestUri}?filter={filter}&currentPage={currentPage}&itemsPerPage={ItemsPerPage}");
         try
         {
