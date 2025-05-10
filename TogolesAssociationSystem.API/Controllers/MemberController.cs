@@ -22,6 +22,8 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     [HttpGet]
     public async Task<IActionResult> GetAllMembersAsync(string? filter = null)
     {
+        logger.LogInformation("Request received to retrieve all members with filter: {Filter}", filter);
+
         List<MemberRead> membersDto = [];
         try
         {
@@ -32,7 +34,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
 
             if (!members.Any())
             {
-                logger.LogInformation("No members found");
+                logger.LogInformation("No members found for filter: {Filter}", filter);
                 return Ok(membersDto);
             }
 
@@ -50,11 +52,13 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 membersDto = members.ConvertToDto(contributionsDto, claimsReadDto);
             }
 
+            logger.LogInformation("Members total count: {Count} successfully found for filter: {Filter}", membersDto.Count, filter);
+
             return Ok(membersDto);
         }
         catch (Exception ex)
         {
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened while retrieving members. Error: {ErrorMessage}", ex.Message);
             return Ok(membersDto);
         }
     }
@@ -68,7 +72,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
 
             if (member == null)
             {
-                logger.LogInformation("No member found");
+                logger.LogInformation("No member found with ID: {Id}", id);
                 return NotFound();
             }
             var memberDto = mapper.Map<MemberRead>(member);
@@ -77,7 +81,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
         catch (Exception ex)
         {
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened while retrieving member by ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
             return Ok();
         }
     }
@@ -93,12 +97,13 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
 
             await memberService.CreateMember(member);
 
+            logger.LogInformation("New member created successfully with ID: {Id}", member.Id);
+
             return CreatedAtAction(nameof(GetMemberById), new { id = member.Id }, member);
         }
         catch (Exception ex)
         {
-            //return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened while creating a new member. Error: {ErrorMessage}", ex.Message);
             return Ok();
         }
     }
@@ -110,19 +115,21 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         {
             if (id != memberUpdate.Id)
             {
-                BadRequest();
+                logger.LogWarning("Mismatch between route ID: {RouteId} and member ID: {MemberId}", id, memberUpdate.Id);
+                return BadRequest();
             }
 
             var member = mapper.Map<Member>(memberUpdate);
 
             memberService.UpdateMember(member);
 
+            logger.LogInformation("Member with ID: {Id} updated successfully", id);
+
             return Ok(memberUpdate);
         }
         catch (Exception ex)
         {
-            //return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened while updating member with ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
             return Ok();
         }
     }
