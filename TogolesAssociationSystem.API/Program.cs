@@ -1,35 +1,64 @@
 using AutoMapper;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Text.Json;
+using TogoleseSolidarity.API.Middleware;
 using TogoleseSolidarity.Application.AutoMapper;
+using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
-using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Infrastructure.Repositories;
-using TogoleseSolidarity.API.Middleware;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.Identity.Web;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
-builder.Services.AddControllers();
-
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
-//var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
+var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
+builder.Services.AddControllers();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddApplicationInsightsTelemetry();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAdB2C"));
+   .AddJwtBearer(options =>
+   {
+       builder.Configuration.Bind("AzureAdB2C", options);
+       options.Authority = "https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/B2C_1_SignUp_SignIn_Policy";
+       options.Audience = azureAdB2CConfig!.ClientId.ToString();
+       options.TokenValidationParameters = new TokenValidationParameters
+       {
+           ValidateIssuer = true,
+           ValidateAudience = true,
+           ValidateLifetime = true,
+           ValidateIssuerSigningKey = true,
+           ValidAudience = azureAdB2CConfig.ClientId.ToString(),
+           ValidIssuer = GetB2CMetadata(azureAdB2CConfig).Issuer,
+       };
+   });
+
+builder.Services.AddAuthorization();
+
+static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
+{
+    using var client = new HttpClient { BaseAddress = new Uri(adB2CSettings.SignInMetadataAddress) };
+    using var request = new HttpRequestMessage(HttpMethod.Get, string.Empty);
+    using var response = client.Send(request);
+
+    response.EnsureSuccessStatusCode();
+
+    using var content = response.Content.ReadAsStream();
+    var resultDeserialized = JsonSerializer.Deserialize<B2CMetadata>(content);
+
+    return new B2CMetadata
+    {
+        TokenEndpoint = resultDeserialized!.TokenEndpoint ?? throw new ArgumentNullException(resultDeserialized.TokenEndpoint),
+        Issuer = resultDeserialized.Issuer ?? throw new ArgumentNullException(resultDeserialized.Issuer)
+    };
+}
 
 //builder.Services.AddSwaggerGen(o =>
 //{
@@ -71,25 +100,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 //    o.DescribeAllParametersInCamelCase();
 
 //    AddSwaggerXmlComments(o);
-//});
-
-
-//builder.Services.AddAuthentication(options =>
-//{
-//    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-//    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-//})
-//.AddJwtBearer(options =>
-//{
-//    options.Audience = azureAdConfig.Audience;
-//    options.Authority = string.Format(azureAdConfig.Instance, azureAdConfig.TenantId);
-//    options.TokenValidationParameters = new TokenValidationParameters
-//    {
-//        SaveSigninToken = true,
-//        ValidateLifetime = true,
-//        ValidateAudience = true,
-//        ValidateIssuer = true
-//    };
 //});
 
 //Adding OIDC authentication
@@ -149,12 +159,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors(policy => policy.WithOrigins("https://localhost:7031")
-.AllowAnyMethod()
-.WithHeaders(HeaderNames.ContentType)
-.AllowCredentials());
+    .AllowAnyMethod()
+    .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
+    .AllowCredentials());
 
 app.UseHttpsRedirection();
-
+app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

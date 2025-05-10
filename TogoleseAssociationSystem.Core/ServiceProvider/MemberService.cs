@@ -1,6 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using TogoleseSolidarity.Core.DTOs;
@@ -14,15 +16,17 @@ public class MemberService : IMemberService
     private readonly HttpClient httpClient;
     private readonly IAlertService alertService;
     private readonly ILogger<MemberService> logger;
+    private readonly IAccessTokenProvider tokenProvider;
     private static string RequestUri = "api/member";
     private static string MembershipUri = "api/membership";
     private static string ClaimUri = "api/claim";
 
-    public MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger)
+    public MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger, IAccessTokenProvider tokenProvider)
     {
         this.httpClient = httpClient;
         this.alertService = alertService;
         this.logger = logger;
+        this.tokenProvider = tokenProvider;
     }
 
     public async Task<MemberRead> GetMemberByIdAsync(Guid id)
@@ -56,36 +60,55 @@ public class MemberService : IMemberService
         return null;
     }
 
-    public async Task<IEnumerable<MemberRead>> GetMembersAsync(int currentPage, int ItemsPerPage, string? filter = null)
-    {
-        logger.LogInformation("Request received to get members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, ItemsPerPage);
-        var httpResponse = await httpClient.GetAsync($"{RequestUri}?filter={filter}&currentPage={currentPage}&itemsPerPage={ItemsPerPage}");
+    public async Task<IEnumerable<MemberRead>> GetMembersAsync(int currentPage, int itemsPerPage, string? filter = null)
+    {      
+
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            logger.LogInformation("Request received to get members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var paginatedMembers = JsonConvert.DeserializeObject<IEnumerable<MemberRead>>(stringContent);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
 
-                if (paginatedMembers == null || !paginatedMembers.Any())
-                {
-                    return [];
-                }
-                logger.LogInformation("Successfully retrieved members");
-                return paginatedMembers;
-            }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            var httpResponse = await httpClient.GetAsync($"{RequestUri}?filter={filter}&currentPage={currentPage}&itemsPerPage={itemsPerPage}");
+
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                alertService.ShowAlert("Bad request.");
+                HandleErrorResponse(httpResponse);
+                return Enumerable.Empty<MemberRead>();
             }
+
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var paginatedMembers = JsonConvert.DeserializeObject<IEnumerable<MemberRead>>(stringContent);
+
+            if (paginatedMembers == null || !paginatedMembers.Any())
+            {
+                logger.LogWarning("No members found for the given filter and pagination.");
+                return Enumerable.Empty<MemberRead>();
+            }
+
+            logger.LogInformation("Successfully retrieved members.");
+            return paginatedMembers;
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error getting members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, ItemsPerPage);
-            throw new Exception(ex.Message);
+            logger.LogError(ex, "Error getting members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
+            throw;
         }
+    }
 
-        return null;
+    private void HandleErrorResponse(HttpResponseMessage httpResponse)
+    {
+        if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+        {
+            alertService.ShowAlert("Bad request.");
+        }
+        else
+        {
+            logger.LogWarning("Unexpected response status code: {StatusCode}", httpResponse.StatusCode);
+        }
     }
 
     public async Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd)
