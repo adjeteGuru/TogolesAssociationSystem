@@ -2,7 +2,9 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Net.Http.Headers;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Text.Json;
 using TogoleseSolidarity.API.Middleware;
 using TogoleseSolidarity.Application.AutoMapper;
 using TogoleseSolidarity.Application.Configurations;
@@ -12,39 +14,51 @@ using TogoleseSolidarity.Infrastructure.Database;
 using TogoleseSolidarity.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
-builder.Services.AddControllers();
-
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddApplicationInsightsTelemetry();
-
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
-// Dynamically set the policy
-var policy = azureAdB2CConfig.SignUpSignInPolicyId.ToString();
-var authority = string.Format("https://{0}.b2clogin.com/{1}/{2}/v2.0", azureAdB2CConfig.TenantId, azureAdB2CConfig.TenantId, policy);
 
-//Verify the JwtBearer configuration
+builder.Services.AddControllers();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddApplicationInsightsTelemetry();
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
    .AddJwtBearer(options =>
    {
        builder.Configuration.Bind("AzureAdB2C", options);
-       options.Authority = "https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/B2C_1_SignUp_SignIn_Policy"; // Ensure this matches the correct authority URL  
-       options.Audience = azureAdB2CConfig.ClientId.ToString(); // Ensure ClientId is correctly set  
+       options.Authority = "https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/B2C_1_SignUp_SignIn_Policy";
+       options.Audience = azureAdB2CConfig!.ClientId.ToString();
        options.TokenValidationParameters = new TokenValidationParameters
        {
-           ValidateIssuer = false, // Do not validate the issuer  
+           ValidateIssuer = true,
            ValidateAudience = true,
            ValidateLifetime = true,
-           ValidateIssuerSigningKey = false, // Disable signature validation  
-           ValidAudience = azureAdB2CConfig.ClientId.ToString()
+           ValidateIssuerSigningKey = true,
+           ValidAudience = azureAdB2CConfig.ClientId.ToString(),
+           ValidIssuer = GetB2CMetadata(azureAdB2CConfig).Issuer,
        };
    });
 
 builder.Services.AddAuthorization();
+
+static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
+{
+    using var client = new HttpClient { BaseAddress = new Uri(adB2CSettings.SignInMetadataAddress) };
+    using var request = new HttpRequestMessage(HttpMethod.Get, string.Empty);
+    using var response = client.Send(request);
+
+    response.EnsureSuccessStatusCode();
+
+    using var content = response.Content.ReadAsStream();
+    var resultDeserialized = JsonSerializer.Deserialize<B2CMetadata>(content);
+
+    return new B2CMetadata
+    {
+        TokenEndpoint = resultDeserialized!.TokenEndpoint ?? throw new ArgumentNullException(resultDeserialized.TokenEndpoint),
+        Issuer = resultDeserialized.Issuer ?? throw new ArgumentNullException(resultDeserialized.Issuer)
+    };
+}
 
 //builder.Services.AddSwaggerGen(o =>
 //{
@@ -136,8 +150,6 @@ builder.Services.AddSingleton(mapper);
 
 var app = builder.Build();
 
-
-//app.UseMiddleware<AccessTokenMiddleware>();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -146,21 +158,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-//app.UseCors(policy => policy.WithOrigins("https://localhost:7031")
-//    .AllowAnyMethod()
-//    .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization) // Include 'Authorization' header
-//    .AllowCredentials());
-
-// Update the CORS policy to allow the Authorization header and ensure proper configuration
-app.UseCors(policy => policy
-    .WithOrigins("https://localhost:7031") // Ensure this matches the client URL
+app.UseCors(policy => policy.WithOrigins("https://localhost:7031")
     .AllowAnyMethod()
-    .AllowAnyHeader() // Allow all headers, including Authorization
+    .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
     .AllowCredentials());
 
-
-//app.UseHttpsRedirection();
-//app.UseRouting();
+app.UseHttpsRedirection();
+app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
