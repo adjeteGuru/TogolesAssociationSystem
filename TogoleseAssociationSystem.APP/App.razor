@@ -7,7 +7,7 @@
                 <NotAuthorized>
                     @if (context.User.Identity?.IsAuthenticated != true)
                     {
-                        <RedirectToLogin />
+                        <p role="alert">Please login to access this resource.</p>
                     }
                     else
                     {
