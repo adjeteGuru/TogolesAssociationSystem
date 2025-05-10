@@ -63,6 +63,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
+    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetMemberById(Guid id)
     {
@@ -86,6 +87,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
+    [Authorize]
     // POST api/Member
     [HttpPost]
     public async Task<IActionResult> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
@@ -108,6 +110,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
+    [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateMemberAsync(Guid id, MemberUpdateDto memberUpdate)
     {

@@ -27,38 +27,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
    .AddJwtBearer(options =>
    {
        builder.Configuration.Bind("AzureAdB2C", options);
-       options.Authority = "https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/B2C_1_SignUp_SignIn_Policy";
-       options.Audience = azureAdB2CConfig!.ClientId.ToString();
+       options.Authority = azureAdB2CConfig!.Authority;
+       options.Audience = azureAdB2CConfig!.ClientId;
        options.TokenValidationParameters = new TokenValidationParameters
        {
            ValidateIssuer = true,
            ValidateAudience = true,
            ValidateLifetime = true,
            ValidateIssuerSigningKey = true,
-           ValidAudience = azureAdB2CConfig.ClientId.ToString(),
+           ValidAudience = azureAdB2CConfig.ClientId,
            ValidIssuer = GetB2CMetadata(azureAdB2CConfig).Issuer,
        };
    });
 
 builder.Services.AddAuthorization();
-
-static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
-{
-    using var client = new HttpClient { BaseAddress = new Uri(adB2CSettings.SignInMetadataAddress) };
-    using var request = new HttpRequestMessage(HttpMethod.Get, string.Empty);
-    using var response = client.Send(request);
-
-    response.EnsureSuccessStatusCode();
-
-    using var content = response.Content.ReadAsStream();
-    var resultDeserialized = JsonSerializer.Deserialize<B2CMetadata>(content);
-
-    return new B2CMetadata
-    {
-        TokenEndpoint = resultDeserialized!.TokenEndpoint ?? throw new ArgumentNullException(resultDeserialized.TokenEndpoint),
-        Issuer = resultDeserialized.Issuer ?? throw new ArgumentNullException(resultDeserialized.Issuer)
-    };
-}
 
 //builder.Services.AddSwaggerGen(o =>
 //{
@@ -140,11 +122,30 @@ var mapperConfig = new MapperConfiguration(mc =>
     mc.AddProfile(new Profiles());
 });
 
+static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
+{
+    using var client = new HttpClient { BaseAddress = new Uri(adB2CSettings.SignInMetadataAddress) };
+    using var request = new HttpRequestMessage(HttpMethod.Get, string.Empty);
+    using var response = client.Send(request);
+
+    response.EnsureSuccessStatusCode();
+
+    using var content = response.Content.ReadAsStream();
+    var resultDeserialized = JsonSerializer.Deserialize<B2CMetadata>(content);
+
+    return new B2CMetadata
+    {
+        TokenEndpoint = resultDeserialized!.TokenEndpoint ?? throw new ArgumentNullException(resultDeserialized.TokenEndpoint),
+        Issuer = resultDeserialized.Issuer ?? throw new ArgumentNullException(resultDeserialized.Issuer)
+    };
+}
+
 static void AddSwaggerXmlComments(SwaggerGenOptions options)
 {
     foreach (var xmlDocFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.XML"))
         options.IncludeXmlComments(xmlDocFile);
 }
+
 IMapper mapper = mapperConfig.CreateMapper();
 builder.Services.AddSingleton(mapper);
 
