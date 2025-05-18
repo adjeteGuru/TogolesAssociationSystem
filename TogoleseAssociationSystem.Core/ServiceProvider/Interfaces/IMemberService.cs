@@ -13,7 +13,6 @@ public interface IMemberService
     Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member);
     Task<MembershipContributionReadDto> CreateMembershipAsync(MembershipContributionToAdd contributionToAdd);
     Task<ClaimReadDto> CreateClaimAsync(ClaimToAdd claimToAdd);
-
     Task<ClaimReadDto> GetClaimByIdAsync(Guid id);
     Task<IEnumerable<ClaimReadDto>> GetClaimsByMemberIdAsync(Guid id);
     Task UpdateClaimAsync(ClaimToUpdate claim);
