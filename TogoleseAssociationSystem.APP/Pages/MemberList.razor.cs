@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -6,6 +7,10 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class MemberListComponent : ComponentBase
 {
+
+    [Inject]
+    AuthenticationStateProvider AuthenticationState { get; set; }
+
     [Inject]
     public IMemberService MemberService { get; set; }
 
@@ -23,6 +28,8 @@ public class MemberListComponent : ComponentBase
     public EventCallback<List<MemberRead>> OnMemberSearched { get; set; }
 
     protected List<MemberRead>? Members;
+
+    public MemberRead Member { get; set; } = new MemberRead();
 
     public string? ErrorMessage { get; set; }
 
@@ -47,7 +54,34 @@ public class MemberListComponent : ComponentBase
     {
         try
         {
-            Members = new List<MemberRead>();
+            var authState = await AuthenticationState.GetAuthenticationStateAsync();
+            var user = authState.User;
+            foreach (var claim in user.Claims)
+            {
+                Console.WriteLine($"{claim.Type}: {claim.Value}");
+            }
+            bool isAdmin = user.Claims.Any(c => c.Type == "roles" && c.Value == "Administrator");
+            bool isAdmin2 = user.Claims.Any(c => c.Type == "roles" && c.Value == "Application Administrator");
+
+
+
+            if (user.Identity?.IsAuthenticated == true)
+            {
+                // use email or name claim to check for existing member
+                var email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value;
+                var name = user.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
+                //var isAdmin = user.Claims.FirstOrDefault(c => c.Type == "isAdmin")?.Value;
+                //bool isAdmin = user.IsInRole("Administrator");
+
+
+                // Try to retrieve member by name
+                var memberId = await MemberService.CheckExistingMemberByNameAsync(
+                    Member?.FirstName ?? name?.Split(' ').FirstOrDefault(),
+                    Member?.LastName ?? name?.Split(' ').Skip(1).FirstOrDefault()
+                );
+            }
+                //
+                Members = new List<MemberRead>();
             var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
             Members.AddRange(members);
             AlertService.OnAlert += HandleAlert;
@@ -125,6 +159,7 @@ public class MemberListComponent : ComponentBase
 
     protected void NavigateToCreate()
     {
+        //check if member is an admin before allowing to create a new member
         Navigation.NavigateTo("/membercreate");
     }
 
