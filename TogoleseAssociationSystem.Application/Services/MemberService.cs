@@ -1,5 +1,4 @@
 ﻿using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Domain.Models;
 
 namespace TogoleseSolidarity.Application.Services;
@@ -101,5 +100,11 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
     public async Task<IEnumerable<Claim?>> GetClaimsByMemberIdAsync(Guid id)
     {
         return await memberRepository.GetClaimsByMemberIdAsync(id);
+    }
+
+    public async Task<Guid?> CheckExistMember(string firstname, string lastname)
+    {
+       var memberId = await memberRepository.CheckExistMember(firstname, lastname);
+        return memberId;
     }
 }
