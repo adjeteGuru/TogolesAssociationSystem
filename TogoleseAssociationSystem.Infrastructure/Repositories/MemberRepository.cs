@@ -130,13 +130,12 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
     public async Task<Guid?> CheckExistMember(string firstname, string lastname)
     {
-        var memberId = await dbContext.Members
+        return await dbContext.Members
             .Where(x => x.FirstName != null && x.LastName != null &&
-                        x.FirstName.Equals(firstname, StringComparison.OrdinalIgnoreCase) &&
-                        x.LastName.Equals(lastname, StringComparison.OrdinalIgnoreCase))
+                        x.FirstName.ToLower() == firstname.ToLower() &&
+                        x.LastName.ToLower() == lastname.ToLower())
             .Select(x => x.Id)
             .FirstOrDefaultAsync();
-        return memberId;
     }
 
     public async Task<Member?> RetrieveMember(string firstname, string lastname)

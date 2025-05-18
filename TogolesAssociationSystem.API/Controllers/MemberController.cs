@@ -119,7 +119,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         {
             var memberId = await memberService.CheckExistMember(firstname, lastname);
 
-            if (memberId == null)
+            if (memberId == null || memberId == Guid.Empty)
             {
                 logger.LogInformation("No member found with name: {FirstName} {LastName}", firstname, lastname);
                 return NotFound();
