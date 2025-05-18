@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
@@ -8,6 +9,10 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class CreateMemberComponent : ComponentBase
 {
+
+    [Inject]
+    AuthenticationStateProvider AuthenticationState { get; set; }
+
     [Inject]
     public NavigationManager Navigation { get; set; }
 
@@ -33,8 +38,46 @@ public class CreateMemberComponent : ComponentBase
 
     public MemberToAdd Member { get; set; } = new MemberToAdd();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationState.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            // use email or name claim to check for existing member
+            var email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value;
+            var name = user.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
+
+            // Try to retrieve member by name
+            var memberId = await MemberService.CheckExistingMemberByNameAsync(
+                Member?.FirstName ?? name?.Split(' ').FirstOrDefault(),
+                Member?.LastName ?? name?.Split(' ').Skip(1).FirstOrDefault()
+            );
+
+            if (memberId != null && memberId != Guid.Empty)
+            {
+                Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+            }
+
+            else
+            {
+                // stay on CreateMember for registration
+                Member.FirstName = name?.Split(' ').FirstOrDefault();
+                Member.LastName = name?.Split(' ').Skip(1).FirstOrDefault();
+                Member.Telephone = user.Claims.FirstOrDefault(c => c.Type == "phone_number")?.Value;
+                Member.Address = user.Claims.FirstOrDefault(c => c.Type == "address")?.Value;
+                Member.Postcode = user.Claims.FirstOrDefault(c => c.Type == "postcode")?.Value;
+                Member.City = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
+            }
+        }
+        else
+        {
+            // Not authenticated, redirect to login
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
         EditContext = new EditContext(Member);
         AlertService.OnAlert += HandleAlert;
     }

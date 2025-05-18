@@ -73,6 +73,7 @@ public class MemberService : IMemberService
                 if (memberRead == null)
                 {
                     alertService.ShowAlert("No member found");
+                    return default;
                 }
                 logger.LogInformation("Successfully retrieved member by ID: {Id}", memberRead.Id.ToString());
                 return memberRead;
@@ -80,6 +81,7 @@ public class MemberService : IMemberService
             if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
             {
                 alertService.ShowAlert("Bad request.");
+                return default;
             }
         }
         catch (Exception ex)
@@ -332,6 +334,7 @@ public class MemberService : IMemberService
                 if (claim == null)
                 {
                     alertService.ShowAlert("No claim found");
+                    return null;
                 }
                 logger.LogInformation("Successfully created claim with ID: {Id}", claim.MemberId.ToString());
                 return claim;
@@ -363,6 +366,7 @@ public class MemberService : IMemberService
                 if (claimRead == null)
                 {
                     alertService.ShowAlert("No claim found");
+                    return default;
                 }
                 logger.LogInformation("Successfully retrieved member's claim with ID: {Id}", claimRead.MemberId.ToString());
                 return claimRead;
@@ -370,6 +374,7 @@ public class MemberService : IMemberService
             if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
             {
                 alertService.ShowAlert("Bad request.");
+                return default;
             }
         }
         catch (Exception ex)

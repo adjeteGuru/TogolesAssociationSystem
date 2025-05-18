@@ -1,5 +1,6 @@
 ﻿using Castle.Core.Logging;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Moq.Protected;
@@ -23,6 +24,7 @@ public class GivenMemberServiceIsCalled
     private Mock<HttpMessageHandler> httpMessageHandler;
     private HttpClient httpClient;
     private Mock<IAlertService> mockAlertService;
+    private readonly Mock<IAccessTokenProvider> mockAccessTokenProvider;
     private MemberService systemUnderTest;
     private const string memberUrl = "api/member";
 
@@ -74,8 +76,12 @@ public class GivenMemberServiceIsCalled
 
         mockAlertService = new Mock<IAlertService>();
         mockAlertService.Setup(x => x.ShowAlert(It.IsAny<string>()));
+        mockAccessTokenProvider = new Mock<IAccessTokenProvider>();
+        mockAccessTokenProvider
+            .Setup(x => x.RequestAccessToken())
+            .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
 
-        systemUnderTest = new MemberService(httpClient, mockAlertService.Object, Mock.Of<ILogger<MemberService>>());
+        systemUnderTest = new MemberService(httpClient, mockAlertService.Object, Mock.Of<ILogger<MemberService>>(), mockAccessTokenProvider.Object);
     }
 
     [Fact]
@@ -89,12 +95,17 @@ public class GivenMemberServiceIsCalled
     public async Task GetMembersAsync_WithAnUriSupplied_ThenSendAsyncMethodIsInvoked()
     {
         var response = new HttpResponseMessage(HttpStatusCode.InternalServerError);
-
         SetMessageHandler(response);
+
         await systemUnderTest.GetMembersAsync(1, 5, "filter");
 
-        httpMessageHandler.Protected().Verify<Task<HttpResponseMessage>>("SendAsync", Times.Once(),
-            ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>());
+        // Assert
+        httpMessageHandler.Protected().Verify<Task<HttpResponseMessage>>(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.IsAny<HttpRequestMessage>(),
+            ItExpr.IsAny<CancellationToken>()
+        );
     }
 
     [Fact]
