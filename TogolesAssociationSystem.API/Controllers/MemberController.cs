@@ -59,7 +59,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         catch (Exception ex)
         {
             logger.LogWarning("Something wrong happened while retrieving members. Error: {ErrorMessage}", ex.Message);
-            return Ok(membersDto);
+            return Ok();
         }
     }
 
@@ -106,6 +106,29 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         catch (Exception ex)
         {
             logger.LogWarning("Something wrong happened while creating a new member. Error: {ErrorMessage}", ex.Message);
+            return Ok();
+        }
+    }
+
+    // GET api/Member/name?firstname=John&lastname=Doe
+    [Authorize]
+    [HttpGet("name")]
+    public async Task<IActionResult> CheckExistMemberByName(string firstname, string lastname)
+    {
+        try
+        {
+            var memberId = await memberService.CheckExistMember(firstname, lastname);
+
+            if (memberId == null)
+            {
+                logger.LogInformation("No member found with name: {FirstName} {LastName}", firstname, lastname);
+                return NotFound();
+            }
+            return Ok(memberId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
             return Ok();
         }
     }
