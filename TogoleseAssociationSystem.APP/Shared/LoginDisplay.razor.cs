@@ -16,6 +16,10 @@ public class LoginDisplayComponent : ComponentBase
     public void BeginLogOut()
     {
         NavigationManager.NavigateToLogout("authentication/logout");
+
+        //Implement logic to rerender to this after logout
+        //NavigationManager.NavigateTo("/aboutus");
+        //StateHasChanged();
     }
 
     public void BeginLogIn()

@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.DTOs;
@@ -13,7 +14,7 @@ namespace TogoleseSolidarity.API.Controllers;
 [ProducesResponseType(StatusCodes.Status400BadRequest)]
 public class ClaimController(IMemberService memberService, IMapper mapper, ILogger<ClaimController> logger) : ControllerBase
 {
-
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> MakeAClaimAsync(ClaimToAdd claimToAdd)
     {
@@ -42,6 +43,7 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
         }
     }
 
+    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetClaimByIdAsync(Guid id)
     {

@@ -4,6 +4,7 @@ namespace TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 public interface IMemberService
 {
+    Task<Guid?> CheckExistingMemberByNameAsync(string firtname, string lastname);
     Task<IEnumerable<MemberRead>> GetMembersAsync(int currentPage, int itemsPerPage, string? filter);
     Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync();
     Task<IEnumerable<MembershipContributionReadDto>> GetAllMembershipsAsync();
@@ -12,7 +13,6 @@ public interface IMemberService
     Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member);
     Task<MembershipContributionReadDto> CreateMembershipAsync(MembershipContributionToAdd contributionToAdd);
     Task<ClaimReadDto> CreateClaimAsync(ClaimToAdd claimToAdd);
-
     Task<ClaimReadDto> GetClaimByIdAsync(Guid id);
     Task<IEnumerable<ClaimReadDto>> GetClaimsByMemberIdAsync(Guid id);
     Task UpdateClaimAsync(ClaimToUpdate claim);

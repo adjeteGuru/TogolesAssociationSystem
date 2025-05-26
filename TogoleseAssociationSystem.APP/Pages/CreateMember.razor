@@ -1,4 +1,5 @@
-﻿@page "/membercreate"
+﻿@page "/"
+@page "/createmember"
 @inherits CreateMemberComponent
 
 @if (DisplayAlert)
@@ -12,7 +13,7 @@
 </div>
 <hr />
 <form>
-    <EditForm EditContext="EditContext">
+    <EditForm EditContext="EditContext" Model=Member>
         <div class="mb-5 row">
             <div class="form-group col-md-1">
                 <label for="inputCity"><b>Title</b></label>
@@ -45,7 +46,7 @@
                            @bind-Value="Member.Relationship" />
             </div>
             <div class="form-group col-md-2">
-                <label for="inputZip"><b>Next of kin contect</b></label>
+                <label for="inputZip"><b>Next of kin contact</b></label>
                 <InputText id="Telephone"
                            class="form-control form-control-lg"
                            @bind-Value="Member.NextOfKinContact" />
@@ -108,6 +109,7 @@
         <div class="btn-group" role="group">
             <button id="member-update"
                     class="btn btn-primary"
+                    type="submit"
                     @onclick="Submit"
                     title="Save member">
                 Save

@@ -12,9 +12,11 @@ public class MemberUpdateDto
     public string? City { get; set; }
     public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
+    public bool IsAdmin { get; set; } = false;
     public bool IsEligibleToClaim { get; set; }
     public DateTime? MembershipDate { get; set; }
     public string? NextOfKin { get; set; }
+    public string? Email { get; set; } = string.Empty;
     public string? Relationship { get; set; }
     public string? NextOfKinContact { get; set; }
     public int? TotalClaimRemain { get; set; }

@@ -29,6 +29,37 @@ public class MemberService : IMemberService
         this.tokenProvider = tokenProvider;
     }
 
+    public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname)
+    {
+        logger.LogInformation("Request received to check existing member");
+        try
+        {
+            var httpResponse = await httpClient.GetAsync($"{RequestUri}/name?firstname={firstname}&lastname={lastname}");
+            if (httpResponse.IsSuccessStatusCode)
+            {
+                var stringContent = await httpResponse.Content.ReadAsStringAsync();
+                var memberId = JsonConvert.DeserializeObject<Guid?>(stringContent);
+                if (memberId is not null)
+                {
+                    logger.LogInformation("Member exists: {Name}", $"{firstname} {lastname}");
+                    return memberId;
+                }
+                alertService.ShowAlert("No member found");
+                return null;
+            }
+            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            {
+                alertService.ShowAlert("Bad request.");
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error checking existing member by name: {Name}", $"{firstname} {lastname}");
+            alertService.ShowAlert(ex.Message);
+        }
+        return null;
+    }
+
     public async Task<MemberRead> GetMemberByIdAsync(Guid id)
     {
         logger.LogInformation("Request received to get member by ID: {Id}", id);
@@ -42,6 +73,7 @@ public class MemberService : IMemberService
                 if (memberRead == null)
                 {
                     alertService.ShowAlert("No member found");
+                    return default;
                 }
                 logger.LogInformation("Successfully retrieved member by ID: {Id}", memberRead.Id.ToString());
                 return memberRead;
@@ -49,6 +81,7 @@ public class MemberService : IMemberService
             if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
             {
                 alertService.ShowAlert("Bad request.");
+                return default;
             }
         }
         catch (Exception ex)
@@ -301,6 +334,7 @@ public class MemberService : IMemberService
                 if (claim == null)
                 {
                     alertService.ShowAlert("No claim found");
+                    return null;
                 }
                 logger.LogInformation("Successfully created claim with ID: {Id}", claim.MemberId.ToString());
                 return claim;
@@ -332,6 +366,7 @@ public class MemberService : IMemberService
                 if (claimRead == null)
                 {
                     alertService.ShowAlert("No claim found");
+                    return default;
                 }
                 logger.LogInformation("Successfully retrieved member's claim with ID: {Id}", claimRead.MemberId.ToString());
                 return claimRead;
@@ -339,6 +374,7 @@ public class MemberService : IMemberService
             if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
             {
                 alertService.ShowAlert("Bad request.");
+                return default;
             }
         }
         catch (Exception ex)

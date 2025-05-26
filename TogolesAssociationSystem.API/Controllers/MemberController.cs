@@ -59,10 +59,11 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         catch (Exception ex)
         {
             logger.LogWarning("Something wrong happened while retrieving members. Error: {ErrorMessage}", ex.Message);
-            return Ok(membersDto);
+            return Ok();
         }
     }
 
+    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetMemberById(Guid id)
     {
@@ -86,6 +87,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
+    [Authorize]
     // POST api/Member
     [HttpPost]
     public async Task<IActionResult> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
@@ -108,6 +110,30 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
+    // GET api/Member/name?firstname=John&lastname=Doe
+    [Authorize]
+    [HttpGet("name")]
+    public async Task<IActionResult> CheckExistMemberByName(string firstname, string lastname)
+    {
+        try
+        {
+            var memberId = await memberService.CheckExistMember(firstname, lastname);
+
+            if (memberId == null || memberId == Guid.Empty)
+            {
+                logger.LogInformation("No member found with name: {FirstName} {LastName}", firstname, lastname);
+                return NotFound();
+            }
+            return Ok(memberId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            return Ok();
+        }
+    }
+
+    [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateMemberAsync(Guid id, MemberUpdateDto memberUpdate)
     {

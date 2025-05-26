@@ -12,7 +12,8 @@ public class MemberUpdateDto
     public string? City { get; set; }
     public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
-
+    public bool IsAdmin { get; set; } = false;
+    public string? Email { get; set; } = string.Empty;
     public bool IsEligibleToClaim { get; set; }
     public DateTime? MembershipDate { get; set; }
     public string? NextOfKin { get; set; }

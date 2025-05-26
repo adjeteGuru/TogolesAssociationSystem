@@ -71,10 +71,16 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<DateTime?>("DateOfBirth")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Email")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("FirstName")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsAdmin")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsEligibleToClaim")
@@ -114,15 +120,17 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("49b3315b-87d5-459e-be18-7c3ff581db99"),
+                            Id = new Guid("8335a7d5-9869-48f6-bacb-72d8d6ccebf7"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
                             DateOfBirth = new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "brandan@mail.com",
                             FirstName = "John",
                             IsActive = true,
+                            IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 4, 6, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 5, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -133,15 +141,17 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("4f46aad2-02bb-49ca-9b5e-4e4a6d1f6db0"),
+                            Id = new Guid("678af776-0d2a-494a-8130-60d6975dfe11"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
                             DateOfBirth = new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "john@mail.com",
                             FirstName = "Brenda",
                             IsActive = true,
+                            IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 4, 6, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 5, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -152,15 +162,17 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("c86bf94d-09da-4665-889e-79c60519f186"),
+                            Id = new Guid("29e9d78f-ce91-432f-881a-583d2feae7a7"),
                             Address = "5 Batman garden",
                             City = "Nottingham",
                             DateOfBirth = new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "jenny@mail.com",
                             FirstName = "Smith",
                             IsActive = true,
+                            IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 4, 6, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 5, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",

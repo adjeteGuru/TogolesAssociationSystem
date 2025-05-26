@@ -128,6 +128,16 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return await dbContext.MembershipContributions.FindAsync(id);
     }
 
+    public async Task<Guid?> CheckExistMember(string firstname, string lastname)
+    {
+        return await dbContext.Members
+            .Where(x => x.FirstName != null && x.LastName != null &&
+                        x.FirstName.ToLower() == firstname.ToLower() &&
+                        x.LastName.ToLower() == lastname.ToLower())
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync();
+    }
+
     public async Task<Member?> RetrieveMember(string firstname, string lastname)
     {
         return await dbContext.Members
