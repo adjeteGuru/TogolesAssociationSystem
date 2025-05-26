@@ -9,39 +9,18 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class CreateMemberComponent : ComponentBase, IDisposable
 {
-
-    [Inject]
-    AuthenticationStateProvider AuthenticationState { get; set; }
-
-    [Inject]
-    public NavigationManager Navigation { get; set; }
-
-    [Inject]
-    public IMemberService MemberService { get; set; }
-
-    [Inject]
-    public IJSRuntime JSRuntime { get; set; }
-
-    [Inject]
-    public IAlertService AlertService { get; set; }
-
-    [Parameter]
-    public bool DisplayAlert { get; set; }
-
-    [Parameter]
-    public string AlertMessage { get; set; } = string.Empty;
-
-    [Parameter]
-    public bool IsVisible { get; set; }
-
+    [Inject] AuthenticationStateProvider AuthenticationState { get; set; }
+    [Inject] public NavigationManager Navigation { get; set; }
+    [Inject] public IMemberService MemberService { get; set; }
+    [Inject] public IJSRuntime JSRuntime { get; set; }
+    [Inject] public IAlertService AlertService { get; set; }
+    [Parameter] public bool DisplayAlert { get; set; }
+    [Parameter] public string AlertMessage { get; set; } = string.Empty;
+    [Parameter] public bool IsVisible { get; set; }
     public EditContext EditContext { get; set; }
-
     public MemberToAdd Member { get; set; }
-
-    private Guid? memberId;
     private string? givenName;
     private string? surname;
-
 
     protected override async Task OnInitializedAsync()
     {
@@ -57,16 +36,12 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             givenName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
             surname = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
             var city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
-            //var telephone = user.Claims.FirstOrDefault(c => c.Type == "mobilePhone")?.Value;
             var address = user.Claims.FirstOrDefault(c => c.Type == "streetAddress")?.Value;
             var postcode = user.Claims.FirstOrDefault(c => c.Type == "postalCode")?.Value;
-            //extension_272f0ba2898241e39e542109910a3063_isAdmin
-            // var isAdmin2 = user.FindFirst("isManagementRestricted")?.Value;
-            //var isAdmin = user.Claims.FirstOrDefault(c => c.Type == "extension_272f0ba2898241e39e542109910a3063_isAdmin")?.Value;
 
-            memberId = await MemberService.CheckExistingMemberByNameAsync(
-               Member?.FirstName ?? givenName!,
-               Member?.LastName ?? surname!);
+            var memberId = await MemberService.CheckExistingMemberByNameAsync(
+                Member?.FirstName ?? givenName!,
+                Member?.LastName ?? surname!);
 
             if (memberId != null && memberId != Guid.Empty)
             {
@@ -98,28 +73,25 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     protected async void NavigateToMemberDetails()
     {
         var memberId = await MemberService.CheckExistingMemberByNameAsync(
-              Member?.FirstName ?? givenName!,
-              Member?.LastName ?? surname!);
+            Member?.FirstName ?? givenName!,
+            Member?.LastName ?? surname!);
         Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
     }
 
     protected async Task Submit()
     {
-        var member = await MemberService.CreateMemberAsync(Member);
-        if (member == null)
+        var newMember = await MemberService.CreateMemberAsync(Member);
+        if (newMember == null || newMember.Id == Guid.Empty)
         {
             return;
         }
 
-        AlertMessage = $"{member.FirstName} {member.LastName}'s account is created successfully";
-
+        AlertMessage = $"{newMember.FirstName} {newMember.LastName}'s account is created successfully";
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
-
-        Navigation.NavigateTo($"/memberdetail/{member.Id}/edit");
+        Navigation.NavigateTo($"/memberdetail/{newMember.Id}/edit");
     }
-
 
     public void Dispose()
     {
