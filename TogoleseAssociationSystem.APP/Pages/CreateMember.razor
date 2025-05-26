@@ -13,7 +13,7 @@
 </div>
 <hr />
 <form>
-    <EditForm EditContext="EditContext" Model=Member>
+        <EditForm EditContext="EditContext">
         <div class="mb-5 row">
             <div class="form-group col-md-1">
                 <label for="inputCity"><b>Title</b></label>
@@ -117,7 +117,7 @@
             &nbsp;
             <button id="member-delete"
                     class="btn btn-danger"
-                    @onclick="@NavigateToHome"
+                    @onclick="@NavigateToMemberDetails"
                     title="Cancel member">
                 Cancel
             </button>

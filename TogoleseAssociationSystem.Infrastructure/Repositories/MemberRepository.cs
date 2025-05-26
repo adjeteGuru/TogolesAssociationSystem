@@ -141,13 +141,13 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     public async Task<Member?> RetrieveMember(string firstname, string lastname)
     {
         return await dbContext.Members
-            .Where(x => x.FirstName != null && x.LastName != null &&
-                        x.FirstName.Equals(firstname, StringComparison.OrdinalIgnoreCase) &&
-                        x.LastName.Equals(lastname, StringComparison.OrdinalIgnoreCase))
-            .Include(x => x.Memberships)
-            .Include(x => x.Claims)
-            .AsSplitQuery()
-            .FirstOrDefaultAsync();
+        .Where(x => x.FirstName != null && x.LastName != null &&
+                    x.FirstName.ToLower() == firstname.ToLower() &&
+                    x.LastName.ToLower() == lastname.ToLower())
+        .Include(x => x.Memberships)
+        .Include(x => x.Claims)
+        .AsSplitQuery()
+        .FirstOrDefaultAsync();
     }
 
     public bool SaveChanges()

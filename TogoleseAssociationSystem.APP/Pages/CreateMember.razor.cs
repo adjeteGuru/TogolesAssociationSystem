@@ -7,7 +7,7 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class CreateMemberComponent : ComponentBase
+public class CreateMemberComponent : ComponentBase, IDisposable
 {
 
     [Inject]
@@ -36,55 +36,71 @@ public class CreateMemberComponent : ComponentBase
 
     public EditContext EditContext { get; set; }
 
-    public MemberToAdd Member { get; set; } = new MemberToAdd();
+    public MemberToAdd Member { get; set; }
+
+    private Guid? memberId;
+    private string? givenName;
+    private string? surname;
+
 
     protected override async Task OnInitializedAsync()
     {
+        Member ??= new MemberToAdd();
+        EditContext = new EditContext(Member);
+
         var authState = await AuthenticationState.GetAuthenticationStateAsync();
         var user = authState.User;
 
         if (user.Identity?.IsAuthenticated == true)
         {
-            // use email or name claim to check for existing member
             var email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value;
-            var name = user.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
+            givenName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
+            surname = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
+            var city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
+            //var telephone = user.Claims.FirstOrDefault(c => c.Type == "mobilePhone")?.Value;
+            var address = user.Claims.FirstOrDefault(c => c.Type == "streetAddress")?.Value;
+            var postcode = user.Claims.FirstOrDefault(c => c.Type == "postalCode")?.Value;
+            //extension_272f0ba2898241e39e542109910a3063_isAdmin
+            // var isAdmin2 = user.FindFirst("isManagementRestricted")?.Value;
+            //var isAdmin = user.Claims.FirstOrDefault(c => c.Type == "extension_272f0ba2898241e39e542109910a3063_isAdmin")?.Value;
 
-            // Try to retrieve member by name
-            var memberId = await MemberService.CheckExistingMemberByNameAsync(
-                Member?.FirstName ?? name?.Split(' ').FirstOrDefault(),
-                Member?.LastName ?? name?.Split(' ').Skip(1).FirstOrDefault()
-            );
+            memberId = await MemberService.CheckExistingMemberByNameAsync(
+               Member?.FirstName ?? givenName!,
+               Member?.LastName ?? surname!);
 
             if (memberId != null && memberId != Guid.Empty)
             {
                 Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
             }
-
             else
             {
-                // stay on CreateMember for registration
-                Member.FirstName = name?.Split(' ').FirstOrDefault();
-                Member.LastName = name?.Split(' ').Skip(1).FirstOrDefault();
-                Member.Telephone = user.Claims.FirstOrDefault(c => c.Type == "phone_number")?.Value;
-                Member.Address = user.Claims.FirstOrDefault(c => c.Type == "address")?.Value;
-                Member.Postcode = user.Claims.FirstOrDefault(c => c.Type == "postcode")?.Value;
-                Member.City = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
+                Member!.FirstName = givenName;
+                Member.LastName = surname;
+                Member.Address = address;
+                Member.Postcode = postcode;
+                Member.City = city;
             }
         }
         else
         {
-            // Not authenticated, redirect to login
             Navigation.NavigateTo("/login");
             return;
         }
 
-        EditContext = new EditContext(Member);
         AlertService.OnAlert += HandleAlert;
     }
 
-    protected void NavigateToHome()
+    protected override void OnParametersSet()
     {
-        Navigation.NavigateTo("/memberlist");
+        Member ??= new MemberToAdd();
+    }
+
+    protected async void NavigateToMemberDetails()
+    {
+        var memberId = await MemberService.CheckExistingMemberByNameAsync(
+              Member?.FirstName ?? givenName!,
+              Member?.LastName ?? surname!);
+        Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
     }
 
     protected async Task Submit()
@@ -100,10 +116,16 @@ public class CreateMemberComponent : ComponentBase
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
+
+        Navigation.NavigateTo($"/memberdetail/{member.Id}/edit");
     }
 
 
-
+    public void Dispose()
+    {
+        AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
+    }
 
     private void Reset()
     {
@@ -115,10 +137,5 @@ public class CreateMemberComponent : ComponentBase
     {
         DisplayAlert = true;
         AlertMessage = message;
-    }
-
-    private void UnsubscribeAlert()
-    {
-        AlertService.OnAlert -= HandleAlert;
     }
 }
