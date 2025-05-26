@@ -9,7 +9,6 @@ public class LoginDisplayComponent : ComponentBase
     [Inject]
     private NavigationManager NavigationManager { get; set; } = default!;
 
-
     [Inject]
     AuthenticationStateProvider AuthenticationState { get; set; }
 
@@ -20,12 +19,12 @@ public class LoginDisplayComponent : ComponentBase
 
     public void BeginLogIn()
     {
-        InteractiveRequestOptions requestOptions =
-            new()
-            {
-                Interaction = InteractionType.SignIn,
-                ReturnUrl = NavigationManager.Uri,
-            };
+        StateHasChanged();
+        InteractiveRequestOptions requestOptions = new()
+        {
+            Interaction = InteractionType.SignIn,
+            ReturnUrl = NavigationManager.Uri,
+        };
 
         requestOptions.TryAddAdditionalParameter("prompt", "login");
         requestOptions.TryAddAdditionalParameter("loginHint", string.Empty);
@@ -50,10 +49,5 @@ public class LoginDisplayComponent : ComponentBase
     private void RedirectToCreateMemberPage()
     {
         NavigationManager.NavigateTo("/createmember");
-    }
-
-    private void RedirectToAboutUsPage()
-    {
-        NavigationManager.NavigateTo("/aboutus");
     }
 }
