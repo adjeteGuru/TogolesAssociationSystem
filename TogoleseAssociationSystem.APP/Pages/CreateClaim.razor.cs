@@ -6,7 +6,7 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class CreateClaimComponent : ComponentBase
+public class CreateClaimComponent : ComponentBase, IDisposable
 {
     [Inject]
     public IMemberService MemberService { get; set; }
@@ -65,7 +65,7 @@ public class CreateClaimComponent : ComponentBase
         else
         {
             Claim = new ClaimToAdd();
-            Member = new MemberRead(); // Ensure Member is not null
+            Member = new MemberRead();
         }
 
         await base.OnParametersSetAsync();
@@ -97,6 +97,8 @@ public class CreateClaimComponent : ComponentBase
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
+
+        NavigationManager.NavigateTo($"/memberdetail/{claimReadDto.MemberId}/edit");
     }
 
     private void Reset()
@@ -114,5 +116,11 @@ public class CreateClaimComponent : ComponentBase
     protected async Task NavigateToHome()
     {
         await JSRuntime.InvokeVoidAsync("history.back");
+    }
+
+    public void Dispose()
+    {
+        AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
     }
 }

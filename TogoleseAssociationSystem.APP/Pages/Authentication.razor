@@ -1,7 +1,4 @@
-﻿@page "/authentication/{action}"
-@using Microsoft.AspNetCore.Components.WebAssembly.Authentication
+﻿@using Microsoft.AspNetCore.Components.WebAssembly.Authentication
+@page "/authentication/{action}"
+@inherits AuthenticationComponent
 <RemoteAuthenticatorView Action="@Action" />
-
-@code{
-    [Parameter] public string? Action { get; set; }
-}

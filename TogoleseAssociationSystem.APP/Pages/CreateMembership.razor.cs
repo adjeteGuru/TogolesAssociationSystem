@@ -6,7 +6,7 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class CreateMembershipComponent : ComponentBase
+public class CreateMembershipComponent : ComponentBase, IDisposable
 {
     [Inject]
     public NavigationManager Navigation { get; set; }
@@ -95,6 +95,8 @@ public class CreateMembershipComponent : ComponentBase
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
+
+        Navigation.NavigateTo($"/memberdetail/{contribution.MemberId}/edit");
     }
 
     private void Reset()
@@ -120,8 +122,9 @@ public class CreateMembershipComponent : ComponentBase
         Contribution.MemberLastName = Member.LastName;
     }
 
-    public void UnsubscribeAlert()
+    public void Dispose()
     {
         AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
     }
 }
