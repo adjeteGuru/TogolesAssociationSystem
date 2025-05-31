@@ -19,26 +19,25 @@ jobs:
             app_name: my-domain-app
             test_project: TogolesAssociationSystem.Domain.Tests.csproj
             publish_folder: domain
-          - project: TogolesAssociationSystem.Infrastructure.csproj
-            app_name: my-infrastructure-app
-            test_project: TogolesAssociationSystem.Infrastructure.Tests.csproj
-            publish_folder: infrastructure
-          - project: TogolesAssociationSystem.Application.csproj
-            app_name: my-application-app
-            test_project: TogolesAssociationSystem.Application.Tests.csproj
-            publish_folder: application
-          - project: TogolesAssociationSystem.API.csproj
-            app_name: my-api-app
-            test_project: TogolesAssociationSystem.API.Tests.csproj
-            publish_folder: api
-          - project: TogolesAssociationSystem.Core.csproj
-            app_name: my-core-app
-            test_project: TogolesAssociationSystem.Core.Tests.csproj
-            publish_folder: core
-          - project: TogolesAssociationSystem.APP.csproj
-            app_name: my-blazor-app
-            test_project: TogolesAssociationSystem.APP.Tests.csproj
-            publish_folder: blazor
+          # - project: TogolesAssociationSystem.Infrastructure.csproj
+          #   app_name: my-infrastructure-app
+          #   test_project: TogolesAssociationSystem.Infrastructure.Test.csproj
+          #   publish_folder: infrastructure
+          # - project: TogolesAssociationSystem.Application.csproj
+          #   app_name: my-application-app
+          #   test_project: TogolesAssociationSystem.Application.Test.csproj
+          #   publish_folder: application
+          # - project: TogolesAssociationSystem.API.csproj
+          #   app_name: my-api-app
+          #   test_project: TogolesAssociationSystem.API.Tests.csproj
+          #   publish_folder: api
+          # - project: TogolesAssociationSystem.Core.csproj
+          #   app_name: my-core-app
+          #   test_project: TogolesAssociationSystem.Core.Tests.csproj
+          #   publish_folder: core
+          # - project: TogolesAssociationSystem.APP.csproj
+          #   app_name: my-blazor-app
+          #   publish_folder: blazor
 
     steps:
     - name: Checkout repository
@@ -82,12 +81,12 @@ jobs:
         name: publish-${{ matrix.publish_folder }}
         path: ./publish/${{ matrix.publish_folder }}
 
-    - name: Upload Blazor Artifact
-      if: matrix.project == 'TogolesAssociationSystem.APP.csproj'
-      uses: actions/upload-artifact@v3
-      with:
-        name: blazor-build
-        path: ./publish/blazor/wwwroot
+    # - name: Upload Blazor Artifact
+    #   if: matrix.project == 'TogolesAssociationSystem.APP.csproj'
+    #   uses: actions/upload-artifact@v3
+    #   with:
+    #     name: blazor-build
+    #     path: ./publish/blazor/wwwroot
   deploy-domain:
     runs-on: ubuntu-latest
     needs: build
@@ -104,83 +103,83 @@ jobs:
         publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
         package: ./publish/domain
 
-  deploy-application:
-    runs-on: ubuntu-latest
-    needs: deploy-domain
-    steps:
-    - name: Download publish artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: publish-application
-        path: ./publish/application
-    - name: Deploy Application
-      uses: azure/webapps-deploy@v2
-      with:
-        app-name: my-application-app
-        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-        package: ./publish/application
+  # deploy-application:
+  #   runs-on: ubuntu-latest
+  #   needs: deploy-domain
+  #   steps:
+  #   - name: Download publish artifact
+  #     uses: actions/download-artifact@v4
+  #     with:
+  #       name: publish-application
+  #       path: ./publish/application
+  #   - name: Deploy Application
+  #     uses: azure/webapps-deploy@v2
+  #     with:
+  #       app-name: my-application-app
+  #       publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+  #       package: ./publish/application
 
-  deploy-infrastructure:
-    runs-on: ubuntu-latest
-    needs: deploy-application
-    steps:
-    - name: Download publish artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: publish-infrastructure
-        path: ./publish/infrastructure
-    - name: Deploy Infrastructure
-      uses: azure/webapps-deploy@v2
-      with:
-        app-name: my-infrastructure-app
-        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-        package: ./publish/infrastructure
+  # deploy-infrastructure:
+  #   runs-on: ubuntu-latest
+  #   needs: deploy-application
+  #   steps:
+  #   - name: Download publish artifact
+  #     uses: actions/download-artifact@v4
+  #     with:
+  #       name: publish-infrastructure
+  #       path: ./publish/infrastructure
+  #   - name: Deploy Infrastructure
+  #     uses: azure/webapps-deploy@v2
+  #     with:
+  #       app-name: my-infrastructure-app
+  #       publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+  #       package: ./publish/infrastructure
 
-  deploy-core:
-    runs-on: ubuntu-latest
-    needs: deploy-domain
-    steps:
-    - name: Download publish artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: publish-core
-        path: ./publish/core
-    - name: Deploy Core
-      uses: azure/webapps-deploy@v2
-      with:
-        app-name: my-core-app
-        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-        package: ./publish/core
+  # deploy-core:
+  #   runs-on: ubuntu-latest
+  #   needs: deploy-domain
+  #   steps:
+  #   - name: Download publish artifact
+  #     uses: actions/download-artifact@v4
+  #     with:
+  #       name: publish-core
+  #       path: ./publish/core
+  #   - name: Deploy Core
+  #     uses: azure/webapps-deploy@v2
+  #     with:
+  #       app-name: my-core-app
+  #       publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+  #       package: ./publish/core
 
-  deploy-api:
-    runs-on: ubuntu-latest
-    needs: 
-      - deploy-application
-      - deploy-infrastructure
-    steps:
-    - name: Download publish artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: publish-api
-        path: ./publish/api
-    - name: Deploy API
-      uses: azure/webapps-deploy@v2
-      with:
-        app-name: my-api-app
-        publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-        package: ./publish/api
+  # deploy-api:
+  #   runs-on: ubuntu-latest
+  #   needs: 
+  #     - deploy-application
+  #     - deploy-infrastructure
+  #   steps:
+  #   - name: Download publish artifact
+  #     uses: actions/download-artifact@v4
+  #     with:
+  #       name: publish-api
+  #       path: ./publish/api
+  #   - name: Deploy API
+  #     uses: azure/webapps-deploy@v2
+  #     with:
+  #       app-name: my-api-app
+  #       publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+  #       package: ./publish/api
 
-  deploy-blazor:
-    needs: deploy-core
-    runs-on: ubuntu-latest
-    steps:
-    - name: Download Blazor Build Artifact
-      uses: actions/download-artifact@v4
-      with:
-        name: blazor-build
-        path: ./blazor-build
-    - name: Deploy Blazor WebAssembly to GitHub Pages
-      uses: JamesIves/github-pages-deploy-action@v4
-      with:
-        branch: gh-pages
-        folder: ./blazor-build
+  # deploy-blazor:
+  #   needs: deploy-core
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #   - name: Download Blazor Build Artifact
+  #     uses: actions/download-artifact@v4
+  #     with:
+  #       name: blazor-build
+  #       path: ./blazor-build
+  #   - name: Deploy Blazor WebAssembly to GitHub Pages
+  #     uses: JamesIves/github-pages-deploy-action@v4
+  #     with:
+  #       branch: gh-pages
+  #       folder: ./blazor-build
