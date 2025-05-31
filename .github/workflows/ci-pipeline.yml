@@ -1,15 +1,62 @@
-# This workflow will build a .NET project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-net
+name: CI/CD Pipeline for TogoSolidarity
 
-name: Triggered Workflow
 on:
-  repository_dispatch:
-    types: [trigger-event]
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
 jobs:
-  run:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Event Received
-        run: echo "Event received"
-          ```[_{{{CITATION{{{_1{How to trigger a GitHub action workflow in another repository](https://dev.to/ngnijland/how-to-trigger-a-github-action-workflow-in-another-repository-k3k)
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
+
+    - name: Restore dependencies
+      run: dotnet restore ${{ matrix.project }}
+
+    - name: Build ${{ matrix.project }}
+      run: dotnet build ${{ matrix.project }} --configuration Release --no-restore
+
+    - name: Run tests for ${{ matrix.test_project }}
+      run: dotnet test ${{ matrix.test_project }} --configuration Release --no-restore --verbosity normal --logger "trx;LogFileName=test-results.trx"
+
+    - name: Upload Test Results
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: test-results-${{ matrix.publish_folder }}
+        path: test-results.trx
+
+    - name: Publish ${{ matrix.project }}
+      run: dotnet publish ${{ matrix.project }} --configuration Release --output ./publish/${{ matrix.publish_folder }}
+
+    - name: Upload Publish Artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: publish-${{ matrix.publish_folder }}
+        path: ./publish/${{ matrix.publish_folder }}
+
+    - name: Upload Blazor Artifact
+      if: matrix.project == 'TogolesAssociationSystem.APP.csproj'
+      uses: actions/upload-artifact@v3
+      with:
+        name: blazor-build
+        path: ./publish/blazor/wwwroot
 
