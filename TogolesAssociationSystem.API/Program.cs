@@ -117,6 +117,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
 });
 
+//builder.Services.AddDbContext<AppDbContext>(options =>
+//{
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("ConnectionString"));
+//});
+
 var mapperConfig = new MapperConfiguration(mc =>
 {
     mc.AddProfile(new Profiles());
