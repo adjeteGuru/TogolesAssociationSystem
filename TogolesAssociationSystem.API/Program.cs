@@ -164,7 +164,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors(policy => policy.WithOrigins("https://localhost:7031")
+app.UseCors(policy => policy.WithOrigins("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net")
     .AllowAnyMethod()
     .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
     .AllowCredentials());
