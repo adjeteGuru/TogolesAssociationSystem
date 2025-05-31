@@ -112,15 +112,15 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
-});
-
 //builder.Services.AddDbContext<AppDbContext>(options =>
 //{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("ConnectionString"));
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
 //});
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
+});
 
 var mapperConfig = new MapperConfiguration(mc =>
 {
@@ -164,7 +164,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors(policy => policy.WithOrigins("https://localhost:7031")
+app.UseCors(policy => policy.WithOrigins("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net")
     .AllowAnyMethod()
     .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
     .AllowCredentials());
