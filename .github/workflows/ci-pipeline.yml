@@ -93,7 +93,7 @@ jobs:
     needs: build
     steps:
     - name: Download publish artifact
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v4
       with:
         name: publish-domain
         path: ./publish/domain
@@ -109,7 +109,7 @@ jobs:
     needs: deploy-domain
     steps:
     - name: Download publish artifact
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v4
       with:
         name: publish-application
         path: ./publish/application
@@ -125,7 +125,7 @@ jobs:
     needs: deploy-application
     steps:
     - name: Download publish artifact
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v4
       with:
         name: publish-infrastructure
         path: ./publish/infrastructure
@@ -141,7 +141,7 @@ jobs:
     needs: deploy-domain
     steps:
     - name: Download publish artifact
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v4
       with:
         name: publish-core
         path: ./publish/core
@@ -159,7 +159,7 @@ jobs:
       - deploy-infrastructure
     steps:
     - name: Download publish artifact
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v4
       with:
         name: publish-api
         path: ./publish/api
@@ -175,7 +175,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Download Blazor Build Artifact
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v4
       with:
         name: blazor-build
         path: ./blazor-build
