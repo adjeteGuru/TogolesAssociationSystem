@@ -164,7 +164,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors(policy => policy.WithOrigins("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net")
+app.UseCors(policy => policy.WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net")
     .AllowAnyMethod()
     .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
     .AllowCredentials());
