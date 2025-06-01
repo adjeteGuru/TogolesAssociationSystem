@@ -52,11 +52,13 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             }
             else
             {
+                var sanitizedEmail = email?.Trim('"') ?? string.Empty;
                 Member!.FirstName = givenName;
                 Member.LastName = surname;
                 Member.Address = address;
                 Member.Postcode = postcode;
                 Member.City = city;
+                Member.Email = sanitizedEmail;
             }
         }
         else
