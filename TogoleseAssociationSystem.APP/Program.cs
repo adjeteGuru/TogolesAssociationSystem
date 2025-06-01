@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -41,7 +40,7 @@ builder.Services.AddScoped<IAlertService, AlertService>();
 
 builder.Services.AddMsalAuthentication(options =>
 {
-    options.ProviderOptions.Authentication.Authority = builder.Configuration["AzureAdB2C:Instance"] + "/B2C_1_SignUp_SignIn_Policy";
+    options.ProviderOptions.Authentication.Authority = builder.Configuration["AzureAdB2C:Instance"] + builder.Configuration["AzureAdB2C:SignUpSignInPolicyId"];
     options.ProviderOptions.Authentication.ClientId = builder.Configuration["AzureAdB2C:ClientId"];
     options.ProviderOptions.DefaultAccessTokenScopes.Add("https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite");
 });
