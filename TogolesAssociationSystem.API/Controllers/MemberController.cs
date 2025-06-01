@@ -113,15 +113,24 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     // GET api/Member/name?firstname=John&lastname=Doe
     [Authorize]
     [HttpGet("name")]
-    public async Task<IActionResult> CheckExistMemberByName(string firstname, string lastname)
+    public async Task<IActionResult> CheckExistMemberByName(string firstname, string lastname, string? email = null)
     {
         try
         {
-            var memberId = await memberService.CheckExistMember(firstname, lastname);
-
-            if (memberId == null || memberId == Guid.Empty)
+            Guid? memberId;
+            if (email is not null)
             {
-                logger.LogInformation("No member found with name: {FirstName} {LastName}", firstname, lastname);
+                var sanitisedEmail = email.Trim('"').ToString();
+                memberId = await memberService.CheckExistMemberByEmail(sanitisedEmail);
+            }
+            else
+            {
+                memberId = await memberService.CheckExistMember(firstname, lastname);
+            }
+
+            if (memberId is null || memberId == Guid.Empty)
+            {
+                logger.LogInformation("No member found with name: {FirstName} {LastName} and email: {Email}", firstname, lastname, email);
                 return NotFound();
             }
             return Ok(memberId);

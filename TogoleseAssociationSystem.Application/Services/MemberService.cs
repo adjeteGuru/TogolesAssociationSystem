@@ -107,4 +107,10 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
        var memberId = await memberRepository.CheckExistMember(firstname, lastname);
         return memberId;
     }
+
+    public async Task<Guid?> CheckExistMemberByEmail(string email)
+    {
+        var memberId = await memberRepository.CheckExistMemberByEmail(email);
+        return memberId;
+    }
 }

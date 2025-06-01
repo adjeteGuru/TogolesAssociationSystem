@@ -184,4 +184,14 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     {
         return member == null || !member.IsActive || member.TotalClaimRemain <= 0;
     }
+
+    public async Task<Guid?> CheckExistMemberByEmail(string email)
+    {        
+        var memberId = await dbContext.Members
+            .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync();
+
+        return memberId;
+    }
 }

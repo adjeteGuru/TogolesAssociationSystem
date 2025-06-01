@@ -40,8 +40,10 @@ public class MemberDetailComponent : ComponentBase
 
     protected decimal TotalCurrentYearAmount = 0;
 
-
     public bool IsEligibleForClaim { get; set; } = false;
+
+    //[Parameter]
+    //public EventCallback<bool> IsMemberDetailsUpdated { get; set; }
 
     public void CheckClaimEligibility()
     {
@@ -75,10 +77,11 @@ public class MemberDetailComponent : ComponentBase
         }
     }
 
-    protected override async Task OnParametersSetAsync()
-    {
-        await base.OnParametersSetAsync();
-    }
+    //protected override async Task OnParametersSetAsync()
+    //{
+    //    await base.OnParametersSetAsync();
+    //    await IsMemberDetailsUpdated.InvokeAsync(true);
+    //}
 
     protected async Task GoBack()
     {
