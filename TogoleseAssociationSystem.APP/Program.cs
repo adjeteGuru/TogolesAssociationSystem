@@ -33,9 +33,16 @@ builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
 
 // Configure MSAL authentication
+//builder.Services.AddMsalAuthentication(options =>
+//{
+//    builder.Configuration.Bind("AzureAdB2C", options.ProviderOptions.Authentication);
+//    options.ProviderOptions.DefaultAccessTokenScopes.Add("https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite");
+//});
+
 builder.Services.AddMsalAuthentication(options =>
 {
-    builder.Configuration.Bind("AzureAdB2C", options.ProviderOptions.Authentication);
+    options.ProviderOptions.Authentication.Authority = builder.Configuration["AzureAdB2C:Instance"] + "/B2C_1_SignUp_SignIn_Policy";
+    options.ProviderOptions.Authentication.ClientId = builder.Configuration["AzureAdB2C:ClientId"];
     options.ProviderOptions.DefaultAccessTokenScopes.Add("https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite");
 });
 
