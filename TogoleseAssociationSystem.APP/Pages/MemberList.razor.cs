@@ -80,8 +80,8 @@ public class MemberListComponent : ComponentBase
                     Member?.LastName ?? name?.Split(' ').Skip(1).FirstOrDefault()
                 );
             }
-                //
-                Members = new List<MemberRead>();
+
+            Members = new List<MemberRead>();
             var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
             Members.AddRange(members);
             AlertService.OnAlert += HandleAlert;

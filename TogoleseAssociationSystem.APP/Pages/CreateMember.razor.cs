@@ -9,18 +9,20 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class CreateMemberComponent : ComponentBase, IDisposable
 {
-    [Inject] AuthenticationStateProvider AuthenticationState { get; set; }
-    [Inject] public NavigationManager Navigation { get; set; }
-    [Inject] public IMemberService MemberService { get; set; }
-    [Inject] public IJSRuntime JSRuntime { get; set; }
-    [Inject] public IAlertService AlertService { get; set; }
+    [Inject] public AuthenticationStateProvider AuthenticationState { get; set; } = null!;
+    [Inject] public NavigationManager Navigation { get; set; } = null!;
+    [Inject] public IMemberService MemberService { get; set; } = null!;
+    [Inject] public IJSRuntime JSRuntime { get; set; } = null!;
+    [Inject] public IAlertService AlertService { get; set; } = null!;
     [Parameter] public bool DisplayAlert { get; set; }
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
     [Parameter] public bool IsVisible { get; set; }
-    public EditContext EditContext { get; set; }
-    public MemberToAdd Member { get; set; }
+    public EditContext? EditContext { get; set; }
+    public MemberToAdd? Member { get; set; }
     private string? givenName;
     private string? surname;
+    private string? email;
+    //public bool IsMemberDetailsUpdated { get; set; } = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -32,7 +34,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
         if (user.Identity?.IsAuthenticated == true)
         {
-            var email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value;
+            email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value?.Trim('[', ']');
             givenName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
             surname = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
             var city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
@@ -41,7 +43,8 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
             var memberId = await MemberService.CheckExistingMemberByNameAsync(
                 Member?.FirstName ?? givenName!,
-                Member?.LastName ?? surname!);
+                Member?.LastName ?? surname!,
+                Member?.Email ?? email);
 
             if (memberId != null && memberId != Guid.Empty)
             {
@@ -49,11 +52,13 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             }
             else
             {
+                var sanitizedEmail = email?.Trim('"') ?? string.Empty;
                 Member!.FirstName = givenName;
                 Member.LastName = surname;
                 Member.Address = address;
                 Member.Postcode = postcode;
                 Member.City = city;
+                Member.Email = sanitizedEmail;
             }
         }
         else
@@ -86,6 +91,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             return;
         }
 
+        //IsMemberDetailsUpdated = true;
         AlertMessage = $"{newMember.FirstName} {newMember.LastName}'s account is created successfully";
         AlertService.ShowAlert(AlertMessage);
 

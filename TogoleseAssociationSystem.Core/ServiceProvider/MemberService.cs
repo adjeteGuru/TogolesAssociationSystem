@@ -29,24 +29,34 @@ public class MemberService : IMemberService
         this.tokenProvider = tokenProvider;
     }
 
-    public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname)
+    public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname, string? email = null)
     {
         logger.LogInformation("Request received to check existing member");
         try
         {
-            var httpResponse = await httpClient.GetAsync($"{RequestUri}/name?firstname={firstname}&lastname={lastname}");
+            string uri = $"{RequestUri}/name?firstname={firstname}&lastname={lastname}";
+            if (email is not null)
+            {
+                uri += $"&email={email}";
+            }
+
+            var httpResponse = await httpClient.GetAsync(uri);
+
             if (httpResponse.IsSuccessStatusCode)
             {
                 var stringContent = await httpResponse.Content.ReadAsStringAsync();
                 var memberId = JsonConvert.DeserializeObject<Guid?>(stringContent);
+
                 if (memberId is not null)
                 {
                     logger.LogInformation("Member exists: {Name}", $"{firstname} {lastname}");
                     return memberId;
                 }
+
                 alertService.ShowAlert("No member found");
                 return null;
             }
+
             if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
             {
                 alertService.ShowAlert("Bad request.");
@@ -57,6 +67,7 @@ public class MemberService : IMemberService
             logger.LogError(ex, "Error checking existing member by name: {Name}", $"{firstname} {lastname}");
             alertService.ShowAlert(ex.Message);
         }
+
         return null;
     }
 
