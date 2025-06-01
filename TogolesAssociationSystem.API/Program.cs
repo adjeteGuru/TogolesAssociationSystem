@@ -179,3 +179,9 @@ app.MapControllers();
 app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 app.Run();
+// Remove the unused AddSwaggerXmlComments method to resolve the CS8321 error
+//static void AddSwaggerXmlComments(SwaggerGenOptions options)
+//{
+//    foreach (var xmlDocFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.XML"))
+//        options.IncludeXmlComments(xmlDocFile);
+//}
