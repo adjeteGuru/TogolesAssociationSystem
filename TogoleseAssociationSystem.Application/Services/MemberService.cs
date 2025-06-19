@@ -22,28 +22,12 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
 
     public async Task<Member?> GetMemberByIdAsync(Guid id)
     {
-        var member = await memberRepository.GetMemberByIdAsync(id);
-
-        if (member == null)
-        {
-            throw new Exception($"member with id:{id} is not found!");
-        }
-        return member;
+        return await memberRepository.GetMemberByIdAsync(id);
     }
 
     public async Task<Member?> RetrieveMember(string firsname, string lastname)
     {
-        var member = await memberRepository.RetrieveMember(firsname, lastname);
-        if (member == null)
-        {
-            throw new Exception($"member with id:{member.FirstName} is not found!");
-        }
-        return member;
-    }
-
-    public Task<IEnumerable<MembershipContribution?>> GetMemberContributionsByIdAsync(Guid memberId)
-    {
-        throw new NotImplementedException();
+        return await memberRepository.RetrieveMember(firsname, lastname);
     }
    
     public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter = null)
@@ -104,13 +88,11 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
 
     public async Task<Guid?> CheckExistMember(string firstname, string lastname)
     {
-       var memberId = await memberRepository.CheckExistMember(firstname, lastname);
-        return memberId;
+        return await memberRepository.CheckExistMember(firstname, lastname);
     }
 
     public async Task<Guid?> CheckExistMemberByEmail(string email)
     {
-        var memberId = await memberRepository.CheckExistMemberByEmail(email);
-        return memberId;
+        return await memberRepository.CheckExistMemberByEmail(email);
     }
 }

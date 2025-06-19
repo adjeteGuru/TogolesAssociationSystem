@@ -2,7 +2,6 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.API.Extensions;
-using TogoleseSolidarity.Application.AutoMapper;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Domain.Models;
@@ -58,8 +57,8 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
         catch (Exception ex)
         {
-            logger.LogWarning("Something wrong happened while retrieving members. Error: {ErrorMessage}", ex.Message);
-            return Ok();
+            logger.LogWarning("Error retrieving members. Error: {ErrorMessage}", ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 
@@ -67,6 +66,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     [HttpGet("{id}")]
     public async Task<IActionResult> GetMemberById(Guid id)
     {
+        logger.LogInformation("Request received to retrieve a member");
         try
         {
             var member = await memberService.GetMemberByIdAsync(id);
@@ -82,51 +82,47 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
         catch (Exception ex)
         {
-            logger.LogWarning("Something wrong happened while retrieving member by ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
-            return Ok();
+            logger.LogWarning("Error retrieving member by ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 
     [Authorize]
-    // POST api/Member
     [HttpPost]
     public async Task<IActionResult> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
     {
+        logger.LogInformation("Request received to create a member");
+        if (memberToAdd == null)
+        {
+            logger.LogWarning("MemberToAdd is null.");
+            return BadRequest("Member data is required.");
+        }
+
         try
         {
-            var maper = MapperSettings.GetMapperConfiguration().CreateMapper();
-            var member = maper.Map<Member>(memberToAdd);
-
+            var member = mapper.Map<Member>(memberToAdd);
             await memberService.CreateMember(member);
 
             logger.LogInformation("New member created successfully with ID: {Id}", member.Id);
-
             return CreatedAtAction(nameof(GetMemberById), new { id = member.Id }, member);
         }
         catch (Exception ex)
         {
-            logger.LogWarning("Something wrong happened while creating a new member. Error: {ErrorMessage}", ex.Message);
-            return Ok();
+            logger.LogWarning("Error creating new member. Error: {ErrorMessage}", ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 
-    // GET api/Member/name?firstname=John&lastname=Doe
     [Authorize]
     [HttpGet("name")]
     public async Task<IActionResult> CheckExistMemberByName(string firstname, string lastname, string? email = null)
     {
+        logger.LogInformation("Request received to check a member");
         try
         {
-            Guid? memberId;
-            if (email is not null)
-            {
-                var sanitisedEmail = email.Trim('"').ToString();
-                memberId = await memberService.CheckExistMemberByEmail(sanitisedEmail);
-            }
-            else
-            {
-                memberId = await memberService.CheckExistMember(firstname, lastname);
-            }
+            Guid? memberId = email is not null
+                ? await memberService.CheckExistMemberByEmail(email.Trim('"'))
+                : await memberService.CheckExistMember(firstname, lastname);
 
             if (memberId is null || memberId == Guid.Empty)
             {
@@ -137,8 +133,8 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
         catch (Exception ex)
         {
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
-            return Ok();
+            logger.LogWarning("Something wrong happened. Error: {ErrorMessage}", ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 
@@ -146,26 +142,25 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateMemberAsync(Guid id, MemberUpdateDto memberUpdate)
     {
+        logger.LogInformation("Request received to update a member");
+        if (id != memberUpdate.Id)
+        {
+            logger.LogWarning("Mismatch between route ID: {RouteId} and member ID: {MemberId}", id, memberUpdate.Id);
+            return BadRequest();
+        }
+
         try
         {
-            if (id != memberUpdate.Id)
-            {
-                logger.LogWarning("Mismatch between route ID: {RouteId} and member ID: {MemberId}", id, memberUpdate.Id);
-                return BadRequest();
-            }
-
             var member = mapper.Map<Member>(memberUpdate);
-
-            memberService.UpdateMember(member);
+             memberService.UpdateMember(member);
 
             logger.LogInformation("Member with ID: {Id} updated successfully", id);
-
             return Ok(memberUpdate);
         }
         catch (Exception ex)
         {
             logger.LogWarning("Something wrong happened while updating member with ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
-            return Ok();
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 }
