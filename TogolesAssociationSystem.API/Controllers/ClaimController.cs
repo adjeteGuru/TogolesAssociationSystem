@@ -22,6 +22,12 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
         {
             var membertoFetch = claimToAdd.ConvertToDto();
 
+            if (string.IsNullOrEmpty(membertoFetch.FirstName) || string.IsNullOrEmpty(membertoFetch.LastName))
+            {
+                logger.LogWarning("First name or last name is null or empty.");
+                return BadRequest("First name and last name are required.");
+            }
+
             var member = await memberService.RetrieveMember(membertoFetch.FirstName, membertoFetch.LastName);
             if (member == null)
             {
@@ -37,9 +43,8 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
         }
         catch (Exception ex)
         {
-            //return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
-            return Ok();
+            logger.LogWarning("Something wrong happened. Error: {Error}", ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 
@@ -60,31 +65,8 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
         }
         catch (Exception ex)
         {
-            //return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
             logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
-            return Ok();
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
-
-    //[HttpGet("member/{id}")]
-    //public async Task<IActionResult> GetClaimsByMemberIdAsync(Guid id)
-    //{
-    //    try
-    //    {
-    //        var claims = await memberService.GetClaimsByMemberIdAsync(id);
-    //        if (claims == null)
-    //        {
-    //            logger.LogInformation("No claim found");
-    //            return Ok(new List<Claim>());
-    //        }
-    //        return Ok(claims);
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        //return StatusCode(StatusCodes.Status500InternalServerError, ex.Message);
-    //        logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
-    //        return Ok();
-
-    //    }
-    //}
 }

@@ -36,7 +36,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         catch (Exception ex)
         {
             logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
-            return Ok();
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 
@@ -64,7 +64,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         catch (Exception ex)
         {
             logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
-            return Ok();
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 
@@ -89,7 +89,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         catch (Exception ex)
         {
             logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
-            return Ok(membershipsRead);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 }

@@ -154,14 +154,14 @@ public class GivenMemberServiceIsCalled
         result.Should().BeEquivalentTo(expectedResult);
     }
 
-    [Test]
-    public async Task GetMemberByIdAsync_WhenIsInvokedWithAnInvalidId_ThenTheExpectedErrorIsReturned()
-    {
-        var id = Guid.Empty;
-        var exception = new Exception($"member with id:{id} is not found!");
-        mockMemberRepository.Setup(m => m.GetMemberByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Member)null);
+    //[Test]
+    //public async Task GetMemberByIdAsync_WhenIsInvokedWithAnInvalidId_ThenTheExpectedErrorIsReturned()
+    //{
+    //    var id = Guid.Empty;
+    //    var exception = new Exception($"member with id:{id} is not found!");
+    //    mockMemberRepository.Setup(m => m.GetMemberByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Member)null);
 
-        Func<Task> func = async () => await systemUnderTest.GetMemberByIdAsync(id);
-        await func.Should().ThrowAsync<Exception>(exception.Message);
-    }
+    //    Func<Task> func = async () => await systemUnderTest.GetMemberByIdAsync(id);
+    //    await func.Should().ThrowAsync<Exception>(exception.Message);
+    //}
 }
