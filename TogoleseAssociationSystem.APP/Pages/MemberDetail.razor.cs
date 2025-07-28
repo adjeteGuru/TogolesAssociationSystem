@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -33,75 +32,50 @@ public class MemberDetailComponent : ComponentBase
     [Parameter]
     public bool IsVisible { get; set; }
 
-    public MemberRead Member { get; set; } = new MemberRead();
-    public EditContext EditContext { get; set; }
+    public MemberRead? Member { get; set; }
+    public EditContext? EditContext { get; set; }
 
-    protected decimal TotalCount = 0;
+    protected decimal TotalCount { get; private set; } = 0;
 
-    protected decimal TotalCurrentYearAmount = 0;
-
-    public bool IsEligibleForClaim { get; set; } = false;
-
-    //[Parameter]
-    //public EventCallback<bool> IsMemberDetailsUpdated { get; set; }
-
-    public void CheckClaimEligibility()
+    protected override void OnInitialized()
     {
-        var claims = Member.Claims?.FirstOrDefault();
-        if (Member.TotalClaimRemain > 0 && claims != null && claims.ClaimType != ClaimType.Death)
+        InitializeMember();
+        SubscribeToAlertService();
+    }
+
+    private void InitializeMember()
+    {
+        Member = new MemberRead();
+        EditContext = new EditContext(Member);
+    }
+
+    private void SubscribeToAlertService()
+    {
+        AlertService.OnAlert += HandleAlert;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Member = await MemberService.GetMemberByIdAsync(Id);
+        if (Member is not null)
         {
-            IsEligibleForClaim = true;
+            CalculateTotalContributionByMember();
         }
         else
         {
-            IsEligibleForClaim = false;
+            SetAlert("Member not found.");
         }
     }
 
-    protected override async Task OnInitializedAsync()
-    {
-        EditContext = new EditContext(Member);
+    protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
 
-        try
-        {
-            Member = await MemberService.GetMemberByIdAsync(Id);
+    protected void NavigateToCreate() => Navigation.NavigateTo("/membercreate");
 
-            CalculateTotalContributionByMember();
-            //TotalAnnualContribution();
-            //TotalClaimRemain();
-            AlertService.OnAlert += HandleAlert;
-        }
-        catch (Exception ex)
-        {
-            AlertService.ShowAlert(ex.Message);
-        }
-    }
-
-    //protected override async Task OnParametersSetAsync()
-    //{
-    //    await base.OnParametersSetAsync();
-    //    await IsMemberDetailsUpdated.InvokeAsync(true);
-    //}
-
-    protected async Task GoBack()
-    {
-        await JSRuntime.InvokeVoidAsync("history.back");
-    }
-
-    protected void NavigateToCreate()
-    {
-        Navigation.NavigateTo("/membercreate");
-    }
-
-    protected void NavigateToAddContribution(Guid selectedMemberId)
-    {
+    protected void NavigateToAddContribution(Guid selectedMemberId) =>
         Navigation.NavigateTo($"/membershipcreate/{selectedMemberId}/edit");
-    }
 
-    protected void NavigateToAddClaim(Guid selectedMemberId)
-    {
+    protected void NavigateToAddClaim(Guid selectedMemberId) =>
         Navigation.NavigateTo($"/claimcreate/{selectedMemberId}/edit");
-    }
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {
@@ -126,13 +100,7 @@ public class MemberDetailComponent : ComponentBase
         };
 
         await MemberService.UpdateMemberDetails(memberUpdateDto);
-
-        AlertMessage = $"{member.FirstName} {member.LastName} is updated successfully";
-
-        AlertService.ShowAlert(AlertMessage);
-
-        AlertService.OnAlert += HandleAlert;
-
+        SetAlert($"{member.FirstName} {member.LastName} is updated successfully");
         StateHasChanged();
     }
 
@@ -150,13 +118,6 @@ public class MemberDetailComponent : ComponentBase
     private void CalculateTotalContributionByMember()
     {
         TotalCount = Member.Memberships.Sum(m => m.Amount);
-    }
-
-    private void TotalAnnualContribution()
-    {
-        TotalCurrentYearAmount = Member.Memberships
-            .Where(x => x.DateOfContribution?.Year == DateTime.Today.Year)
-            .Sum(m => m.Amount);
     }
 
     public void UnsubscribeAlert()

@@ -185,13 +185,34 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return member == null || !member.IsActive || member.TotalClaimRemain <= 0;
     }
 
-    public async Task<Guid?> CheckExistMemberByEmail(string email)
-    {        
-        var memberId = await dbContext.Members
+    public async Task<Guid?> CheckExistMemberByDetails(string email, string? firstName = null, string? lastName = null)
+    {
+        if (string.IsNullOrEmpty(firstName) || string.IsNullOrEmpty(lastName))
+        {
+            var memberId = await dbContext.Members
             .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
             .Select(x => x.Id)
             .FirstOrDefaultAsync();
+            
+            return memberId != Guid.Empty ? memberId : null;
+        }
 
-        return memberId;
+        var member = await dbContext.Members
+            .Where(x => (x.Email != null && x.Email.ToLower() == email.ToLower()) ||
+                        (x.FirstName != null && x.LastName != null &&
+                         x.FirstName.ToLower() == firstName.ToLower() &&
+                         x.LastName.ToLower() == lastName.ToLower()))
+            .Include(x => x.Memberships)
+            .Include(x => x.Claims)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync();
+
+        if (member != null && string.IsNullOrEmpty(member.Email) && !string.IsNullOrEmpty(email))
+        {
+            member.Email = email;
+            UpdateMember(member);
+        }
+
+        return member?.Id;
     }
 }

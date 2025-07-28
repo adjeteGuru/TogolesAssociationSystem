@@ -10,10 +10,14 @@ public class Profiles : Profile
     {
         CreateMap<Member, MemberRead>();
         CreateMap<MemberRead, Member>();
+        CreateMap<MemberToAdd, Member>();
+        CreateMap<Member, MemberToAdd>();
         CreateMap<MembershipContribution, MembershipContributionReadDto>();
         CreateMap<MembershipContributionReadDto, MembershipContribution>();
+        CreateMap<MembershipContribution, MembershipContributionToAdd>();
         CreateMap<Claim, ClaimReadDto>();
         CreateMap<ClaimReadDto, Claim>();
+        CreateMap<Claim, ClaimToAdd>();
         CreateMap<MemberUpdateDto, Member>();
     }
 }

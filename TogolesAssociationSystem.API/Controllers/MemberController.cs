@@ -121,7 +121,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         try
         {
             Guid? memberId = email is not null
-                ? await memberService.CheckExistMemberByEmail(email.Trim('"'))
+                ? await memberService.CheckExistMemberByDetails(email.Trim('"'), firstname, lastname)
                 : await memberService.CheckExistMember(firstname, lastname);
 
             if (memberId is null || memberId == Guid.Empty)

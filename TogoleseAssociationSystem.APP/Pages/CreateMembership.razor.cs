@@ -52,20 +52,17 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     protected override async Task OnParametersSetAsync()
     {
         SetEditMode();
+        AlertService.OnAlert += HandleAlert;
 
         if (Edit)
         {
             Member = await MemberService.GetMemberByIdAsync(Id);
             SetCurrentMemberToContributeDetails();
-            AlertService.OnAlert += HandleAlert;
         }
         else
         {
             Contribution = new MembershipContributionToAdd();
-            AlertService.OnAlert += HandleAlert;
         }
-
-        await base.OnParametersSetAsync();
     }
 
     private void HandleAlert(string message)
@@ -78,24 +75,18 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     {
         var contribution = await MemberService.CreateMembershipAsync(Contribution);
 
-        if (contribution == null)
+        if (contribution is null)
         {
             return;
         }
 
-        if (Member.Memberships == null)
-        {
-            Member.Memberships = [];
-        }
-
+        Member.Memberships ??= [];
         Member.Memberships.Add(contribution);
 
-        AlertMessage = $"{contribution.ContributionName} is added successfully.";
-
+        AlertMessage = $"{contribution.ContributionName} has been added successfully.";
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
-
         Navigation.NavigateTo($"/memberdetail/{contribution.MemberId}/edit");
     }
 
