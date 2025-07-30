@@ -1,5 +1,7 @@
-﻿@page "/membershipcreate/{id:guid}/edit"
+﻿@using Microsoft.AspNetCore.Authorization
+@page "/membershipcreate/{id:guid}/edit"
 @page "/membershipcreate"
+@attribute [Authorize]
 @inherits CreateMembershipComponent
 
 @if (IsAlertVisible)

@@ -18,16 +18,19 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     [Parameter] public bool DisplayAlert { get; set; }
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
     [Parameter] public bool IsVisible { get; set; }
+
+    [Parameter]
     public EditContext? EditContext { get; set; }
+
+    [Parameter]
     public MemberToAdd? Member { get; set; }
     private string? givenName;
     private string? surname;
     private string? email;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        Member ??= new MemberToAdd();
-        EditContext = new EditContext(Member);
+        Member = new MemberToAdd();
 
         var authState = await AuthenticationState.GetAuthenticationStateAsync();
         var user = authState.User;
@@ -41,7 +44,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         ExtractUserClaims(user);
 
         var memberId = await MemberService.CheckExistingMemberByNameAsync(
-            Member?.FirstName ?? givenName!,
+           Member?.FirstName ?? givenName!,
             Member?.LastName ?? surname!,
             Member?.Email ?? email);
 

@@ -1,8 +1,10 @@
-﻿@page "/claimcreate/{id:guid}/edit"
-@page "/claimcreate"
+﻿@using Microsoft.AspNetCore.Authorization
 @using TogoleseSolidarity.APP
 @using TogoleseSolidarity.APP.Shared
 @using TogoleseSolidarity.Core.Models
+@page "/claimcreate/{id:guid}/edit"
+@page "/claimcreate"
+@attribute [Authorize]
 @inherits CreateClaimComponent
 
 <div class="my-3 d-flex flex-wrap justify-content-between">

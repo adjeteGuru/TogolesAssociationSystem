@@ -7,11 +7,11 @@
                 <NotAuthorized>
                     @if (context.User.Identity?.IsAuthenticated != true)
                     {
-                        <p role="alert">Please login to access this resource.</p>
+                        <p role="alert"><b>Please click on 'Log in' to access this resource, or click on 'Sign up now' link bellow 'Sign in' button to create an account.</b></p>
                     }
                     else
                     {
-                        <p role="alert">You are not authorized to access this resource.</p>
+                        <p role="alert"><b>You are not authorized to access this resource.</b></p>
                     }
                 </NotAuthorized>
             </AuthorizeRouteView>

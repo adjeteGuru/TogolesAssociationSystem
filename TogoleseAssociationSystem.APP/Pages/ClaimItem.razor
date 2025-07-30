@@ -1,4 +1,6 @@
-﻿@inherits ClaimItemComponent
+﻿@using Microsoft.AspNetCore.Authorization
+@inherits ClaimItemComponent
+@attribute [Authorize]
 
 <tr>
     <td>@Claim.Name</td>

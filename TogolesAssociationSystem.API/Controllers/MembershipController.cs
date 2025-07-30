@@ -41,7 +41,6 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
     }
 
     [Authorize]
-    // POST api/Membership
     [HttpPost]
     public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
     {

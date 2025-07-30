@@ -1,5 +1,7 @@
-﻿@page "/"
+﻿@using Microsoft.AspNetCore.Authorization
+@page "/"
 @page "/createmember"
+@attribute [Authorize]
 @inherits CreateMemberComponent
 
 @if (DisplayAlert)
@@ -12,8 +14,7 @@
     <h3 class="nav-link">Add new Member</h3>
 </div>
 <hr />
-<form>
-        <EditForm EditContext="EditContext">
+<EditForm EditContext="EditContext" Model="Member">
         <div class="mb-5 row">
             <div class="form-group col-md-1">
                 <label for="inputCity"><b>Title</b></label>
@@ -51,6 +52,12 @@
                            class="form-control form-control-lg"
                            @bind-Value="Member.NextOfKinContact" />
             </div>
+        <div class="form-group col-md-2">
+            <label for="inputEmail"><b>Email Address</b></label>
+            <InputText id="Email"
+                       class="form-control form-control-lg"
+                       @bind-Value="Member.Email" />
+        </div>
         </div>
         <div class="mb-4 row">
             <div class="form-group col-md-4">
@@ -123,4 +130,3 @@
             </button>
         </div>
     </EditForm>
-</form>
