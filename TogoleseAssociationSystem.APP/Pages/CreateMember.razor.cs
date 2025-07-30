@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
+using System.Security.Claims;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -17,62 +18,67 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     [Parameter] public bool DisplayAlert { get; set; }
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
     [Parameter] public bool IsVisible { get; set; }
+
+    [Parameter]
     public EditContext? EditContext { get; set; }
+
+    [Parameter]
     public MemberToAdd? Member { get; set; }
     private string? givenName;
     private string? surname;
     private string? email;
-    //public bool IsMemberDetailsUpdated { get; set; } = false;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        Member ??= new MemberToAdd();
-        EditContext = new EditContext(Member);
+        Member = new MemberToAdd();
 
         var authState = await AuthenticationState.GetAuthenticationStateAsync();
         var user = authState.User;
 
-        if (user.Identity?.IsAuthenticated == true)
-        {
-            email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value?.Trim('[', ']');
-            givenName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
-            surname = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
-            var city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
-            var address = user.Claims.FirstOrDefault(c => c.Type == "streetAddress")?.Value;
-            var postcode = user.Claims.FirstOrDefault(c => c.Type == "postalCode")?.Value;
-
-            var memberId = await MemberService.CheckExistingMemberByNameAsync(
-                Member?.FirstName ?? givenName!,
-                Member?.LastName ?? surname!,
-                Member?.Email ?? email);
-
-            if (memberId != null && memberId != Guid.Empty)
-            {
-                Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
-            }
-            else
-            {
-                var sanitizedEmail = email?.Trim('"') ?? string.Empty;
-                Member!.FirstName = givenName;
-                Member.LastName = surname;
-                Member.Address = address;
-                Member.Postcode = postcode;
-                Member.City = city;
-                Member.Email = sanitizedEmail;
-            }
-        }
-        else
+        if (!user.Identity?.IsAuthenticated == true)
         {
             Navigation.NavigateTo("/login");
             return;
         }
 
+        ExtractUserClaims(user);
+
+        var memberId = await MemberService.CheckExistingMemberByNameAsync(
+           Member?.FirstName ?? givenName!,
+            Member?.LastName ?? surname!,
+            Member?.Email ?? email);
+
+        if (memberId != null && memberId != Guid.Empty)
+        {
+            Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+        }
+        else
+        {
+            InitializeMember();
+        }
+
         AlertService.OnAlert += HandleAlert;
     }
 
-    protected override void OnParametersSet()
+    private void ExtractUserClaims(ClaimsPrincipal user)
     {
-        Member ??= new MemberToAdd();
+        email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value?.Trim('[', ']');
+        givenName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
+        surname = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
+        var city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
+        var address = user.Claims.FirstOrDefault(c => c.Type == "streetAddress")?.Value;
+        var postcode = user.Claims.FirstOrDefault(c => c.Type == "postalCode")?.Value;
+
+        Member!.Address = address;
+        Member.Postcode = postcode;
+        Member.City = city;
+        Member.Email = email?.Trim('"') ?? string.Empty;
+    }
+
+    private void InitializeMember()
+    {
+        Member.FirstName = givenName;
+        Member.LastName = surname;
     }
 
     protected async void NavigateToMemberDetails()
@@ -85,13 +91,14 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
+        if (Member == null) return;
+
         var newMember = await MemberService.CreateMemberAsync(Member);
-        if (newMember == null || newMember.Id == Guid.Empty)
+        if (newMember?.Id == Guid.Empty)
         {
             return;
         }
 
-        //IsMemberDetailsUpdated = true;
         AlertMessage = $"{newMember.FirstName} {newMember.LastName}'s account is created successfully";
         AlertService.ShowAlert(AlertMessage);
 

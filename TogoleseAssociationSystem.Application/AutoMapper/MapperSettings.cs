@@ -39,6 +39,9 @@ public static class MapperSettings
 
             x.CreateMap<MembershipContributionReadDto, MembershipContribution>()
             .ForMember(des => des.ContributionName, act => act.MapFrom(src => src.ContributionName));
+
+            x.CreateMap<Claim, ClaimToAdd>()
+            .ForMember(des => des.Name, act => act.MapFrom(src => src.Name));
         });
 
         return mapperConfig;

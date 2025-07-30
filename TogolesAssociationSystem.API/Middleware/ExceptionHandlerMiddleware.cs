@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using TogoleseSolidarity.API.Exceptions;
+
 namespace TogoleseSolidarity.API.Middleware;
 
 public class ExceptionHandlerMiddleware(RequestDelegate next, ILogger<ExceptionHandlerMiddleware> logger)

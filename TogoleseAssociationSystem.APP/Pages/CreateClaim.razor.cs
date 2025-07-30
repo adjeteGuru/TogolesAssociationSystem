@@ -53,22 +53,30 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        SetEditMode();
+        Edit = SetEditMode();
 
         if (Edit)
         {
-            ClaimReadDto = await MemberService.GetClaimByIdAsync(Id);
-            Member = await MemberService.GetMemberByIdAsync(Id);
-            SetCurrentMemberToClaimDetails();
+            await LoadClaimAndMemberDataAsync();
             AlertService.OnAlert += HandleAlert;
         }
         else
         {
-            Claim = new ClaimToAdd();
-            Member = new MemberRead();
+            InitializeNewClaimAndMember();
         }
+    }
 
-        await base.OnParametersSetAsync();
+    private async Task LoadClaimAndMemberDataAsync()
+    {
+        ClaimReadDto = await MemberService.GetClaimByIdAsync(Id);
+        Member = await MemberService.GetMemberByIdAsync(Id);
+        SetCurrentMemberToClaimDetails();
+    }
+
+    private void InitializeNewClaimAndMember()
+    {
+        Claim = new ClaimToAdd();
+        Member = new MemberRead();
     }
 
     private void SetCurrentMemberToClaimDetails()
@@ -88,16 +96,12 @@ public class CreateClaimComponent : ComponentBase, IDisposable
     protected async Task Submit()
     {
         var claimReadDto = await MemberService.CreateClaimAsync(Claim);
-        if (Member.Claims == null)
-        {
-            Member.Claims = [];
-        }
+        Member.Claims ??= [];
         Member.Claims.Add(claimReadDto);
-        AlertMessage = $"{claimReadDto.Name} is added successfully.";
+        AlertMessage = $"{claimReadDto.Name} has been added successfully.";
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
-
         NavigationManager.NavigateTo($"/memberdetail/{claimReadDto.MemberId}/edit");
     }
 

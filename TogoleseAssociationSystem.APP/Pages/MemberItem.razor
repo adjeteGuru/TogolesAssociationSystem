@@ -76,7 +76,7 @@
     </div>
 </div>
 <br />
-<div class="mb-3 row">
+<div class="mb-4 row">
     <div class="form-group col-md-4">
         <label for="inputCity"><b>Date of birth</b></label>
         <InputDate id="DateOfBirth"
@@ -88,5 +88,11 @@
         <InputDate id="MembershipDate"
                    class="form-control-lg"
                    @bind-Value="Member.MembershipDate" disabled="true" />
+    </div>
+    <div class="form-group col-md-4">
+        <label for="inputEmail"><b>Email Address</b></label>
+        <InputText id="Email"
+                   class="form-control-lg"
+                   @bind-Value="Member.Email" />
     </div>
 </div>
