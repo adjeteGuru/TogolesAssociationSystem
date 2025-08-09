@@ -63,7 +63,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         return null;
     }
 
-    public async Task<MemberRead> GetMemberByIdAsync(Guid id)
+    public async Task<MemberRead?> GetMemberByIdAsync(Guid id)
     {
         logger.LogInformation("Request received to get member by ID: {Id}", id);
         var httpResponse = await httpClient.GetAsync($"{RequestUri}/{id}");
@@ -84,6 +84,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
             {
                 alertService.ShowAlert("Bad request.");
+                return default;
+            }
+            if (httpResponse.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                alertService.ShowAlert("401 Unauthorized.");
+                return default;
+            }
+            if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
+            {
+                alertService.ShowAlert("403 Forbidden.");
                 return default;
             }
         }
@@ -168,6 +178,14 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
             {
                 alertService.ShowAlert("Bad request.");
+            }
+            if (httpResponse.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                alertService.ShowAlert("401 Unauthorized.");
+            }
+            if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
+            {
+                alertService.ShowAlert("403 Forbidden.");
             }
         }
         catch (Exception e)

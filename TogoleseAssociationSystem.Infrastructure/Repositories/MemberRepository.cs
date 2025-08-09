@@ -215,4 +215,14 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
         return member?.Id;
     }
+
+    public async Task<Member> GetMemberByEmail(string email)
+    {
+        return await dbContext.Members
+            .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
+            .Include(x => x.Memberships)
+            .Include(x => x.Claims)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync() ?? new Member();
+    }
 }

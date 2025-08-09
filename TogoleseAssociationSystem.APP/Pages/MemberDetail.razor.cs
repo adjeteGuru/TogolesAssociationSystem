@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using Abp.Web.Mvc.Alerts;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
@@ -63,7 +64,9 @@ public class MemberDetailComponent : ComponentBase
         }
         else
         {
-            SetAlert("Member not found.");
+            AlertMessage = DisplayAlert();
+            Navigation.NavigateTo("/accessdenied");
+            //SetAlert("Member not found.");
         }
     }
 
@@ -114,6 +117,31 @@ public class MemberDetailComponent : ComponentBase
         IsAlertVisible = true;
         AlertMessage = message;
     }
+
+    private string DisplayAlert()
+    {
+        if (AlertMessage.Contains("401 Unauthorized."))
+        {
+            return $"{AlertMessage}{AlertType.Warning}";
+        }
+        else if (AlertMessage.Contains("403 Forbidden."))
+        {
+            return $"{AlertMessage}{AlertType.Danger}";
+        }
+        return $"success {AlertType.Success}";
+    }
+    //private string DisplayAlert(string message)
+    //{
+    //    switch (message)  
+    //    {
+    //        case "401 Unauthorized.":
+    //            return $"no access {AlertType.Warning}";
+    //        case "403 Forbidden.":
+    //            return $"no access {AlertType.Danger}";
+    //        default:
+    //            return $"success {AlertType.Success}";
+    //    }
+    //}
 
     private void CalculateTotalContributionByMember()
     {
