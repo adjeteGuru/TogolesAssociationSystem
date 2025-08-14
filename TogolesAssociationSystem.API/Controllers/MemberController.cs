@@ -18,7 +18,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
 {
 
     //[Authorize]
-    [Authorize(Policy = "AdminPrivilege")]
+    //[Authorize(Policy = "AdminPrivilege")]
     [HttpGet]
     public async Task<IActionResult> GetAllMembersAsync(string? filter = null)
     {
@@ -64,7 +64,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     }
 
     //[Authorize]
-    [Authorize(Policy = "AdminPolicy")]
+    //[Authorize(Policy = "AdminPolicy")]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetMemberById(Guid id)
     {
@@ -116,7 +116,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
-    [Authorize]
+    //[Authorize]
     [HttpGet("name")]
     public async Task<IActionResult> CheckExistMemberByName(string firstname, string lastname, string? email = null)
     {
@@ -141,7 +141,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
-    [Authorize]
+    //[Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateMemberAsync(Guid id, MemberUpdateDto memberUpdate)
     {

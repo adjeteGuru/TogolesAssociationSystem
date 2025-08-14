@@ -15,7 +15,7 @@ namespace TogoleseSolidarity.API.Controllers;
 public class MembershipController(IMemberService memberService, IMapper mapper, ILogger<MembershipController> logger) : ControllerBase
 {
 
-    [Authorize]
+    //[Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetMembershipById(Guid id)
     {
@@ -40,7 +40,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         }
     }
 
-    [Authorize]
+    //[Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
     {
@@ -67,7 +67,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         }
     }
 
-    [Authorize]
+    //[Authorize]
     [HttpGet]
     public async Task<IActionResult> GetAllMembershipsAsync()
     {
