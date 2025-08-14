@@ -41,16 +41,15 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     public MemberRead Member { get; set; }
 
     [Parameter]
-    public string AlertMessage { get; set; } = string.Empty;
+    public string AlertMessage { get; set; }
 
-    protected override void OnInitialized()
-    {
-        Contribution = new MembershipContributionToAdd();
-        EditContext = new EditContext(Contribution);
-    }
+
 
     protected override async Task OnParametersSetAsync()
     {
+        Contribution = new MembershipContributionToAdd();
+        EditContext = new EditContext(Contribution);
+        AlertMessage = string.Empty;
         SetEditMode();
         AlertService.OnAlert += HandleAlert;
 
