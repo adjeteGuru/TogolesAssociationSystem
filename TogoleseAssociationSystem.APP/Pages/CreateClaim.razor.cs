@@ -95,6 +95,10 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
+        if (string.IsNullOrEmpty(Claim.Name) && string.IsNullOrEmpty(Claim.Description) && Claim.MemberId == Guid.Empty)
+        {
+            return;
+        }
         var claimReadDto = await MemberService.CreateClaimAsync(Claim);
         Member.Claims ??= [];
         Member.Claims.Add(claimReadDto);

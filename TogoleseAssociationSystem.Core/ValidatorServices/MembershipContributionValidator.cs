@@ -1,9 +1,10 @@
 ﻿using FluentValidation;
+using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.Models;
 
 namespace TogoleseSolidarity.Core.ValidatorServices;
 
-public class MembershipContributionValidator : AbstractValidator<MembershipContribution>
+public class MembershipContributionValidator : AbstractValidator<MembershipContributionToAdd>
 {
     public MembershipContributionValidator()
     {
@@ -15,6 +16,12 @@ public class MembershipContributionValidator : AbstractValidator<MembershipContr
         RuleFor(x => x.DateOfContribution)
             .LessThanOrEqualTo(DateTime.Today).WithMessage("Date of contribution cannot be in the future.")
             .When(x => x.DateOfContribution.HasValue, ApplyConditionTo.CurrentValidator);
+        RuleFor(x => x.MemberFirstName)
+            .NotEmpty().WithMessage("Member first name is required.")
+            .MaximumLength(50).WithMessage("Member first name cannot exceed 50 characters.");
+        RuleFor(x => x.MemberLastName)
+            .NotEmpty().WithMessage("Member last name is required.")
+            .MaximumLength(50).WithMessage("Member last name cannot exceed 50 characters.");
 
     }
 }

@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
-using TogoleseSolidarity.Core.Models;
+using TogoleseSolidarity.Core.DTOs;
 
 namespace TogoleseSolidarity.Core.ValidatorServices;
 
-public class MemberValidator : AbstractValidator<Member>
+public class MemberValidator : AbstractValidator<MemberToAdd>
 {
     public MemberValidator()
     {

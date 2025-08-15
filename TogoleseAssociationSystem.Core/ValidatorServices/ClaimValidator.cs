@@ -1,9 +1,9 @@
 ﻿using FluentValidation;
-using TogoleseSolidarity.Core.Models;
+using TogoleseSolidarity.Core.DTOs;
 
 namespace TogoleseSolidarity.Core.ValidatorServices;
 
-public class ClaimValidator : AbstractValidator<Claim>
+public class ClaimValidator : AbstractValidator<ClaimToAdd>
 {
     public ClaimValidator()
     {

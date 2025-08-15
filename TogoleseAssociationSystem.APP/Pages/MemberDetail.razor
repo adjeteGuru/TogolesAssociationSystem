@@ -6,6 +6,11 @@
         max-height: 80vh;
         overflow-y: auto;
     }
+    .grid-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
 </style>
 
 @if (IsAlertVisible)
@@ -23,7 +28,10 @@
     </div>
 </div>
 <hr />
-<form>
+@if (Member == null)
+{
+    <p><em>Loading...</em></p>
+}
     <EditForm EditContext="EditContext">
         <MemberItem Member=@Member />
         <div class="btn-group" role="group">
@@ -42,16 +50,7 @@
             </button>
         </div>
     </EditForm>
-</form>
 <hr />
-
-<style>
-    .grid-container {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-    }
-</style>
 
 <div class="scrollable-content">
     <div class="grid-container">

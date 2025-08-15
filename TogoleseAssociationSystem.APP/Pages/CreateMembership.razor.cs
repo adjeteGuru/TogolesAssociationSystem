@@ -35,27 +35,29 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     [Parameter]
     public bool IsVisible { get; set; }
 
-    public EditContext EditContext { get; set; }
+    [Parameter]
+    public EditContext? EditContext { get; set; }
 
     [Parameter]
-    public MemberRead Member { get; set; }
+    public MemberRead? Member { get; set; }
 
     [Parameter]
-    public string AlertMessage { get; set; }
+    public string? AlertMessage { get; set; }
 
 
-
-    protected override async Task OnParametersSetAsync()
+    protected override void OnInitialized()
     {
         Contribution = new MembershipContributionToAdd();
-        EditContext = new EditContext(Contribution);
+    }
+    protected override async Task OnParametersSetAsync()
+    {
         AlertMessage = string.Empty;
         SetEditMode();
         AlertService.OnAlert += HandleAlert;
 
         if (Edit)
         {
-            Member = await MemberService.GetMemberByIdAsync(Id);
+            Member ??= await MemberService.GetMemberByIdAsync(Id);
             SetCurrentMemberToContributeDetails();
         }
         else
@@ -72,14 +74,12 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
-        var contribution = await MemberService.CreateMembershipAsync(Contribution);
-
-        if (contribution is null)
+        if (Contribution.MemberId == Guid.Empty && string.IsNullOrEmpty(Contribution.ContributionName))
         {
             return;
         }
-
-        Member.Memberships ??= [];
+        var contribution = await MemberService.CreateMembershipAsync(Contribution);
+        Member!.Memberships ??= [];
         Member.Memberships.Add(contribution);
 
         AlertMessage = $"{contribution.ContributionName} has been added successfully.";

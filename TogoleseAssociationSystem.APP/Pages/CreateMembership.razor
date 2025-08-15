@@ -1,5 +1,4 @@
-﻿@using Microsoft.AspNetCore.Authorization
-@page "/membershipcreate/{id:guid}/edit"
+﻿@page "/membershipcreate/{id:guid}/edit"
 @page "/membershipcreate"
 @inherits CreateMembershipComponent
 
@@ -14,7 +13,9 @@
     <h3 class="nav-link">Add Member's contribution</h3>
 </div>
 <hr />
-    <EditForm Model="Contribution" OnValidSubmit="Submit">
+@if (Contribution is not null)
+{
+    <EditForm Model="Contribution" EditContext="EditContext" OnValidSubmit="Submit">
         <DataAnnotationsValidator />
         <ValidationSummary />
         <div class="mb-4 row">
@@ -23,14 +24,14 @@
                 <InputText id="Title"
                            class="form-control form-control-lg"
                            @bind-Value="Contribution.ContributionName" />
-                           <ValidationMessage For="() => Contribution.ContributionName" />
+                <ValidationMessage For="() => Contribution.ContributionName" />
             </div>
             <div class="form-group col-md-2">
                 <label for="inputZip"><b>Amount contributed</b></label>
                 <InputNumber id="Amount"
                              class="form-control form-control-lg"
                              @bind-Value="Contribution.Amount" />
-                             <ValidationMessage For="() => Contribution.Amount" />
+                <ValidationMessage For="() => Contribution.Amount" />
             </div>
             <div class="form-group col-md-3">
                 <label for="inputCity"><b>Member Firstname</b></label>
@@ -38,7 +39,7 @@
                            class="form-control form-control-lg"
                            @bind-Value="Contribution.MemberFirstName"
                            disabled="@Edit" />
-                           <ValidationMessage For="() => Contribution.MemberFirstName" />
+                <ValidationMessage For="() => Contribution.MemberFirstName" />
             </div>
             <div class="form-group col-md-3">
                 <label for="inputCity"><b>Member Surname</b></label>
@@ -46,7 +47,7 @@
                            class="form-control form-control-lg"
                            @bind-Value="Contribution.MemberLastName"
                            disabled="@Edit" />
-                           <ValidationMessage For="() => Contribution.MemberLastName" />
+                <ValidationMessage For="() => Contribution.MemberLastName" />
             </div>
         </div>
         <div class="mb-3 row">
@@ -55,9 +56,10 @@
                 <InputDate id="DateOfBirth"
                            class="form-control-lg"
                            @bind-Value="Contribution.DateOfContribution" />
-                           <ValidationMessage For="() => Contribution.DateOfContribution" />
+                <ValidationMessage For="() => Contribution.DateOfContribution" />
             </div>
         </div>
+    </EditForm>
         <br />
         <div class="btn-group" role="group">
             <button id="member-update"
@@ -74,4 +76,8 @@
                 Cancel
             </button>
         </div>
-    </EditForm>
+}
+else
+{
+    <Spinner />
+}
