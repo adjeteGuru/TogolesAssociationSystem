@@ -1,5 +1,6 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
@@ -40,7 +41,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
        };
    });
 
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminPrivilege", policy =>
+    {
+        policy.Requirements.Add(new PrivilegeRequirement());
+    });
+});
 
 //builder.Services.AddSwaggerGen(o =>
 //{
@@ -111,6 +119,7 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+//builder.Services.AddScoped<IScopeServiceProvider, ScopeServiceProvider>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -156,7 +165,6 @@ builder.Services.AddSingleton(mapper);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

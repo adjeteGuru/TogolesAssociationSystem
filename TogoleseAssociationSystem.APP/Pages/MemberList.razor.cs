@@ -23,11 +23,7 @@ public class MemberListComponent : ComponentBase
     [Parameter]
     public bool DisplayAlert { get; set; }
 
-    public MembershipContributionReadDto MembershipContributionRead { get; set; }
-
-    public EventCallback<List<MemberRead>> OnMemberSearched { get; set; }
-
-    protected List<MemberRead>? Members;
+    public List<MemberRead>? Members { get; set; }
 
     public MemberRead Member { get; set; } = new MemberRead();
 
@@ -47,41 +43,40 @@ public class MemberListComponent : ComponentBase
 
     protected List<MemberRead> GetPagedMembers()
     {
+        if (Members == null || !Members.Any())
+        {
+            return [];
+        }
         return Members.Skip((CurrentPage - 1) * ItemsPerPage).Take(ItemsPerPage).ToList();
     }
 
+    //protected override async Task OnInitializedAsync()
+    //{
+    //    var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    //    var user = authState.User;
+
+    //    if (!user.Identity.IsAuthenticated || !user.IsInRole("AdminPrivilege"))
+    //    {
+    //        NavigationManager.NavigateTo("/accessdenied");
+    //    }
+    //}
     protected override async Task OnInitializedAsync()
     {
+        Members = [];
         try
         {
             var authState = await AuthenticationState.GetAuthenticationStateAsync();
             var user = authState.User;
-            foreach (var claim in user.Claims)
-            {
-                Console.WriteLine($"{claim.Type}: {claim.Value}");
-            }
-            bool isAdmin = user.Claims.Any(c => c.Type == "roles" && c.Value == "Administrator");
-            bool isAdmin2 = user.Claims.Any(c => c.Type == "roles" && c.Value == "Application Administrator");
-
-
 
             if (user.Identity?.IsAuthenticated == true)
             {
-                // use email or name claim to check for existing member
-                var email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value;
                 var name = user.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
-                //var isAdmin = user.Claims.FirstOrDefault(c => c.Type == "isAdmin")?.Value;
-                //bool isAdmin = user.IsInRole("Administrator");
-
-
-                // Try to retrieve member by name
                 var memberId = await MemberService.CheckExistingMemberByNameAsync(
                     Member?.FirstName ?? name?.Split(' ').FirstOrDefault(),
                     Member?.LastName ?? name?.Split(' ').Skip(1).FirstOrDefault()
                 );
             }
 
-            Members = new List<MemberRead>();
             var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
             Members.AddRange(members);
             AlertService.OnAlert += HandleAlert;
@@ -159,7 +154,6 @@ public class MemberListComponent : ComponentBase
 
     protected void NavigateToCreate()
     {
-        //check if member is an admin before allowing to create a new member
         Navigation.NavigateTo("/membercreate");
     }
 

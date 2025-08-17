@@ -13,49 +13,58 @@
     <h3 class="nav-link">Add new Member</h3>
 </div>
 <hr />
-<EditForm EditContext="EditContext" Model="Member" >
+<EditForm Model="Member" OnValidSubmit="Submit">
+    <DataAnnotationsValidator />
+
     <div class="mb-5 row">
         <div class="form-group col-md-1">
             <label for="inputCity"><b>Title</b></label>
             <InputText id="Title"
                        class="form-control form-control-lg"
                        @bind-Value="Member.Title" />
+                       <ValidationMessage For="() => Member.Title" />
         </div>
         <div class="form-group col-md-3">
             <label for="inputState"><b>Firstname</b></label>
             <InputText id="FirstName"
                        class="form-control form-control-lg"
                        @bind-Value="Member.FirstName" />
+                       <ValidationMessage For="() => Member.FirstName" />
         </div>
         <div class="form-group col-md-3">
             <label for="inputZip"><b>Surname</b></label>
             <InputText id="LastName"
                        class="form-control form-control-lg"
                        @bind-Value="Member.LastName" />
+                       <ValidationMessage For="() => Member.LastName" />
         </div>
         <div class="form-group col-md-2">
             <label for="inputState"><b>Next of kin</b></label>
             <InputText id="FirstName"
                        class="form-control form-control-lg"
                        @bind-Value="Member.NextOfKin" />
+                       <ValidationMessage For="() => Member.NextOfKin" />
         </div>
         <div class="form-group col-md-2">
             <label for="inputState"><b>Relationship to you</b></label>
             <InputText id="FirstName"
                        class="form-control form-control-lg"
                        @bind-Value="Member.Relationship" />
+                       <ValidationMessage For="() => Member.Relationship" />
         </div>
         <div class="form-group col-md-2">
             <label for="inputZip"><b>Next of kin contact</b></label>
             <InputText id="Telephone"
                        class="form-control form-control-lg"
                        @bind-Value="Member.NextOfKinContact" />
+                       <ValidationMessage For="() => Member.NextOfKinContact" />
         </div>
         <div class="form-group col-md-2">
             <label for="inputEmail"><b>Email Address</b></label>
             <InputText id="Email"
                        class="form-control form-control-lg"
                        @bind-Value="Member.Email" />
+                       <ValidationMessage For="() => Member.Email" />
         </div>
     </div>
     <div class="mb-4 row">
@@ -64,24 +73,28 @@
             <InputText id="Address"
                        class="form-control form-control-lg"
                        @bind-Value="Member.Address" />
+                       <ValidationMessage For="() => Member.Address" />
         </div>
         <div class="form-group col-md-2">
             <label for="inputState"><b>Postcode</b></label>
             <InputText id="Postcode"
                        class="form-control form-control-lg"
                        @bind-Value="Member.Postcode" />
+                       <ValidationMessage For="() => Member.Postcode" />
         </div>
         <div class="form-group col-md-3">
             <label for="inputZip"><b>City</b></label>
             <InputText id="City"
                        class="form-control form-control-lg"
                        @bind-Value="Member.City" />
+                       <ValidationMessage For="() => Member.City" />
         </div>
         <div class="form-group col-md-2">
             <label for="inputZip"><b>Telephone</b></label>
             <InputText id="Telephone"
                        class="form-control form-control-lg"
                        @bind-Value="Member.Telephone" />
+                       <ValidationMessage For="() => Member.Telephone" />
         </div>
     </div>
     <div class="form-group">

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using Abp.Web.Mvc.Alerts;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
@@ -32,7 +33,7 @@ public class MemberDetailComponent : ComponentBase
     [Parameter]
     public bool IsVisible { get; set; }
 
-    public MemberRead? Member { get; set; }
+    public MemberRead Member { get; set; }
     public EditContext? EditContext { get; set; }
 
     protected decimal TotalCount { get; private set; } = 0;
@@ -63,7 +64,8 @@ public class MemberDetailComponent : ComponentBase
         }
         else
         {
-            SetAlert("Member not found.");
+            AlertMessage = DisplayAlert();
+            Navigation.NavigateTo("/accessdenied");
         }
     }
 
@@ -79,6 +81,11 @@ public class MemberDetailComponent : ComponentBase
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {
+        if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
+        {
+            return;
+        }
+
         var memberUpdateDto = new MemberUpdateDto
         {
             Id = member.Id,
@@ -114,6 +121,31 @@ public class MemberDetailComponent : ComponentBase
         IsAlertVisible = true;
         AlertMessage = message;
     }
+
+    private string DisplayAlert()
+    {
+        if (AlertMessage.Contains("401 Unauthorized."))
+        {
+            return $"{AlertMessage}{AlertType.Warning}";
+        }
+        else if (AlertMessage.Contains("403 Forbidden."))
+        {
+            return $"{AlertMessage}{AlertType.Danger}";
+        }
+        return $"success {AlertType.Success}";
+    }
+    //private string DisplayAlert(string message)
+    //{
+    //    switch (message)  
+    //    {
+    //        case "401 Unauthorized.":
+    //            return $"no access {AlertType.Warning}";
+    //        case "403 Forbidden.":
+    //            return $"no access {AlertType.Danger}";
+    //        default:
+    //            return $"success {AlertType.Success}";
+    //    }
+    //}
 
     private void CalculateTotalContributionByMember()
     {

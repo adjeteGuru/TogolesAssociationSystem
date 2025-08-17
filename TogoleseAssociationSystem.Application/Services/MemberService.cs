@@ -95,4 +95,9 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
     {
         return await memberRepository.CheckExistMemberByDetails(email, firstName, lastName);
     }
+
+    public async Task<Member> GetMemberByEmail(string email)
+    {
+        return await memberRepository.GetMemberByEmail(email);
+    }
 }

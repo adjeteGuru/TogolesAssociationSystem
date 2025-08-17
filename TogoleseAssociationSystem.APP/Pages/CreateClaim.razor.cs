@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -26,15 +25,10 @@ public class CreateClaimComponent : ComponentBase, IDisposable
     [Parameter]
     public ClaimToAdd Claim { get; set; }
 
-    public ClaimToUpdate ClaimToUpdate { get; set; }
-
     public ClaimReadDto ClaimReadDto { get; set; }
 
     [Parameter]
-    public MemberRead Member { get; set; }
-
-    [Parameter]
-    public EditContext EditContext { get; set; }
+    public MemberRead Member { get; set; } = new();
 
     [Parameter]
     public bool Edit { get; set; }
@@ -44,12 +38,6 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     [Parameter]
     public bool IsAlertVisible { get; set; }
-
-    protected override void OnInitialized()
-    {
-        Claim = new ClaimToAdd();
-        EditContext = new EditContext(Claim);
-    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -65,7 +53,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
             InitializeNewClaimAndMember();
         }
     }
-
+   
     private async Task LoadClaimAndMemberDataAsync()
     {
         ClaimReadDto = await MemberService.GetClaimByIdAsync(Id);
@@ -81,10 +69,10 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     private void SetCurrentMemberToClaimDetails()
     {
-        Claim.MemberFirstName = Member.FirstName;
-        Claim.MemberLastName = Member.LastName;
-        Claim.NextOfKinName = Member.NextOfKin;
-        Claim.NextOfKinContact = Member.NextOfKinContact;
+        Claim.MemberFirstName = Member.FirstName ?? string.Empty;
+        Claim.MemberLastName = Member.LastName ?? string.Empty;
+        Claim.NextOfKinName = Member.NextOfKin ?? string.Empty;
+        Claim.NextOfKinContact = Member.NextOfKinContact ?? string.Empty;
     }
 
     private bool SetEditMode()
@@ -95,8 +83,12 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
+        if (string.IsNullOrEmpty(Claim.Name) && string.IsNullOrEmpty(Claim.Description) && Claim.MemberId == Guid.Empty)
+        {
+            return;
+        }
         var claimReadDto = await MemberService.CreateClaimAsync(Claim);
-        Member.Claims ??= [];
+        Member.Claims ??= new List<ClaimReadDto>();
         Member.Claims.Add(claimReadDto);
         AlertMessage = $"{claimReadDto.Name} has been added successfully.";
         AlertService.ShowAlert(AlertMessage);

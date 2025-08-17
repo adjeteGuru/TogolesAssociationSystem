@@ -6,6 +6,11 @@
         max-height: 80vh;
         overflow-y: auto;
     }
+    .grid-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
 </style>
 
 @if (IsAlertVisible)
@@ -23,8 +28,12 @@
     </div>
 </div>
 <hr />
-<form>
-    <EditForm EditContext="EditContext">
+@if (Member == null)
+{
+    <Spinner />
+}
+    <EditForm Model="@Member" >
+        <DataAnnotationsValidator />
         <MemberItem Member=@Member />
         <div class="btn-group" role="group">
             <button id="member-update"
@@ -41,17 +50,7 @@
                 Cancel
             </button>
         </div>
-    </EditForm>
-</form>
 <hr />
-
-<style>
-    .grid-container {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-    }
-</style>
 
 <div class="scrollable-content">
     <div class="grid-container">
@@ -93,4 +92,6 @@
         </div>
     </div>
 </div>
+
+</EditForm>
 

@@ -1,6 +1,4 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -18,10 +16,7 @@ public class EditMemberComponent : ComponentBase
     [Parameter] public bool IsVisible { get; set; }
 
     [Parameter]
-    public EditContext? EditContext { get; set; }
-
-    [Parameter]
-    public MemberToAdd? Member { get; set; } = new MemberToAdd();
+    public MemberToAdd Member { get; set; } = new MemberToAdd();
 
     protected async Task NavigateToHome()
     {
@@ -30,7 +25,10 @@ public class EditMemberComponent : ComponentBase
 
     protected async Task Submit()
     {
-        if (Member == null) return;
+        if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
+        {
+            return;
+        }
 
         var newMember = await MemberService.CreateMemberAsync(Member);
         if (newMember?.Id == Guid.Empty)

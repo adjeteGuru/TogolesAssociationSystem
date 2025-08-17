@@ -22,5 +22,6 @@ namespace TogoleseSolidarity.Domain.Interfaces
         Task<Claim?> GetClaimByIdAsync(Guid id);
         Task<IEnumerable<Claim>> GetClaimsAsync();
         Task<IEnumerable<Claim>> GetClaimsByMemberIdAsync(Guid memberId);
+        Task<Member> GetMemberByEmail(string email);
     }
 }

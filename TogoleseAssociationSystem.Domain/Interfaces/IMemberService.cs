@@ -2,7 +2,7 @@
 
 namespace TogoleseSolidarity.Domain.Interfaces;
 
-public interface IMemberService
+public interface IMemberService/*: IMemberRetrievalService*/
 {
     Task<Guid?> CheckExistMember(string firstname, string lastname);
     Task<IEnumerable<Member?>> GetMembersAsync(string? filter);
@@ -19,4 +19,5 @@ public interface IMemberService
     Task CreateMember(Member member);
     Task<IEnumerable<Claim?>> GetClaimsByMemberIdAsync(Guid id);
     Task<Guid?> CheckExistMemberByDetails(string email, string? firstName = null, string? lastName = null);
+    Task<Member> GetMemberByEmail(string email);
 }
