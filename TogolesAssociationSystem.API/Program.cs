@@ -119,17 +119,19 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
-//builder.Services.AddScoped<IScopeServiceProvider, ScopeServiceProvider>();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
-});
-
+//Registering this DbContext connection string for local development
 //builder.Services.AddDbContext<AppDbContext>(options =>
 //{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
 //});
+
+
+//Registering this DbContext connection string for production environment
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
+});
 
 var mapperConfig = new MapperConfiguration(mc =>
 {
