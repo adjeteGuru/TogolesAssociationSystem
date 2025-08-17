@@ -417,41 +417,6 @@ public class MemberServiceTests
     }
 
     [Fact]
-    public async Task UpdateClaimAsync_ShowsAlert_WhenNoClaimFound()
-    {
-        // Arrange
-        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent("null")
-        };
-        SetMessageHandler(responseMessage);
-
-        // Act
-        await memberService.UpdateClaimAsync(new ClaimToUpdate { Id = Guid.NewGuid() });
-
-        // Assert
-        mockAlertService.Verify(s => s.ShowAlert("No claim found"), Times.Once);
-    }
-
-    [Fact]
-    public async Task UpdateClaimAsync_ShowsAlert_OnFailureResponse()
-    {
-        // Arrange
-        var failure = new { Detail = "Update failed" };
-        var responseMessage = new HttpResponseMessage(HttpStatusCode.InternalServerError)
-        {
-            Content = new StringContent(JsonConvert.SerializeObject(failure))
-        };
-        SetMessageHandler(responseMessage);
-
-        // Act
-        await memberService.UpdateClaimAsync(new ClaimToUpdate { Id = Guid.NewGuid() });
-
-        // Assert
-        mockAlertService.Verify(s => s.ShowAlert("Update failed"), Times.Once);
-    }
-
-    [Fact]
     public async Task GetClaimsByMemberIdAsync_ShowsAlert_OnBadRequest()
     {
         // Arrange
@@ -505,24 +470,6 @@ public class MemberServiceTests
         Assert.NotNull(result);
         Assert.Equal(memberId, result.Id);
     }
-
-    //[Fact]
-    //public async Task GetMembersAsync_ReturnsMembers_WhenMembersExist()
-    //{
-    //    // Arrange
-    //    var members = new List<MemberRead> { { Id = Guid.NewGuid() } };
-    //    var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
-    //    {
-    //        Content = new StringContent(JsonConvert.SerializeObject(members))
-    //    };
-
-    //    SetMessageHandler(responseMessage);
-    //    // Act
-    //    var result = await memberService.GetMembersAsync(1, 10);
-
-    //    // Assert
-    //    result.Should().BeEquivalentTo(members);
-    //}
 
     [Fact]
     public async Task CreateMemberAsync_ReturnsMember_WhenMemberIsCreated()
@@ -690,6 +637,148 @@ public class MemberServiceTests
 
         // Assert
         result.Should().BeEquivalentTo(claims);
+    }
+
+    [Fact]
+    public async Task GetMembersAsync_ReturnsMembers_WhenMembersExist()
+    {
+        // Arrange
+        var members = new List<MemberRead> { new MemberRead() };
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonConvert.SerializeObject(members))
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetMembersAsync(1, 10);
+
+        // Assert
+        result.Should().BeEquivalentTo(members);
+    }
+
+    [Fact]
+    public async Task GetAllExistingMembersAsync_ReturnsEmpty_WhenResponseIsNull()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("null")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetAllExistingMembersAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetAllMembershipsAsync_ReturnsEmpty_WhenResponseIsEmptyArray()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[]")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetAllMembershipsAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+        mockAlertService.Verify(s => s.ShowAlert("No member found"), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateClaimAsync_ReturnsNull_WhenResponseIsNull()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("null")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.CreateClaimAsync(new ClaimToAdd());
+
+        // Assert
+        result.Should().BeNull();
+        mockAlertService.Verify(s => s.ShowAlert("No claim found"), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetClaimByIdAsync_ReturnsNull_WhenResponseIsNull()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("null")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetClaimByIdAsync(Guid.NewGuid());
+
+        // Assert
+        result.Should().BeNull();
+        mockAlertService.Verify(s => s.ShowAlert("No claim found"), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateClaimAsync_ShowsAlert_WhenNoClaimFound()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("null")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        await memberService.UpdateClaimAsync(new ClaimToUpdate { Id = Guid.NewGuid() });
+
+        // Assert
+        mockAlertService.Verify(s => s.ShowAlert("No claim found"), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateClaimAsync_ShowsAlert_OnFailureResponse()
+    {
+        // Arrange
+        var failure = new { Detail = "Update failed" };
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.InternalServerError)
+        {
+            Content = new StringContent(JsonConvert.SerializeObject(failure))
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        await memberService.UpdateClaimAsync(new ClaimToUpdate { Id = Guid.NewGuid() });
+
+        // Assert
+        mockAlertService.Verify(s => s.ShowAlert("Update failed"), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetClaimsByMemberIdAsync_ReturnsEmpty_WhenResponseIsEmptyArray()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[]")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetClaimsByMemberIdAsync(Guid.NewGuid());
+
+        // Assert
+        result.Should().BeEmpty();
+        mockAlertService.Verify(s => s.ShowAlert("No claim found"), Times.Once);
     }
 
     private void SetMessageHandler(HttpResponseMessage response)

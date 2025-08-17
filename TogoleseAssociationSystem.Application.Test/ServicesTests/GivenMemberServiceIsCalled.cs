@@ -99,6 +99,240 @@ public class GivenMemberServiceIsCalled
     }
 
     [Test]
+    public async Task CreateMember_CallsRepositoryCreateMember()
+    {
+        // Arrange
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var memberService = new MemberService(memberRepositoryMock.Object);
+        var member = new Member();
+
+        // Act
+        await memberService.CreateMember(member);
+
+        // Assert
+        memberRepositoryMock.Verify(r => r.CreateMember(member), Times.Once);
+    }
+
+    [Test]
+    public async Task CreateMembership_CallsRepositoryCreateMembership()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var memberService = new MemberService(memberRepositoryMock.Object);
+        var membership = new MembershipContribution();
+
+        await memberService.CreateMembership(membership);
+
+        memberRepositoryMock.Verify(r => r.CreateMembership(membership), Times.Once);
+    }
+
+    [Test]
+    public async Task GetContributionsAsync_ReturnsRepositoryContributions()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var expected = new List<MembershipContribution> { new MembershipContribution() };
+        memberRepositoryMock.Setup(r => r.GetContributionsAsync()).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetContributionsAsync();
+
+        result.Should().BeEquivalentTo(expected);
+    }
+
+    [Test]
+    public async Task GetMemberByIdAsync_ReturnsRepositoryMember()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var memberId = Guid.NewGuid();
+        var expected = new Member { Id = memberId };
+        memberRepositoryMock.Setup(r => r.GetMemberByIdAsync(memberId)).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetMemberByIdAsync(memberId);
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task RetrieveMember_ReturnsRepositoryMember()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var expected = new Member();
+        memberRepositoryMock.Setup(r => r.RetrieveMember("John", "Doe")).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.RetrieveMember("John", "Doe");
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task GetMembersAsync_WithFilter_ReturnsFilteredMembers()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var members = new List<Member>
+        {
+            new Member { LastName = "Smith" },
+            new Member { LastName = "Doe" }
+        };
+        memberRepositoryMock.Setup(r => r.GetMembersAsync("Doe")).ReturnsAsync(members);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetMembersAsync("Doe");
+
+        result.Should().HaveCount(1);
+        result.Should().ContainSingle(m => m.LastName == "Doe");
+    }
+
+    [Test]
+    public async Task GetMembersAsync_WithoutFilter_ReturnsAllMembers()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var members = new List<Member>
+        {
+            new Member { LastName = "Smith" },
+            new Member { LastName = "Doe" }
+        };
+        memberRepositoryMock.Setup(r => r.GetMembersAsync(null)).ReturnsAsync(members);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetMembersAsync();
+
+       result.Should().HaveCount(2);
+        result.Should().Contain(members);
+    }
+
+    [Test]
+    public async Task GetMembershipByIdAsync_ReturnsRepositoryMembership()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var membershipId = Guid.NewGuid();
+        var expected = new MembershipContribution { Id = membershipId };
+        memberRepositoryMock.Setup(r => r.GetMembershipByIdAsync(membershipId)).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetMembershipByIdAsync(membershipId);
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public void UpdateMember_CallsRepositoryUpdateMember()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var memberService = new MemberService(memberRepositoryMock.Object);
+        var member = new Member();
+
+        memberService.UpdateMember(member);
+
+        memberRepositoryMock.Verify(r => r.UpdateMember(member), Times.Once);
+    }
+
+    [Test]
+    public async Task GetAllExisitingMembersAsync_ReturnsRepositoryMembers()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var expected = new List<Member> { new Member() };
+        memberRepositoryMock.Setup(r => r.GetAllExisitingMembersAsync()).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetAllExisitingMembersAsync();
+
+        result.Should().BeEquivalentTo(expected);
+    }
+
+    [Test]
+    public async Task GetClaimByIdAsync_ReturnsRepositoryClaim()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var claimId = Guid.NewGuid();
+        var expected = new Claim { Id = claimId };
+        memberRepositoryMock.Setup(r => r.GetClaimByIdAsync(claimId)).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetClaimByIdAsync(claimId);
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task GetClaimsAsync_ReturnsRepositoryClaims()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var expected = new List<Claim> { new Claim() };
+        memberRepositoryMock.Setup(r => r.GetClaimsAsync()).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetClaimsAsync();
+
+       result.Should().BeEquivalentTo(expected);
+    }
+
+    [Test]
+    public async Task CreateClaimAsync_CallsRepositoryCreateClaimAsync()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var memberService = new MemberService(memberRepositoryMock.Object);
+        var claim = new Claim();
+
+        await memberService.CreateClaimAsync(claim);
+
+        memberRepositoryMock.Verify(r => r.CreateClaimAsync(claim), Times.Once);
+    }
+
+    [Test]
+    public async Task GetClaimsByMemberIdAsync_ReturnsRepositoryClaims()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var memberId = Guid.NewGuid();
+        var expected = new List<Claim> { new Claim { MemberId = memberId } };
+        memberRepositoryMock.Setup(r => r.GetClaimsByMemberIdAsync(memberId)).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetClaimsByMemberIdAsync(memberId);
+
+        result.Should().BeEquivalentTo(expected);
+    }
+
+    [Test]
+    public async Task CheckExistMember_ReturnsRepositoryResult()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var expected = Guid.NewGuid();
+        memberRepositoryMock.Setup(r => r.CheckExistMember("John", "Doe")).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.CheckExistMember("John", "Doe");
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task CheckExistMemberByDetails_ReturnsRepositoryResult()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var expected = Guid.NewGuid();
+        memberRepositoryMock.Setup(r => r.CheckExistMemberByDetails("test@email.com", "John", "Doe")).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.CheckExistMemberByDetails("test@email.com", "John", "Doe");
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task GetMemberByEmail_ReturnsRepositoryMember()
+    {
+        var memberRepositoryMock = new Mock<IMemberRepository>();
+        var expected = new Member { Email = "test@email.com" };
+        memberRepositoryMock.Setup(r => r.GetMemberByEmail("test@email.com")).ReturnsAsync(expected);
+        var memberService = new MemberService(memberRepositoryMock.Object);
+
+        var result = await memberService.GetMemberByEmail("test@email.com");
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
     public async Task GetMembersAsync_WhenIsInvokedWithFilterSupplied_ThenTheExpectedResultIsReturned()
     {
         var searchMembers = new List<Member>
