@@ -33,7 +33,7 @@ public class MemberDetailComponent : ComponentBase
     [Parameter]
     public bool IsVisible { get; set; }
 
-    public MemberRead? Member { get; set; }
+    public MemberRead Member { get; set; }
     public EditContext? EditContext { get; set; }
 
     protected decimal TotalCount { get; private set; } = 0;
@@ -66,7 +66,6 @@ public class MemberDetailComponent : ComponentBase
         {
             AlertMessage = DisplayAlert();
             Navigation.NavigateTo("/accessdenied");
-            //SetAlert("Member not found.");
         }
     }
 
@@ -82,6 +81,11 @@ public class MemberDetailComponent : ComponentBase
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {
+        if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
+        {
+            return;
+        }
+
         var memberUpdateDto = new MemberUpdateDto
         {
             Id = member.Id,

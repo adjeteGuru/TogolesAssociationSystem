@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -34,9 +33,6 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     [Parameter]
     public bool IsVisible { get; set; }
-
-    [Parameter]
-    public EditContext? EditContext { get; set; }
 
     [Parameter]
     public MemberRead? Member { get; set; }

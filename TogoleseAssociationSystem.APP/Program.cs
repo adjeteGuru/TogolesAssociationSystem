@@ -1,11 +1,9 @@
-using FluentValidation;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using TogoleseSolidarity.APP;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
-using TogoleseSolidarity.Core.ValidatorServices;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -45,18 +43,6 @@ builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().Cre
 // Register application services
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
-
-var validators = new[]
-{
-    typeof(ClaimValidator),
-    typeof(MemberValidator),
-    typeof(MembershipContributionValidator)
-};
-
-foreach (var validator in validators)
-{
-    builder.Services.AddValidatorsFromAssemblyContaining(validator);
-}
 
 // Configure MSAL authentication
 //builder.Services.AddMsalAuthentication(options =>

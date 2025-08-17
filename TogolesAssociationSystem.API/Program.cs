@@ -40,35 +40,14 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
            ValidIssuer = GetB2CMetadata(azureAdB2CConfig).Issuer,
        };
    });
-//builder.Services.AddSingleton<IAuthorizationHandler, PrivilegeHandler>();
+
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
-//builder.Services.AddAuthorization();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>
     {
         policy.Requirements.Add(new PrivilegeRequirement());
     });
-    //options.AddPolicy("AdminPolicy", policy =>
-    //{
-    //    policy.RequireClaim("roles", "Admin");
-    //});
-    options.AddPolicy("AdminPolicy", policy =>
-    {
-        policy.RequireRole("IsAdmin");
-    });
-    //options.AddPolicy("MemberPolicy", policy =>
-    //{
-    //    policy.RequireClaim("roles", "Member");
-    //});
-    //options.AddPolicy("ManagerPolicy", policy =>
-    //{
-    //    policy.RequireClaim("roles", "Manager");
-    //});
-    //options.AddPolicy("SuperAdminPolicy", policy =>
-    //{
-    //    policy.RequireClaim("roles", "SuperAdmin");
-    //});
 });
 
 //builder.Services.AddSwaggerGen(o =>
@@ -186,7 +165,6 @@ builder.Services.AddSingleton(mapper);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

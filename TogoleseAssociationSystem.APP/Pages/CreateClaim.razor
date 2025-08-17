@@ -1,7 +1,4 @@
-﻿@using TogoleseSolidarity.APP
-@using TogoleseSolidarity.APP.Shared
-@using TogoleseSolidarity.Core.Models
-@page "/claimcreate/{id:guid}/edit"
+﻿@page "/claimcreate/{id:guid}/edit"
 @page "/claimcreate"
 @attribute [Authorize]
 @inherits CreateClaimComponent
@@ -14,80 +11,80 @@
 @if (Claim != null)
 {
     <EditForm Model="Claim" OnInvalidSubmit="Submit">
-        <DataAnnotationsValidator />
-        <ValidationSummary class="text-danger" />
+  <DataAnnotationsValidator />
 
-        <div class="mb-3 row">
-            <div class="form-group col-md-3">
-                <label for="inputZip"><b>Claim type</b></label>
-                <InputSelect class="form-control" @bind-Value="Claim.ClaimType">
-                    @foreach (var value in Enum.GetValues(typeof(ClaimType)))
-                    {
-                        <option value="@value">@value</option>
-                    }
-                </InputSelect>
-            </div>
-            <div class="form-group col-md-3">
-                <label for="name"><b>Claim name</b></label>
-                <InputText id="name"
+    <div class="mb-3 row">
+        <div class="form-group col-md-3">
+            <label for="inputZip"><b>Claim type</b></label>
+            <InputSelect class="form-control" @bind-Value="Claim.ClaimType">
+                @foreach (var value in Enum.GetValues(typeof(ClaimType)))
+                {
+                    <option value="@value">@value</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="form-group col-md-3">
+            <label for="name"><b>Claim name</b></label>
+            <InputText id="name"
                            class="form-control form-control-large"
-                           @bind-Value="Claim.Name" />
-            </div>
-            <div class="form-group col-md-3">
-                <label for="desc"><b>Claim purpose</b></label>
-                <InputTextArea id="desc"
+                       @bind-Value="Claim.Name" />
+            <ValidationMessage For="@(() => Claim.Name)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="desc"><b>Claim purpose</b></label>
+            <InputTextArea id="desc"
                                class="form-control form-control-large"
-                               @bind-Value="Claim.Description" />
-            </div>
-            <div class="form-group col-md-3">
-                <label for="inputCity"><b>Date of Claim</b></label>
-                <InputDate id="DateOfClaim"
-                           class="form-control-lg"
-                           @bind-Value="Claim.ClaimDate" />
-            </div>
+                           @bind-Value="Claim.Description" />
+            <ValidationMessage For="@(() => Claim.Description)" />
         </div>
-        <div class="mb-3 row">
-            <div class="form-group col-md-3">
-                <label for="inputCity"><b>Member Firstname</b></label>
-                <InputText id="Title"
-                           class="form-control form-control"
-                           @bind-Value="Claim.MemberFirstName"
-                           disabled="@Edit" />
-            </div>
-            <div class="form-group col-md-3">
-                <label for="inputCity"><b>Member Surname</b></label>
-                <InputText id="Title"
-                           class="form-control form-control"
-                           @bind-Value="Claim.MemberLastName"
-                           disabled="@Edit" />
-            </div>
-            <div class="form-group col-md-3">
-                <label for="inputCity"><b>Member Next of kin</b></label>
-                <InputText id="Title"
-                           class="form-control form-control"
-                           @bind-Value="Claim.NextOfKinName"
-                           disabled="@Edit" />
-            </div>
-            <div class="form-group col-md-3">
-                <label for="inputCity"><b>Next of kin contact</b></label>
-                <InputText id="Title"
-                           class="form-control form-control"
-                           @bind-Value="Claim.NextOfKinContact"
-                           disabled="@Edit" />
-            </div>
+        <div class="form-group col-md-3">
+            <label for="DateOfClaim"><b>Date of Claim</b></label>
+            <InputDate id="DateOfClaim"
+                       class="form-control-lg"
+                       @bind-Value="Claim.ClaimDate" />
+            <ValidationMessage For="@(() => Claim.ClaimDate)" />
         </div>
-    </EditForm>
-}
-else
-{
-    <Spinner />
-}
+    </div>
+    <div class="mb-3 row">
+        <div class="form-group col-md-3">
+            <label for="MemberFirstName"><b>Member Firstname</b></label>
+            <InputText id="MemberFirstName"
+                       class="form-control form-control"
+                       @bind-Value="Claim.MemberFirstName"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.MemberFirstName)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="MemberLastName"><b>Member Surname</b></label>
+            <InputText id="MemberLastName"
+                       class="form-control form-control"
+                       @bind-Value="Claim.MemberLastName"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.MemberLastName)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="NextOfKinName"><b>Member Next of kin</b></label>
+            <InputText id="NextOfKinName"
+                       class="form-control form-control"
+                       @bind-Value="Claim.NextOfKinName"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.NextOfKinName)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="NextOfKinContact"><b>Next of kin contact</b></label>
+            <InputText id="NextOfKinContact"
+                       class="form-control form-control"
+                       @bind-Value="Claim.NextOfKinContact"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.NextOfKinContact)" />
+        </div>
+    </div>
 
     <br />
     <div class="btn-group" role="group">
         <button id="member-update"
                 class="btn btn-primary"
-                @onclick="Submit"
+                type="submit"
                 title="Save member">
             Save
         </button>
@@ -99,3 +96,9 @@ else
             Cancel
         </button>
     </div>
+</EditForm>
+}
+else
+{
+    <Spinner />
+}

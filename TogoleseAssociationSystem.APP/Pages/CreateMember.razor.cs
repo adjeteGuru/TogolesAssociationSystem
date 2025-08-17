@@ -1,7 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.JSInterop;
 using System.Security.Claims;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -13,17 +11,14 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     [Inject] public AuthenticationStateProvider AuthenticationState { get; set; } = null!;
     [Inject] public NavigationManager Navigation { get; set; } = null!;
     [Inject] public IMemberService MemberService { get; set; } = null!;
-    [Inject] public IJSRuntime JSRuntime { get; set; } = null!;
     [Inject] public IAlertService AlertService { get; set; } = null!;
     [Parameter] public bool DisplayAlert { get; set; }
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
     [Parameter] public bool IsVisible { get; set; }
 
     [Parameter]
-    public EditContext? EditContext { get; set; }
-
-    [Parameter]
     public MemberToAdd? Member { get; set; }
+
     private string? givenName;
     private string? surname;
     private string? email;
@@ -91,7 +86,10 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
-        if (Member == null) return;
+        if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
+        {
+            return;
+        }
 
         var newMember = await MemberService.CreateMemberAsync(Member);
         if (newMember?.Id == Guid.Empty)
@@ -106,12 +104,6 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         Navigation.NavigateTo($"/memberdetail/{newMember.Id}/edit");
     }
 
-    public void Dispose()
-    {
-        AlertService.OnAlert -= HandleAlert;
-        GC.SuppressFinalize(this);
-    }
-
     private void Reset()
     {
         Member = new MemberToAdd();
@@ -123,4 +115,10 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         DisplayAlert = true;
         AlertMessage = message;
     }
+    public void Dispose()
+    {
+        AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
+    }
+
 }

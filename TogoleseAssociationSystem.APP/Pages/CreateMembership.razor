@@ -1,5 +1,6 @@
 ﻿@page "/membershipcreate/{id:guid}/edit"
 @page "/membershipcreate"
+@attribute [Authorize]
 @inherits CreateMembershipComponent
 
 @if (IsAlertVisible)
@@ -13,11 +14,11 @@
     <h3 class="nav-link">Add Member's contribution</h3>
 </div>
 <hr />
-@if (Contribution is not null)
+@if (Contribution != null)
 {
-    <EditForm Model="Contribution" EditContext="EditContext" OnValidSubmit="Submit">
+    <EditForm Model="Contribution" OnValidSubmit="Submit">
         <DataAnnotationsValidator />
-        <ValidationSummary />
+
         <div class="mb-4 row">
             <div class="form-group col-md-4">
                 <label for="inputCity"><b>Contribution purpose</b></label>
@@ -59,12 +60,12 @@
                 <ValidationMessage For="() => Contribution.DateOfContribution" />
             </div>
         </div>
-    </EditForm>
+    
         <br />
         <div class="btn-group" role="group">
             <button id="member-update"
                     class="btn btn-primary"
-                    @onclick="Submit"
+                    type="submit"
                     title="Save member">
                 Save
             </button>
@@ -76,6 +77,7 @@
                 Cancel
             </button>
         </div>
+        </EditForm>
 }
 else
 {

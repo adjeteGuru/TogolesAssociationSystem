@@ -13,10 +13,6 @@ namespace TogoleseSolidarity.Core.ServiceProvider;
 
 public class MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger, IAccessTokenProvider tokenProvider) : IMemberService
 {
-//    private readonly HttpClient httpClient = httpClient;
-//    private readonly IAlertService alertService = alertService;
-//    private readonly ILogger<MemberService> logger = logger;
-//    private readonly IAccessTokenProvider tokenProvider = tokenProvider;
     private static string RequestUri = "api/member";
     private static string MembershipUri = "api/membership";
     private static string ClaimUri = "api/claim";

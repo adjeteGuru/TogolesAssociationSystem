@@ -15,9 +15,9 @@
 <hr />
 @if (Member != null)
 {
-    <EditForm EditContext="EditContext" Model="Member" OnValidSubmit="Submit">
+    <EditForm Model="Member" OnValidSubmit="Submit">
         <DataAnnotationsValidator />
-        <ValidationSummary class="text-danger" />
+
         <div class="mb-5 row">
             <div class="form-group col-md-1">
                 <label for="inputCity"><b>Title</b></label>

@@ -30,9 +30,10 @@
 <hr />
 @if (Member == null)
 {
-    <p><em>Loading...</em></p>
+    <Spinner />
 }
-    <EditForm EditContext="EditContext">
+    <EditForm Model="@Member" >
+        <DataAnnotationsValidator />
         <MemberItem Member=@Member />
         <div class="btn-group" role="group">
             <button id="member-update"
@@ -49,7 +50,6 @@
                 Cancel
             </button>
         </div>
-    </EditForm>
 <hr />
 
 <div class="scrollable-content">
@@ -92,4 +92,6 @@
         </div>
     </div>
 </div>
+
+</EditForm>
 

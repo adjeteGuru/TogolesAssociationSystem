@@ -2,6 +2,7 @@
 @using Microsoft.AspNetCore.Authorization
 @inherits MemberListComponent
 @attribute [Authorize]
+@* @attribute [Authorize(Policy = "AdminPrivilege")] *@
 
 @if (DisplayAlert)
 {
@@ -9,11 +10,6 @@
         @Message
     </div>
 }
-@* 
-<div class="my-3 d-flex flex-wrap justify-content-between">
-    <h3 class="nav-link">List of active members</h3>
-    <button id="member-create" class="btn btn-primary" @onclick="NavigateToCreate">Add new Member</button>
-</div> *@
 
 <SearchBar OnSearch="HandleSearch"></SearchBar>
 

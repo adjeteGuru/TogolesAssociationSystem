@@ -2,13 +2,9 @@
 @inherits LoginDisplayComponent
 <AuthorizeView>
     <Authorized>
-       @*  Hello, @context.User.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value &nbsp *@
          <button class="nav-link btn btn-outline-primary" @onclick="BeginLogOut"><b>Log out</b></button>
     </Authorized>
     <NotAuthorized>
         <button class="nav-link btn btn-outline-primary" @onclick="BeginLogIn"><b>Log in</b></button>
-      @*   <li class="nav-item">
-            <button style="border: none;" @onclick="BeginLogIn"><b>Login</b></button>
-        </li> *@
     </NotAuthorized>
 </AuthorizeView>

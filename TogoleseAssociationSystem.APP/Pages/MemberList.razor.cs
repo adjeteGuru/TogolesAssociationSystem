@@ -23,10 +23,6 @@ public class MemberListComponent : ComponentBase
     [Parameter]
     public bool DisplayAlert { get; set; }
 
-    public MembershipContributionReadDto MembershipContributionRead { get; set; }
-
-    public EventCallback<List<MemberRead>> OnMemberSearched { get; set; }
-
     public List<MemberRead>? Members { get; set; }
 
     public MemberRead Member { get; set; } = new MemberRead();
@@ -54,6 +50,16 @@ public class MemberListComponent : ComponentBase
         return Members.Skip((CurrentPage - 1) * ItemsPerPage).Take(ItemsPerPage).ToList();
     }
 
+    //protected override async Task OnInitializedAsync()
+    //{
+    //    var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    //    var user = authState.User;
+
+    //    if (!user.Identity.IsAuthenticated || !user.IsInRole("AdminPrivilege"))
+    //    {
+    //        NavigationManager.NavigateTo("/accessdenied");
+    //    }
+    //}
     protected override async Task OnInitializedAsync()
     {
         Members = [];
