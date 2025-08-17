@@ -29,6 +29,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Infrastr
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Domain.Tests", "TogoleseAssociationSystem.Domain.Tests\TogoleseSolidarity.Domain.Tests.csproj", "{3FC55C70-35FD-40FF-871A-D8CF0D780280}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TogoleseSolidarity.APP.Tests", "TogoleseSolidarity.APP.Tests\TogoleseSolidarity.APP.Tests.csproj", "{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +89,10 @@ Global
 		{3FC55C70-35FD-40FF-871A-D8CF0D780280}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3FC55C70-35FD-40FF-871A-D8CF0D780280}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3FC55C70-35FD-40FF-871A-D8CF0D780280}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

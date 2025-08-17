@@ -28,6 +28,155 @@ public class MemberControllerTests
         memberController = new MemberController(mockMemberService.Object, mockMapper.Object, logger.Object);
     }
 
+    //New
+    [Fact]
+    public async Task GetAllMembersAsync_ReturnsOkResult_WhenNoMembersExist()
+    {
+        // Arrange
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync(new List<Member>());
+        mockMemberService.Setup(service => service.GetContributionsAsync()).ReturnsAsync(new List<MembershipContribution>());
+        mockMemberService.Setup(service => service.GetClaimsAsync()).ReturnsAsync(new List<Claim>());
+
+        // Act
+        var result = await memberController.GetAllMembersAsync();
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        Assert.IsType<List<MemberRead>>(okResult.Value);
+    }
+
+    [Fact]
+    public async Task GetAllMembersAsync_ReturnsOkResult_WhenContributionsAndClaimsExist()
+    {
+        // Arrange
+        var members = new List<Member> { new Member() };
+        var contributions = new List<MembershipContribution> { new MembershipContribution() };
+        var claims = new List<Claim> { new Claim() };
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync(members);
+        mockMemberService.Setup(service => service.GetContributionsAsync()).ReturnsAsync(contributions);
+        mockMemberService.Setup(service => service.GetClaimsAsync()).ReturnsAsync(claims);
+
+        // Act
+        var result = await memberController.GetAllMembersAsync();
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        Assert.IsType<List<MemberRead>>(okResult.Value);
+    }
+
+    [Fact]
+    public async Task GetAllMembersAsync_ReturnsInternalServerError_OnException()
+    {
+        // Arrange
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ThrowsAsync(new Exception("Test exception"));
+
+        // Act
+        var result = await memberController.GetAllMembersAsync();
+
+        // Assert
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task CheckExistMemberByName_ReturnsOkResult_WhenMemberExists()
+    {
+        // Arrange
+        var memberId = Guid.NewGuid();
+        mockMemberService.Setup(service => service.CheckExistMember(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(memberId);
+
+        // Act
+        var result = await memberController.CheckExistMemberByName("John", "Doe");
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(memberId, okResult.Value);
+    }
+
+    [Fact]
+    public async Task CheckExistMemberByName_ReturnsNotFound_WhenMemberDoesNotExist()
+    {
+        // Arrange
+        mockMemberService.Setup(service => service.CheckExistMember(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync((Guid?)null);
+
+        // Act
+        var result = await memberController.CheckExistMemberByName("John", "Doe");
+
+        // Assert
+        Assert.IsType<NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task CheckExistMemberByName_ReturnsInternalServerError_OnException()
+    {
+        // Arrange
+        mockMemberService.Setup(service => service.CheckExistMember(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test exception"));
+
+        // Act
+        var result = await memberController.CheckExistMemberByName("John", "Doe");
+
+        // Assert
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task CreateNewMemberAsync_ReturnsBadRequest_WhenMemberToAddIsNull()
+    {
+        // Act
+        var result = await memberController.CreateNewMemberAsync(null);
+
+        // Assert
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal("Member data is required.", badRequestResult.Value);
+    }
+
+    [Fact]
+    public async Task CreateNewMemberAsync_ReturnsInternalServerError_OnException()
+    {
+        // Arrange
+        var memberToAdd = new MemberToAdd();
+        mockMapper.Setup(mapper => mapper.Map<Member>(It.IsAny<MemberToAdd>())).Throws(new Exception("Test exception"));
+
+        // Act
+        var result = await memberController.CreateNewMemberAsync(memberToAdd);
+
+        // Assert
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateMemberAsync_ReturnsBadRequest_WhenIdDoesNotMatch()
+    {
+        // Arrange
+        var memberUpdate = new MemberUpdateDto { Id = Guid.NewGuid() };
+
+        // Act
+        var result = await memberController.UpdateMemberAsync(Guid.NewGuid(), memberUpdate);
+
+        // Assert
+        Assert.IsType<BadRequestResult>(result);
+    }
+
+    [Fact]
+    public async Task UpdateMemberAsync_ReturnsInternalServerError_OnException()
+    {
+        // Arrange
+        var id = Guid.NewGuid();
+        var memberUpdate = new MemberUpdateDto { Id = id };
+        mockMapper.Setup(mapper => mapper.Map<Member>(It.IsAny<MemberUpdateDto>())).Throws(new Exception("Test exception"));
+
+        // Act
+        var result = await memberController.UpdateMemberAsync(id, memberUpdate);
+
+        // Assert
+        var objectResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(500, objectResult.StatusCode);
+    }
+
+    //end
+
     [Fact]
     public async Task GetAllMembersAsync_ReturnsOkResult_WhenMembersExist()
     {
@@ -44,19 +193,6 @@ public class MemberControllerTests
         var okResult = Assert.IsType<OkObjectResult>(result);
         Assert.IsType<List<MemberRead>>(okResult.Value);
     }
-
-    //[Fact]
-    //public async Task GetAllMembersAsync_ReturnsNotFound_WhenNoMembersExist()
-    //{
-    //    // Arrange
-    //    mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync(new List<Member>());
-
-    //    // Act
-    //    var result = await memberController.GetAllMembersAsync();
-
-    //    // Assert
-    //    Assert.IsType<NotFoundResult>(result);
-    //}
 
     [Fact]
     public async Task GetMemberById_ReturnsOkResult_WhenMemberExists()
@@ -119,17 +255,4 @@ public class MemberControllerTests
         // Assert
         Assert.IsType<OkObjectResult>(result);
     }
-
-    //[Fact]
-    //public async Task UpdateMemberAsync_ReturnsBadRequest_WhenIdDoesNotMatch()
-    //{
-    //    // Arrange
-    //    var memberUpdate = new MemberUpdateDto { Id = Guid.NewGuid() };
-
-    //    // Act
-    //    var result = await memberController.UpdateMemberAsync(Guid.NewGuid(), memberUpdate);
-
-    //    // Assert
-    //    Assert.IsType<BadRequestResult>(result);
-    //}
 }
