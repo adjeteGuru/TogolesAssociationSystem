@@ -120,7 +120,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("64a82932-cea1-4070-9a23-c8ee5fe89ed4"),
+                            Id = new Guid("9b365f8c-eac1-454d-a7dd-9e3d0036280a"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
                             DateOfBirth = new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -130,7 +130,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 6, 1, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 8, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -141,7 +141,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("ba71a8dd-a926-45d0-a1b4-2c8f81c07fa0"),
+                            Id = new Guid("389d853d-7d7a-4256-b62c-dced7d382be2"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
                             DateOfBirth = new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -151,7 +151,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 6, 1, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 8, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -162,7 +162,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("f947ec22-3411-4bc5-b714-176aea378335"),
+                            Id = new Guid("43d801a0-f770-46c4-8432-cc7f91aad5ec"),
                             Address = "5 Batman garden",
                             City = "Nottingham",
                             DateOfBirth = new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
@@ -172,7 +172,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 6, 1, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 8, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",

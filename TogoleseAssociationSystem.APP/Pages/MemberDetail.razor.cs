@@ -1,6 +1,5 @@
 ﻿using Abp.Web.Mvc.Alerts;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -33,8 +32,7 @@ public class MemberDetailComponent : ComponentBase
     [Parameter]
     public bool IsVisible { get; set; }
 
-    public MemberRead Member { get; set; }
-    public EditContext? EditContext { get; set; }
+    public MemberRead? Member { get; set; }
 
     protected decimal TotalCount { get; private set; } = 0;
 
@@ -47,7 +45,6 @@ public class MemberDetailComponent : ComponentBase
     private void InitializeMember()
     {
         Member = new MemberRead();
-        EditContext = new EditContext(Member);
     }
 
     private void SubscribeToAlertService()
@@ -63,21 +60,23 @@ public class MemberDetailComponent : ComponentBase
             CalculateTotalContributionByMember();
         }
         else
-        {
+        {           
             AlertMessage = DisplayAlert();
-            Navigation.NavigateTo("/accessdenied");
+            ////Navigation.NavigateTo("/accessdenied");
         }
     }
 
     protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
 
-    protected void NavigateToCreate() => Navigation.NavigateTo("/membercreate");
-
-    protected void NavigateToAddContribution(Guid selectedMemberId) =>
+    protected void NavigateToAddContribution(Guid selectedMemberId)
+    {
         Navigation.NavigateTo($"/membershipcreate/{selectedMemberId}/edit");
+    }
 
-    protected void NavigateToAddClaim(Guid selectedMemberId) =>
+    protected void NavigateToAddClaim(Guid selectedMemberId)
+    {
         Navigation.NavigateTo($"/claimcreate/{selectedMemberId}/edit");
+    }
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {
@@ -95,15 +94,17 @@ public class MemberDetailComponent : ComponentBase
             Telephone = member.Telephone,
             Address = member.Address,
             Postcode = member.Postcode,
+            Email = member.Email,
             City = member.City,
             DateOfBirth = member.DateOfBirth,
             IsActive = member.IsActive,
+            IsAdmin = member.IsAdmin,
             IsEligibleToClaim = member.IsEligibleToClaim,
+            TotalClaimRemain = member.TotalClaimRemain,
             MembershipDate = member.MembershipDate,
             NextOfKin = member.NextOfKin,
             NextOfKinContact = member.NextOfKinContact,
-            Relationship = member.Relationship,
-            Memberships = null
+            Relationship = member.Relationship
         };
 
         await MemberService.UpdateMemberDetails(memberUpdateDto);
@@ -134,18 +135,6 @@ public class MemberDetailComponent : ComponentBase
         }
         return $"success {AlertType.Success}";
     }
-    //private string DisplayAlert(string message)
-    //{
-    //    switch (message)  
-    //    {
-    //        case "401 Unauthorized.":
-    //            return $"no access {AlertType.Warning}";
-    //        case "403 Forbidden.":
-    //            return $"no access {AlertType.Danger}";
-    //        default:
-    //            return $"success {AlertType.Success}";
-    //    }
-    //}
 
     private void CalculateTotalContributionByMember()
     {

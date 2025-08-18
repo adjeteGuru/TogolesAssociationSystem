@@ -25,8 +25,6 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 //Register these for deployed environment
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/") });
-
-//Configure a single HttpClient instance with optional authorization
 builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 {
     client.BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/");

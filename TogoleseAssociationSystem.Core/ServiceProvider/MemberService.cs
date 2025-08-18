@@ -13,9 +13,9 @@ namespace TogoleseSolidarity.Core.ServiceProvider;
 
 public class MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger, IAccessTokenProvider tokenProvider) : IMemberService
 {
-    private static string RequestUri = "api/member";
-    private static string MembershipUri = "api/membership";
-    private static string ClaimUri = "api/claim";
+    private static readonly string RequestUri = "api/member";
+    private static readonly string MembershipUri = "api/membership";
+    private static readonly string ClaimUri = "api/claim";
 
     public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname, string? email = null)
     {
@@ -30,33 +30,30 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
 
             var httpResponse = await httpClient.GetAsync(uri);
 
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var memberId = JsonConvert.DeserializeObject<Guid?>(stringContent);
-
-                if (memberId is not null)
-                {
-                    logger.LogInformation("Member exists: {Name}", $"{firstname} {lastname}");
-                    return memberId;
-                }
-
-                alertService.ShowAlert("No member found");
-                return null;
+                HandleErrorResponse(httpResponse);
+                return default;
             }
 
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var memberId = JsonConvert.DeserializeObject<Guid?>(stringContent);
+
+            if (memberId is not null)
             {
-                alertService.ShowAlert("Bad request.");
+                logger.LogInformation("Member exists: {Name}", $"{firstname} {lastname}");
+                return memberId;
             }
+
+            alertService.ShowAlert("No member found");
+            return null;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error checking existing member by name: {Name}", $"{firstname} {lastname}");
             alertService.ShowAlert(ex.Message);
+            return default;
         }
-
-        return null;
     }
 
     public async Task<MemberRead?> GetMemberByIdAsync(Guid id)
@@ -65,46 +62,32 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var httpResponse = await httpClient.GetAsync($"{RequestUri}/{id}");
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var memberRead = JsonConvert.DeserializeObject<MemberRead>(stringContent);
-                if (memberRead == null)
-                {
-                    alertService.ShowAlert("No member found");
-                    return default;
-                }
-                logger.LogInformation("Successfully retrieved member by ID: {Id}", memberRead.Id.ToString());
-                return memberRead;
-            }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
-            {
-                alertService.ShowAlert("Bad request.");
+                HandleErrorResponse(httpResponse);
                 return default;
             }
-            if (httpResponse.StatusCode == HttpStatusCode.Unauthorized)
+
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var memberRead = JsonConvert.DeserializeObject<MemberRead>(stringContent);
+            if (memberRead == null)
             {
-                alertService.ShowAlert("401 Unauthorized.");
+                alertService.ShowAlert("No member found");
                 return default;
             }
-            if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
-            {
-                alertService.ShowAlert("403 Forbidden.");
-                return default;
-            }
+            logger.LogInformation("Successfully retrieved member by ID: {Id}", memberRead.Id.ToString());
+            return memberRead;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error getting member by ID: {Id}", id);
-            throw new Exception(ex.Message);
+            alertService.ShowAlert(ex.Message);
+            return default;
         }
-
-        return null;
     }
 
     public async Task<IEnumerable<MemberRead>> GetMembersAsync(int currentPage, int itemsPerPage, string? filter = null)
-    {      
-
+    {  
         try
         {
             logger.LogInformation("Request received to get members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
@@ -119,16 +102,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return Enumerable.Empty<MemberRead>();
+                return [];
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
             var paginatedMembers = JsonConvert.DeserializeObject<IEnumerable<MemberRead>>(stringContent);
 
-            if (paginatedMembers == null || !paginatedMembers.Any())
+            if (paginatedMembers is null || !paginatedMembers.Any())
             {
                 logger.LogWarning("No members found for the given filter and pagination.");
-                return Enumerable.Empty<MemberRead>();
+                return [];
             }
 
             logger.LogInformation("Successfully retrieved members.");
@@ -137,19 +120,8 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         catch (Exception ex)
         {
             logger.LogError(ex, "Error getting members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
-            throw;
-        }
-    }
-
-    private void HandleErrorResponse(HttpResponseMessage httpResponse)
-    {
-        if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
-        {
-            alertService.ShowAlert("Bad request.");
-        }
-        else
-        {
-            logger.LogWarning("Unexpected response status code: {StatusCode}", httpResponse.StatusCode);
+            alertService.ShowAlert(ex.Message);
+            return [];
         }
     }
 
@@ -159,38 +131,27 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var httpResponse = await httpClient.PostAsJsonAsync($"{RequestUri}", memberToAdd);
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
+                HandleErrorResponse(httpResponse);
+                return default;
+            }
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
 
-                if (member == null)
-                {
-                    alertService.ShowAlert("No member found");
-                }
-                logger.LogInformation("Successfully created member with ID: {Id}", member.Id.ToString());
-                return member;
-            }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            if (member is null)
             {
-                alertService.ShowAlert("Bad request.");
+                alertService.ShowAlert("No member found");
             }
-            if (httpResponse.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                alertService.ShowAlert("401 Unauthorized.");
-            }
-            if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
-            {
-                alertService.ShowAlert("403 Forbidden.");
-            }
+            logger.LogInformation("Successfully created member with ID: {Id}", member.Id.ToString());
+            return member;
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error creating member: {MemberToAdd}", memberToAdd);
             alertService.ShowAlert(e.Message);
+            return default;
         }
-
-        return null;
     }
 
     public async Task<MembershipContributionReadDto> CreateMembershipAsync(MembershipContributionToAdd contributionToAdd)
@@ -199,30 +160,27 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var httpResponse = await httpClient.PostAsJsonAsync($"{MembershipUri}", contributionToAdd);
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var membership = JsonConvert.DeserializeObject<MembershipContributionReadDto>(stringContent);
+                HandleErrorResponse(httpResponse);
+                return default;
+            }
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var membership = JsonConvert.DeserializeObject<MembershipContributionReadDto>(stringContent);
 
-                if (membership == null)
-                {
-                    alertService.ShowAlert("No member found");
-                }
-                logger.LogInformation("Successfully created membership contribution with ID: {Id}", membership.MemberId.ToString());
-                return membership;
-            }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            if (membership == null)
             {
-                alertService.ShowAlert("Bad request.");
+                alertService.ShowAlert("No member found");
             }
+            logger.LogInformation("Successfully created membership contribution with ID: {Id}", membership.MemberId.ToString());
+            return membership;
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error creating membership contribution: {ContributionToAdd}", contributionToAdd);
             alertService.ShowAlert(e.Message);
+            return default;
         }
-
-        return null;
     }
 
     public async Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member)
@@ -236,38 +194,35 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
 
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var responseContent = await httpResponse.Content.ReadAsStringAsync();
-                var memberUpdated = JsonConvert.DeserializeObject<MemberRead>(responseContent);
-
-                if (memberUpdated == null)
-                {
-                    alertService.ShowAlert("No member found");
-                }
-                logger.LogInformation("Successfully updated member with ID: {Id}", memberUpdated.Id.ToString());
-                return memberUpdated;
+                HandleErrorResponse(httpResponse);
+                return default;
             }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            var responseContent = await httpResponse.Content.ReadAsStringAsync();
+            var memberUpdated = JsonConvert.DeserializeObject<MemberRead>(responseContent);
+
+            if (memberUpdated == null)
             {
-                alertService.ShowAlert("Bad request.");
+                alertService.ShowAlert("No member found");
             }
+            logger.LogInformation("Successfully updated member with ID: {Id}", memberUpdated.Id.ToString());
+            return memberUpdated;
 
-            var errorContent = await httpResponse.Content.ReadAsStringAsync();
-            var failureResponse = JsonConvert.DeserializeObject<FailureResponseModel>(errorContent)?.Detail;
+            //var errorContent = await httpResponse.Content.ReadAsStringAsync();
+            //var failureResponse = JsonConvert.DeserializeObject<FailureResponseModel>(errorContent)?.Detail;
 
-            if (failureResponse != null)
-            {
-                alertService.ShowAlert(failureResponse);
-            }
+            //if (failureResponse != null)
+            //{
+            //    alertService.ShowAlert(failureResponse);
+            //}
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error updating member details: {Member}", member);
             alertService.ShowAlert(e.Message);
+            return default;
         }
-
-        return null;
     }
 
     public async Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync()
@@ -276,29 +231,26 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var httpResponse = await httpClient.GetAsync($"{MembershipUri}");
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var membersRead = JsonConvert.DeserializeObject<IEnumerable<MemberRead>>(stringContent);
-                if (membersRead == null)
-                {
-                    return [];
-                }
-                logger.LogInformation("Successfully retrieved all existing members.");
-                return membersRead;
+                HandleErrorResponse(httpResponse);
+                return [];
             }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var membersRead = JsonConvert.DeserializeObject<IEnumerable<MemberRead>>(stringContent);
+            if (membersRead == null)
             {
-                alertService.ShowAlert("Bad request.");
+                return [];
             }
+            logger.LogInformation("Successfully retrieved all existing members.");
+            return membersRead;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error getting all existing members");
             alertService.ShowAlert(ex.Message);
+            return [];
         }
-
-        return null;
     }
 
     public async Task<IEnumerable<MembershipContributionReadDto>> GetAllMembershipsAsync()
@@ -307,35 +259,33 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var httpResponse = await httpClient.GetAsync($"{MembershipUri}");
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var membershipsRead = JsonConvert.DeserializeObject<IEnumerable<MembershipContributionReadDto>>(stringContent);
-                if (membershipsRead == null || !membershipsRead.Any())
-                {
-                    alertService.ShowAlert("No member found");
-                }
-                logger.LogInformation("Successfully retrieved memberships.");
-                return membershipsRead;
+                HandleErrorResponse(httpResponse);
+                return [];
             }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var membershipsRead = JsonConvert.DeserializeObject<IEnumerable<MembershipContributionReadDto>>(stringContent);
+            if (membershipsRead is null || !membershipsRead.Any())
             {
-                alertService.ShowAlert("Bad request.");
+                alertService.ShowAlert("No member found");
+                return [];
             }
+            logger.LogInformation("Successfully retrieved memberships.");
+            return membershipsRead;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error getting all memberships");
             alertService.ShowAlert(ex.Message);
+            return [];
         }
-
-        return null;
     }
 
     public async Task<ClaimReadDto> CreateClaimAsync(ClaimToAdd claimToAdd)
     {
         logger.LogInformation("Request received to create claim: {ClaimToAdd}", claimToAdd);
-        var response = await httpClient.SendAsync(new HttpRequestMessage
+        var httpResponse = await httpClient.SendAsync(new HttpRequestMessage
         {
             Method = HttpMethod.Post,
             RequestUri = new Uri(httpClient.BaseAddress + ClaimUri),
@@ -344,30 +294,27 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
 
         try
         {
-            if (response.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await response.Content.ReadAsStringAsync();
-                var claim = JsonConvert.DeserializeObject<ClaimReadDto>(stringContent);
-                if (claim == null)
-                {
-                    alertService.ShowAlert("No claim found");
-                    return null;
-                }
-                logger.LogInformation("Successfully created claim with ID: {Id}", claim.MemberId.ToString());
-                return claim;
+                HandleErrorResponse(httpResponse);
+                return default;
             }
-            if (response.StatusCode == HttpStatusCode.BadRequest)
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var claim = JsonConvert.DeserializeObject<ClaimReadDto>(stringContent);
+            if (claim == null)
             {
-                alertService.ShowAlert("Bad request.");
+                alertService.ShowAlert("No claim found");
+                return null;
             }
+            logger.LogInformation("Successfully created claim with ID: {Id}", claim.MemberId.ToString());
+            return claim;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error creating claim: {ClaimToAdd}", claimToAdd);
-            throw new Exception(ex.Message);
+            alertService.ShowAlert(ex.Message);
+            return default;
         }
-
-        return null;
     }
 
     public async Task<ClaimReadDto> GetClaimByIdAsync(Guid id)
@@ -376,31 +323,27 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var httpResponse = await httpClient.GetAsync($"{ClaimUri}/{id}");
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var claimRead = JsonConvert.DeserializeObject<ClaimReadDto>(stringContent);
-                if (claimRead == null)
-                {
-                    alertService.ShowAlert("No claim found");
-                    return default;
-                }
-                logger.LogInformation("Successfully retrieved member's claim with ID: {Id}", claimRead.MemberId.ToString());
-                return claimRead;
-            }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
-            {
-                alertService.ShowAlert("Bad request.");
+                HandleErrorResponse(httpResponse);
                 return default;
             }
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var claimRead = JsonConvert.DeserializeObject<ClaimReadDto>(stringContent);
+            if (claimRead is null)
+            {
+                alertService.ShowAlert("No claim found");
+                return default;
+            }
+            logger.LogInformation("Successfully retrieved member's claim with ID: {Id}", claimRead.MemberId.ToString());
+            return claimRead;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error getting claim by ID: {Id}", id);
-            throw new Exception(ex.Message);
+            alertService.ShowAlert(ex.Message);
+            return null;
         }
-
-        return null;
     }
 
     public async Task UpdateClaimAsync(ClaimToUpdate claimToAdd)
@@ -414,32 +357,20 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
 
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var responseContent = await httpResponse.Content.ReadAsStringAsync();
-                var updatedClaim = JsonConvert.DeserializeObject<ClaimReadDto>(responseContent);
-
-                if (updatedClaim == null)
-                {
-                    alertService.ShowAlert("No claim found");
-                }
-
-                logger.LogInformation("Successfully updated member's claim with ID: {Id}", updatedClaim.MemberId.ToString());
+                HandleErrorResponse(httpResponse);
+                return;
             }
-            else if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+            var responseContent = await httpResponse.Content.ReadAsStringAsync();
+            var updatedClaim = JsonConvert.DeserializeObject<ClaimReadDto>(responseContent);
+
+            if (updatedClaim is null)
             {
-                alertService.ShowAlert("Bad request.");
+                alertService.ShowAlert("No claim found");
             }
-            else
-            {
-                var errorContent = await httpResponse.Content.ReadAsStringAsync();
-                var failureResponse = JsonConvert.DeserializeObject<FailureResponseModel>(errorContent)?.Detail;
 
-                if (failureResponse != null)
-                {
-                    alertService.ShowAlert(failureResponse);
-                }
-            }
+            logger.LogInformation("Successfully updated member's claim with ID: {Id}", updatedClaim.MemberId.ToString());
         }
         catch (Exception ex)
         {
@@ -454,23 +385,20 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var httpResponse = await httpClient.GetAsync($"{ClaimUri}/member/{id}");
         try
         {
-            if (httpResponse.IsSuccessStatusCode)
+            if (!httpResponse.IsSuccessStatusCode)
             {
-                var stringContent = await httpResponse.Content.ReadAsStringAsync();
-                var claimsRead = JsonConvert.DeserializeObject<IEnumerable<ClaimReadDto>>(stringContent);
-                if (claimsRead == null || !claimsRead.Any())
-                {
-                    alertService.ShowAlert("No claim found");
-                    return [];
-                }
-                logger.LogInformation("Successfully retrieved member's claims with ID: {Id}", id.ToString());
-                return claimsRead;
-            }
-            if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
-            {
-                alertService.ShowAlert("Bad request.");
+                HandleErrorResponse(httpResponse);
                 return [];
             }
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var claimsRead = JsonConvert.DeserializeObject<IEnumerable<ClaimReadDto>>(stringContent);
+            if (claimsRead == null || !claimsRead.Any())
+            {
+                alertService.ShowAlert("No claim found");
+                return [];
+            }
+            logger.LogInformation("Successfully retrieved member's claims with ID: {Id}", id.ToString());
+            return claimsRead;
         }
         catch (Exception ex)
         {
@@ -479,5 +407,21 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         }
 
         return [];
+    }
+
+    private void HandleErrorResponse(HttpResponseMessage httpResponse)
+    {
+        if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+        {
+            alertService.ShowAlert("Bad request.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            alertService.ShowAlert("401 Unauthorized.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
+        {
+            alertService.ShowAlert("403 Forbidden.");
+        }
     }
 }

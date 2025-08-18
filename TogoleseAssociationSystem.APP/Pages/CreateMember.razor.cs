@@ -18,6 +18,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     [Parameter]
     public MemberToAdd? Member { get; set; }
+    private MemberRead memberRead { get; set; } = new MemberRead();
 
     private string? givenName;
     private string? surname;
@@ -90,18 +91,31 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         {
             return;
         }
+        var memberId = await MemberService.CheckExistingMemberByNameAsync(
+           Member?.FirstName ?? givenName!,
+           Member?.LastName ?? surname!);
+        if (memberId != null)
+        {
+            Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+            return;
+        }
 
-        var newMember = await MemberService.CreateMemberAsync(Member);
-        if (newMember?.Id == Guid.Empty)
+        memberRead = await MemberService.CreateMemberAsync(Member);
+        if (AlertMessage.Contains("401 Unauthorized.") || AlertMessage.Contains("403 Forbidden."))
+        {
+            Navigation.NavigateTo("/accessdenied");
+            return;
+        }
+        if (memberRead?.Id == Guid.Empty || memberRead is null)
         {
             return;
         }
 
-        AlertMessage = $"{newMember.FirstName} {newMember.LastName}'s account is created successfully";
+        AlertMessage = $"{memberRead.FirstName} {memberRead.LastName}'s account is created successfully";
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
-        Navigation.NavigateTo($"/memberdetail/{newMember.Id}/edit");
+        Navigation.NavigateTo($"/memberdetail/{memberRead.Id}/edit");
     }
 
     private void Reset()
@@ -120,5 +134,4 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         AlertService.OnAlert -= HandleAlert;
         GC.SuppressFinalize(this);
     }
-
 }

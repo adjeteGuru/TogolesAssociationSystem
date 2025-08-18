@@ -41,13 +41,13 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
 
             if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)
             {
-                membersDto = members.ConvertToDto();
+                membersDto = members!.ConvertToDto();
             }
             else
             {
-                contributionsDto = contributions.ToList().ConvertToDto();
-                claimsReadDto = claims.ToList().ConvertToDto();
-                membersDto = members.ConvertToDto(contributionsDto, claimsReadDto);
+                contributionsDto = contributions.ToList()!.ConvertToDto();
+                claimsReadDto = claims.ToList()!.ConvertToDto();
+                membersDto = members!.ConvertToDto(contributionsDto, claimsReadDto);
             }
 
             logger.LogInformation("Members total count: {Count} successfully found for filter: {Filter}", membersDto.Count, filter);
@@ -70,7 +70,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         {
             var member = await memberService.GetMemberByIdAsync(id);
 
-            if (member == null)
+            if (member is null)
             {
                 logger.LogInformation("No member found with ID: {Id}", id);
                 return NotFound();
@@ -86,12 +86,12 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
     }
 
-    [Authorize(Policy = "AdminPrivilege")]
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
     {
         logger.LogInformation("Request received to create a member");
-        if (memberToAdd == null)
+        if (memberToAdd is null)
         {
             logger.LogWarning("MemberToAdd is null.");
             return BadRequest("Member data is required.");
