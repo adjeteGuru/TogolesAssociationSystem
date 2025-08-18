@@ -39,6 +39,13 @@ public class CreateClaimComponent : ComponentBase, IDisposable
     [Parameter]
     public bool IsAlertVisible { get; set; }
 
+    protected override void OnInitialized()
+    {
+        Claim = new ClaimToAdd();
+        Member = new MemberRead();
+        //AlertService.OnAlert += HandleAlert;
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         Edit = SetEditMode();

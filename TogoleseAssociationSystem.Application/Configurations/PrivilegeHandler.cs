@@ -21,7 +21,12 @@ public class PrivilegeHandler(IMemberService serviceProvider) : AuthorizationHan
         }
     
         var member = serviceProvider.GetMemberByEmail(email).Result;
-        if (member.IsAdmin)
+        
+        if (member is null || member.Id == Guid.Empty && !string.IsNullOrEmpty(member.Telephone) && member.MembershipDate.HasValue)
+        {
+            context.Succeed(requirement);
+        }
+        else if (member.MembershipDate.HasValue && !string.IsNullOrEmpty(member.Telephone) && member!.IsAdmin)
         {
             context.Succeed(requirement);
         }

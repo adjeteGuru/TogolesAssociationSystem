@@ -121,9 +121,16 @@ builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 
 //Registering this DbContext connection string for local development
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
+});
+
+
+////Registering this DbContext connection string for production environment
 //builder.Services.AddDbContext<AppDbContext>(options =>
 //{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
 //});
 
 

@@ -1,6 +1,5 @@
 ﻿using Abp.Web.Mvc.Alerts;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -34,7 +33,6 @@ public class MemberDetailComponent : ComponentBase
     public bool IsVisible { get; set; }
 
     public MemberRead Member { get; set; }
-    public EditContext? EditContext { get; set; }
 
     protected decimal TotalCount { get; private set; } = 0;
 
@@ -47,7 +45,6 @@ public class MemberDetailComponent : ComponentBase
     private void InitializeMember()
     {
         Member = new MemberRead();
-        EditContext = new EditContext(Member);
     }
 
     private void SubscribeToAlertService()
@@ -73,11 +70,15 @@ public class MemberDetailComponent : ComponentBase
 
     protected void NavigateToCreate() => Navigation.NavigateTo("/membercreate");
 
-    protected void NavigateToAddContribution(Guid selectedMemberId) =>
+    protected void NavigateToAddContribution(Guid selectedMemberId)
+    {
         Navigation.NavigateTo($"/membershipcreate/{selectedMemberId}/edit");
+    }
 
-    protected void NavigateToAddClaim(Guid selectedMemberId) =>
+    protected void NavigateToAddClaim(Guid selectedMemberId)
+    {
         Navigation.NavigateTo($"/claimcreate/{selectedMemberId}/edit");
+    }
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {

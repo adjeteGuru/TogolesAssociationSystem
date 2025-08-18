@@ -92,7 +92,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         }
 
         var newMember = await MemberService.CreateMemberAsync(Member);
-        if (newMember?.Id == Guid.Empty)
+        if (newMember?.Id == Guid.Empty || newMember is null)
         {
             return;
         }

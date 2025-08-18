@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using Abp.Web.Mvc.Alerts;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -22,6 +23,10 @@ public class MemberListComponent : ComponentBase
 
     [Parameter]
     public bool DisplayAlert { get; set; }
+
+
+    [Parameter]
+    public string AlertMessage { get; set; } = string.Empty;
 
     public List<MemberRead>? Members { get; set; }
 
@@ -78,13 +83,34 @@ public class MemberListComponent : ComponentBase
             }
 
             var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
-            Members.AddRange(members);
-            AlertService.OnAlert += HandleAlert;
+
+            if (members is null || !members.Any())
+            {
+                Navigation.NavigateTo("/accessdenied");
+            }
+            else
+            {           
+                Members.AddRange(members);
+                AlertService.OnAlert += HandleAlert;
+            }
         }
         catch (Exception ex)
         {
             AlertService.ShowAlert(ex.Message);
         }
+    }
+
+    private string UnAuthDisplayAlert()
+    {
+        if (AlertMessage.Contains("401 Unauthorized."))
+        {
+            return $"{AlertMessage}{AlertType.Warning}";
+        }
+        else if (AlertMessage.Contains("403 Forbidden."))
+        {
+            return $"{AlertMessage}{AlertType.Danger}";
+        }
+        return $"success {AlertType.Success}";
     }
 
     protected bool CanGoToPreviousPage() => CurrentPage > 1;
