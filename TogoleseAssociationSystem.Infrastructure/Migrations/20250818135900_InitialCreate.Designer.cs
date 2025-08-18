@@ -12,8 +12,8 @@ using TogoleseSolidarity.Infrastructure.Database;
 namespace TogoleseSolidarity.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250209203408_initialCreate")]
-    partial class initialCreate
+    [Migration("20250818135900_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -25,7 +25,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("TogoleseAssociationSystem.Domain.Models.Claim", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Models.Claim", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -33,9 +33,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
                     b.Property<DateTime?>("ClaimDate")
                         .HasColumnType("datetime2");
-
-                    b.Property<int>("ClaimRemain")
-                        .HasColumnType("int");
 
                     b.Property<int>("ClaimType")
                         .HasColumnType("int");
@@ -55,9 +52,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<string>("NextOfKinName")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("TotalClaimPerMember")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
                     b.HasIndex("MemberId");
@@ -65,7 +59,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.ToTable("Claims");
                 });
 
-            modelBuilder.Entity("TogoleseAssociationSystem.Domain.Models.Member", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Models.Member", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -80,10 +74,16 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<DateTime?>("DateOfBirth")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Email")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("FirstName")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsAdmin")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsEligibleToClaim")
@@ -113,6 +113,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<string>("Title")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("TotalClaimRemain")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.ToTable("Members");
@@ -120,68 +123,77 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("cfac1d51-f2de-4747-a191-441b71233d3a"),
+                            Id = new Guid("9b365f8c-eac1-454d-a7dd-9e3d0036280a"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
                             DateOfBirth = new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "brandan@mail.com",
                             FirstName = "John",
                             IsActive = true,
+                            IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 2, 9, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 8, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
                             Relationship = "sister",
                             Telephone = "07458893212",
-                            Title = "Mr"
+                            Title = "Mr",
+                            TotalClaimRemain = 2
                         },
                         new
                         {
-                            Id = new Guid("55563f0d-12d3-40fa-8931-af70f83e74db"),
+                            Id = new Guid("389d853d-7d7a-4256-b62c-dced7d382be2"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
                             DateOfBirth = new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "john@mail.com",
                             FirstName = "Brenda",
                             IsActive = true,
+                            IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 2, 9, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 8, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
                             Relationship = "brother",
                             Telephone = "07126678342",
-                            Title = "Miss"
+                            Title = "Miss",
+                            TotalClaimRemain = 2
                         },
                         new
                         {
-                            Id = new Guid("42f3241a-0d07-4ca6-86ed-605446caac6c"),
+                            Id = new Guid("43d801a0-f770-46c4-8432-cc7f91aad5ec"),
                             Address = "5 Batman garden",
                             City = "Nottingham",
                             DateOfBirth = new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "jenny@mail.com",
                             FirstName = "Smith",
                             IsActive = true,
+                            IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 2, 9, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 8, 18, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
                             Relationship = "wife",
                             Telephone = "07894432123",
-                            Title = "Mr"
+                            Title = "Mr",
+                            TotalClaimRemain = 2
                         });
                 });
 
-            modelBuilder.Entity("TogoleseAssociationSystem.Domain.Models.MembershipContribution", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Models.MembershipContribution", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<string>("ContributionName")
                         .HasColumnType("nvarchar(max)");
@@ -199,25 +211,25 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.ToTable("MembershipContributions");
                 });
 
-            modelBuilder.Entity("TogoleseAssociationSystem.Domain.Models.Claim", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Models.Claim", b =>
                 {
-                    b.HasOne("TogoleseAssociationSystem.Domain.Models.Member", null)
+                    b.HasOne("TogoleseSolidarity.Domain.Models.Member", null)
                         .WithMany("Claims")
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TogoleseAssociationSystem.Domain.Models.MembershipContribution", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Models.MembershipContribution", b =>
                 {
-                    b.HasOne("TogoleseAssociationSystem.Domain.Models.Member", null)
+                    b.HasOne("TogoleseSolidarity.Domain.Models.Member", null)
                         .WithMany("Memberships")
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TogoleseAssociationSystem.Domain.Models.Member", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Models.Member", b =>
                 {
                     b.Navigation("Claims");
 

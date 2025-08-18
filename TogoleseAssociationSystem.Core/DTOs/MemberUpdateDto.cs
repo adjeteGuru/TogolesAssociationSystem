@@ -25,6 +25,7 @@ public class MemberUpdateDto
     public bool IsAdmin { get; set; } = false;
     public string? Email { get; set; }
     public bool IsEligibleToClaim { get; set; }
+    public int? TotalClaimRemain { get; set; }
     public DateTime? MembershipDate { get; set; }
     [Required(ErrorMessage = "Next of kin is required")]
     public string? NextOfKin { get; set; }

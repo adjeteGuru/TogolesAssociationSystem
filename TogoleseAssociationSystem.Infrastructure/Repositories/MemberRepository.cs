@@ -36,14 +36,22 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
     public async Task CreateMember(Member member)
     {
+        if (member is null) 
+        {
+            return;
+        }
         await dbContext.Members.AddAsync(member);
         SaveChanges();
     }
 
     public async Task CreateMembership(MembershipContribution membership)
     {
+        if (membership is null)
+        {
+            return;
+        }
         var member = await GetMemberByIdAsync(membership.MemberId);
-        if (member == null)
+        if (member is null)
         {
             return;
         }
@@ -74,9 +82,9 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     public async Task<IEnumerable<Claim>> GetClaimsByMemberIdAsync(Guid memberId)
     {
         var member = await GetMemberByIdAsync(memberId);
-        if (member == null)
+        if (member is null)
         {
-            return Enumerable.Empty<Claim>();
+            return [];
         }
         return await dbContext.Claims.Where(x => x.MemberId.Equals(member.Id)).ToListAsync();
     }
@@ -114,7 +122,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         if (!string.IsNullOrEmpty(filter))
         {
             return await dbContext.Members
-                .Where(member => member.IsActive && member.LastName.ToLower().Contains(filter.ToLower().Trim()))
+                .Where(member => member.IsActive && member.LastName!.ToLower().Contains(filter.ToLower().Trim()))
                 .Include(x => x.Memberships)
                 .Include(x => x.Claims)
                 .AsSplitQuery()

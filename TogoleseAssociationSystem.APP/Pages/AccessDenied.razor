@@ -1,6 +1,6 @@
 ﻿@page "/accessdenied"
 
-<h3 class="alert-danger">Access Denied</h3>
+<h3 style="color:red">Access Denied</h3>
 
 <div class="alert alert-danger fade-in" role="alert">
     @AlertMessage
@@ -8,15 +8,12 @@
 
 @code {
     [Parameter]
-    public string Message { get; set; }
+    public string? Message { get; set; }
+    private string? AlertMessage { get; set; }
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         AlertMessage = string.IsNullOrEmpty(Message) ? "You do not have permission to access this page." : Message;
-        @*IsVisible = true;*@
     }
-
-private string AlertMessage { get; set; }
-
 }
