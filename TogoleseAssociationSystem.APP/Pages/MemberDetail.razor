@@ -32,13 +32,22 @@
 {
     <Spinner />
 }
-    <EditForm Model="@Member" >
+else
+{
+    <EditForm Model="@Member">
         <DataAnnotationsValidator />
-        <MemberItem Member=@Member />
+        @if (Member == null)
+        {
+            <Spinner />
+        }
+        else
+        {
+            <MemberItem Member=@Member />
+        }
         <div class="btn-group" role="group">
             <button id="member-update"
                     class="btn btn-primary"
-                    @onclick="@(()=> UpdateMemberDetails(Member))"
+                    @onclick="@(() => UpdateMemberDetails(Member))"
                     title="Update member">
                 Update
             </button>
@@ -50,48 +59,63 @@
                 Cancel
             </button>
         </div>
-<hr />
+        <hr />
 
-<div class="scrollable-content">
-    <div class="grid-container">
-        <div>
-            <h4 class="nav-link">Contribution history report: <span class="redTextOverride"><b>£@TotalCount</b></span></h4>
-            <table class="table table-bordered table-hover">
-                <thead class="thead-light">
-                    <tr class="table-info">
-                        <th>Contribution purpose</th>
-                        <th>Amount</th>
-                        <th>Date of contribution</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var contribution in Member.Memberships)
-                    {
-                        <MembershipItem Membership=@contribution/>
-                    }
-                </tbody>
-            </table>
+        <div class="scrollable-content">
+            <div class="grid-container">
+                <div>
+                    <h4 class="nav-link">Contribution history report: <span class="redTextOverride"><b>£@TotalCount</b></span></h4>
+                    <table class="table table-bordered table-hover">
+                        <thead class="thead-light">
+                            <tr class="table-info">
+                                <th>Contribution purpose</th>
+                                <th>Amount</th>
+                                <th>Date of contribution</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var contribution in Member.Memberships)
+                            {
+                                @if (contribution == null)
+                                {
+                                    <Spinner/>
+                                }
+                                else
+                                {
+                                    <MembershipItem Membership=@contribution />
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <h4 class="nav-link">Claim history report: <span class="redTextOverride"><b>@Member.TotalClaimRemain claim remains</b></span></h4>
+                    <table class="table table-bordered table-hover">
+                        <thead class="thead-light">
+                            <tr class="table-warning">
+                                <th>Claim name</th>
+                                <th>Claim type</th>
+                                <th>Date claimed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var claim in Member.Claims)
+                            {
+                                @if (claim == null)
+                                {
+                                    <Spinner />
+                                }
+                                else
+                                {
+                                    <ClaimItem Claim=@claim />
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-        <div>
-            <h4 class="nav-link">Claim history report: <span class="redTextOverride"><b>@Member.TotalClaimRemain claim remains</b></span></h4>
-            <table class="table table-bordered table-hover">
-                <thead class="thead-light">
-                    <tr class="table-warning">
-                        <th>Claim name</th>
-                        <th>Claim type</th>
-                        <th>Date claimed</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var claim in Member.Claims)
-                    {
-                        <ClaimItem Claim=@claim />
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
 
-</EditForm>
+    </EditForm>
+}
 
