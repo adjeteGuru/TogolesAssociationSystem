@@ -13,9 +13,9 @@
     <h3 class="nav-link">Add new Member</h3>
 </div>
 <hr />
-@if (Member != null)
+@if (Member != null || (!string.IsNullOrEmpty(Member.FirstName) && !string.IsNullOrEmpty(Member.LastName)))
 {
-    <EditForm Model="Member" OnValidSubmit="Submit">
+    <EditForm Model="@Member" OnValidSubmit="Submit">
         <DataAnnotationsValidator />
 
         <div class="mb-5 row">
@@ -130,8 +130,7 @@
         <div class="btn-group" role="group">
             <button id="member-update"
                     class="btn btn-primary"
-                    type="submit"
-                    @onclick="Submit"
+                    type="submit"                    
                     title="Save member">
                 Save
             </button>
@@ -147,5 +146,5 @@
 }
 else
 {
-    <Spinner />
+    <Spinner/>
 }

@@ -30,20 +30,14 @@
 <hr />
 @if (Member == null)
 {
-    <Spinner />
+    <Spinner/>
 }
 else
 {
     <EditForm Model="@Member">
         <DataAnnotationsValidator />
-        @if (Member == null)
-        {
-            <Spinner />
-        }
-        else
-        {
-            <MemberItem Member=@Member />
-        }
+
+        <MemberItem Member=@Member />
         <div class="btn-group" role="group">
             <button id="member-update"
                     class="btn btn-primary"
@@ -103,7 +97,7 @@ else
                             {
                                 @if (claim == null)
                                 {
-                                    <Spinner />
+                                    <Spinner/>
                                 }
                                 else
                                 {

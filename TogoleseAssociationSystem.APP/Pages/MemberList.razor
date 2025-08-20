@@ -1,5 +1,4 @@
 ﻿@page "/memberlist"
-@using Microsoft.AspNetCore.Authorization
 @inherits MemberListComponent
 @attribute [Authorize]
 
@@ -16,7 +15,7 @@
 
 @if (Members == null && ErrorMessage == null)
 {
-    <Spinner />
+    <Spinner/>
 }
 else if (ErrorMessage != null)
 {
@@ -99,7 +98,6 @@ else
                     color:dodgerblue;
                 }
             </style>
-
        </div>
    }
    else

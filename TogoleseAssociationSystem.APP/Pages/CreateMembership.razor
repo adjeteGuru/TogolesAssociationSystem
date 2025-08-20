@@ -16,7 +16,7 @@
 <hr />
 @if (Contribution != null)
 {
-    <EditForm Model="Contribution" OnValidSubmit="Submit">
+    <EditForm Model="@Contribution" OnValidSubmit="Submit">
         <DataAnnotationsValidator />
 
         <div class="mb-4 row">
@@ -81,5 +81,5 @@
 }
 else
 {
-    <Spinner />
+    <Spinner/>
 }
