@@ -10,7 +10,7 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 
-////Register these for local environment
+////Register these for development environment
 //builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7203/") });
 //builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 //{
@@ -23,7 +23,7 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 //            scopes: new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" });
 //});
 
-//Register these for deployed environment
+//Register these for production environment
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/") });
 builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 {

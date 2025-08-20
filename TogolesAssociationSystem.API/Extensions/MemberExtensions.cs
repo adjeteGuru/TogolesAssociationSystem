@@ -138,7 +138,10 @@ public static class MemberExtensions
         return new Member
         {
             FirstName = claimToAdd.MemberFirstName,
-            LastName = claimToAdd.MemberLastName
+            LastName = claimToAdd.MemberLastName,
+            NextOfKin = claimToAdd.NextOfKinName,
+            NextOfKinContact = claimToAdd.NextOfKinContact,
+            Id = claimToAdd.MemberId
         };
     }
 
@@ -160,7 +163,9 @@ public static class MemberExtensions
             Name = claim.Name,
             Description = claim.Description,
             MemberId = member.Id,
-            ClaimType = claim.ClaimType
+            ClaimType = claim.ClaimType,
+            NextOfKinName = claim.NextOfKinName,
+            NextOfKinContact = claim.NextOfKinContact
         };
     }
 }

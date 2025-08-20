@@ -31,14 +31,13 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
             var member = await memberService.RetrieveMember(membertoFetch.FirstName, membertoFetch.LastName);
             if (member == null)
             {
-                logger.LogInformation("No claim found");
+                logger.LogInformation("Claim cannot proceed because member is not found.");
                 return NotFound();
             }
 
             var claim = claimToAdd.ConvertToDto(member);
 
             await memberService.CreateClaimAsync(claim);
-
             return Ok(claim);
         }
         catch (Exception ex)
