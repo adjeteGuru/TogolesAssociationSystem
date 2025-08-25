@@ -228,7 +228,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync()
     {
         logger.LogInformation("Request received to get all existing members");
-        var httpResponse = await httpClient.GetAsync($"{MembershipUri}");
+        var httpResponse = await httpClient.GetAsync($"{RequestUri}");
         try
         {
             if (!httpResponse.IsSuccessStatusCode)
@@ -422,6 +422,18 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
         {
             alertService.ShowAlert("403 Forbidden.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.NotFound)
+        {
+            alertService.ShowAlert("404 Not Found.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.InternalServerError)
+        {
+            alertService.ShowAlert("500 Internal Server Error.");
+        }
+        else
+        {
+            alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
     }
 }

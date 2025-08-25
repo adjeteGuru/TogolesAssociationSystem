@@ -32,23 +32,14 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
    
     public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter = null)
     {
-        var searchMembers = new List<Member>();
-
         var members = await memberRepository.GetMembersAsync(filter);
       
-        if (members.Any())
+        if (!members.Any())
         {
-            if (!string.IsNullOrEmpty(filter))
-            {
-                searchMembers = members
-               .Where(x => x.LastName.ToLower() == filter.ToLower())
-               .ToList();
-                return searchMembers;
-            }
-            searchMembers = members.ToList();
+            return [];
         }
 
-      return searchMembers;
+      return members;
     }
 
     public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)

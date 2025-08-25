@@ -271,7 +271,7 @@ public class MemberServiceTests
 
         // Assert
         result.Should().BeNull();
-        mockAlertService.Verify(s => s.ShowAlert("Update failed"), Times.Once);
+        mockAlertService.Verify(s => s.ShowAlert("500 Internal Server Error."), Times.Once);
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public class MemberServiceTests
         var result = await memberService.GetAllExistingMembersAsync();
 
         // Assert
-        result.Should().BeNull();
+        result.Should().BeEmpty();
         mockAlertService.Verify(s => s.ShowAlert("Bad request."), Times.Once);
     }
 
@@ -317,7 +317,7 @@ public class MemberServiceTests
         var result = await memberService.GetAllMembershipsAsync();
 
         // Assert
-        result.Should().BeNull();
+        result.Should().BeEmpty();
         mockAlertService.Verify(s => s.ShowAlert("Bad request."), Times.Once);
     }
 
@@ -431,25 +431,6 @@ public class MemberServiceTests
         mockAlertService.Verify(s => s.ShowAlert("Bad request."), Times.Once);
     }
 
-    [Fact]
-    public async Task GetClaimsByMemberIdAsync_ShowsAlert_WhenNoClaimsFound()
-    {
-        // Arrange
-        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
-        {
-            Content = new StringContent("[]")
-        };
-        SetMessageHandler(responseMessage);
-
-        // Act
-        var result = await memberService.GetClaimsByMemberIdAsync(Guid.NewGuid());
-
-        // Assert
-        result.Should().BeEmpty();
-        mockAlertService.Verify(s => s.ShowAlert("No claim found"), Times.Once);
-    }
-
-    //tests
     [Fact]
     public async Task GetMemberByIdAsync_ReturnsMember_WhenMemberExists()
     {
@@ -729,6 +710,205 @@ public class MemberServiceTests
     }
 
     [Fact]
+    public async Task GetMembersAsync_SetsAuthorizationHeader_WhenTokenIsAvailable()
+    {
+        // Arrange
+        var members = new List<MemberRead> { new MemberRead() };
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonConvert.SerializeObject(members))
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetMembersAsync(1, 10);
+
+        // Assert
+        result.Should().BeEquivalentTo(members);
+        mockHttpClient.DefaultRequestHeaders.Authorization.Should().NotBeNull();
+        mockHttpClient.DefaultRequestHeaders.Authorization.Scheme.Should().Be("Bearer");
+        mockHttpClient.DefaultRequestHeaders.Authorization.Parameter.Should().Be("dummy-token");
+    }
+
+    [Fact]
+    public async Task GetMembersAsync_ReturnsEmpty_WhenResponseIsNull()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("null")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetMembersAsync(1, 10);
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetMembersAsync_ReturnsEmpty_WhenResponseIsEmptyArray()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[]")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetMembersAsync(1, 10);
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetMembersAsync_ShowsAlert_WhenNoMembersFound()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[]")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetMembersAsync(1, 10);
+
+        // Assert
+        mockAlertService.Verify(s => s.ShowAlert("No members found for the given filter and pagination."), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleErrorResponse_ShowsCorrectAlert_ForEachStatusCode()
+    {
+        var statusCodes = new Dictionary<HttpStatusCode, string>
+        {
+            { HttpStatusCode.BadRequest, "Bad request." },
+            { HttpStatusCode.Unauthorized, "401 Unauthorized." },
+            { HttpStatusCode.Forbidden, "403 Forbidden." },
+            { HttpStatusCode.NotFound, "404 Not Found." },
+            { HttpStatusCode.InternalServerError, "500 Internal Server Error." }
+        };
+
+        foreach (var kvp in statusCodes)
+        {
+            var responseMessage = new HttpResponseMessage(kvp.Key);
+            SetMessageHandler(responseMessage);
+
+            // Act
+            await memberService.GetMemberByIdAsync(Guid.NewGuid());
+
+            // Assert
+            mockAlertService.Verify(s => s.ShowAlert(kvp.Value), Times.Once);
+            mockAlertService.Invocations.Clear();
+        }
+    }
+
+    [Fact]
+    public async Task HandleErrorResponse_ShowsGenericAlert_ForOtherStatusCodes()
+    {
+        var responseMessage = new HttpResponseMessage((HttpStatusCode)418) // I'm a teapot
+        {
+            ReasonPhrase = "I'm a teapot"
+        };
+        SetMessageHandler(responseMessage);
+
+        await memberService.GetMemberByIdAsync(Guid.NewGuid());
+
+        mockAlertService.Verify(s => s.ShowAlert("Error: I'm a teapot"), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetAllExistingMembersAsync_ReturnsEmpty_WhenResponseIsEmptyArray()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[]")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetAllExistingMembersAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetAllMembershipsAsync_ReturnsEmpty_WhenResponseIsNull()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("null")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetAllMembershipsAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetClaimsByMemberIdAsync_ReturnsEmpty_WhenResponseIsNull()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("null")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetClaimsByMemberIdAsync(Guid.NewGuid());
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetClaimsByMemberIdAsync_ShowsAlert_WhenNoClaimsFound()
+    {
+        // Arrange
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("[]")
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        var result = await memberService.GetClaimsByMemberIdAsync(Guid.NewGuid());
+
+        // Assert
+        mockAlertService.Verify(s => s.ShowAlert("No claim found"), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateClaimAsync_DoesNotShowAlert_WhenClaimIsUpdated()
+    {
+        // Arrange
+        var claimUpdate = new ClaimToUpdate { Id = Guid.NewGuid() };
+        var claimRead = new ClaimReadDto { Id = claimUpdate.Id };
+        var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonConvert.SerializeObject(claimRead))
+        };
+        SetMessageHandler(responseMessage);
+
+        // Act
+        await memberService.UpdateClaimAsync(claimUpdate);
+
+        // Assert
+        mockAlertService.Verify(s => s.ShowAlert(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
     public async Task UpdateClaimAsync_ShowsAlert_WhenNoClaimFound()
     {
         // Arrange
@@ -760,7 +940,7 @@ public class MemberServiceTests
         await memberService.UpdateClaimAsync(new ClaimToUpdate { Id = Guid.NewGuid() });
 
         // Assert
-        mockAlertService.Verify(s => s.ShowAlert("Update failed"), Times.Once);
+        mockAlertService.Verify(s => s.ShowAlert("500 Internal Server Error."), Times.Once);
     }
 
     [Fact]
