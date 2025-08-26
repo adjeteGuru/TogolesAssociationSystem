@@ -15,6 +15,7 @@ namespace TogoleseSolidarity.API.Tests.ControllersTests;
 
 public class MemberControllerTests
 {
+    private readonly Guid memberId;
     private readonly Mock<IMemberService> mockMemberService;
     private readonly Mock<IMapper> mockMapper;
     private readonly Mock<ILogger<MemberController>> logger;
@@ -22,6 +23,7 @@ public class MemberControllerTests
 
     public MemberControllerTests()
     {
+        memberId = Guid.NewGuid();
         mockMemberService = new Mock<IMemberService>();
         mockMapper = new Mock<IMapper>();
         logger = new Mock<ILogger<MemberController>>();
@@ -33,7 +35,7 @@ public class MemberControllerTests
     public async Task GetAllMembersAsync_ReturnsOkResult_WhenNoMembersExist()
     {
         // Arrange
-        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync(new List<Member>());
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync([new Member { Id = memberId, FirstName = "John", LastName = "Doe", Email = "john.doe@mail.com" }]);
         mockMemberService.Setup(service => service.GetContributionsAsync()).ReturnsAsync(new List<MembershipContribution>());
         mockMemberService.Setup(service => service.GetClaimsAsync()).ReturnsAsync(new List<Claim>());
 
@@ -81,9 +83,8 @@ public class MemberControllerTests
     [Fact]
     public async Task CheckExistMemberByName_ReturnsOkResult_WhenMemberExists()
     {
-        // Arrange
-        var memberId = Guid.NewGuid();
-        mockMemberService.Setup(service => service.CheckExistMemberByDetailsAsync(null, It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(memberId);
+        var member = new Member { Id = memberId, FirstName = "John", LastName = "Doe", Email = "john.doe@mail.com"};
+        mockMemberService.Setup(service => service.CheckExistMemberByDetailsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(member.Id);
 
         // Act
         var result = await memberController.CheckExistMemberByName("John", "Doe");
@@ -110,7 +111,7 @@ public class MemberControllerTests
     public async Task CheckExistMemberByName_ReturnsInternalServerError_OnException()
     {
         // Arrange
-        mockMemberService.Setup(service => service.CheckExistMemberByDetailsAsync(null, It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test exception"));
+        mockMemberService.Setup(service => service.CheckExistMemberByDetailsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test exception"));
 
         // Act
         var result = await memberController.CheckExistMemberByName("John", "Doe");

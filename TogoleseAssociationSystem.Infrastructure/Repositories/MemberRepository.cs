@@ -178,7 +178,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     
     public async Task<Guid?> GetMemberIdByDetailsAsync(string? firstName = null, string? lastName = null, string? email = null)
     {
-        if (string.IsNullOrWhiteSpace(email) && (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName)))
+        if (string.IsNullOrWhiteSpace(email) || (string.IsNullOrWhiteSpace(firstName) && string.IsNullOrWhiteSpace(lastName)))
         {
             return null;
         }
