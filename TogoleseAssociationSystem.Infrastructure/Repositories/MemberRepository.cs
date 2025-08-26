@@ -9,9 +9,13 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 {
     public async Task CreateClaimAsync(Claim claim)
     {
+        if (claim is null)
+        {
+            return;
+        }
         var member = await GetMemberByIdAsync(claim.MemberId);
 
-        if (IsInvalidClaim(member, claim))
+        if (IsInvalidClaim(member))
         {
             return;
         }
@@ -31,7 +35,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
         dbContext.Claims.Add(claim);
         SaveChanges();
-        UpdateMember(member);
+        await UpdateMember(member);
     }
 
     public async Task CreateMember(Member member)
@@ -57,7 +61,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         }
         await dbContext.MembershipContributions.AddAsync(membership);
         SaveChanges();
-        UpdateMember(member);
+        await UpdateMember(member);
     }
 
     public async Task<IEnumerable<Member>> GetAllExisitingMembersAsync()
@@ -110,9 +114,9 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     public async Task<IEnumerable<MembershipContribution>> GetMemberContributionsByIdAsync(Guid memberId)
     {
         var member = await GetMemberByIdAsync(memberId);
-        if (member == null)
+        if (member is null)
         {
-            return Enumerable.Empty<MembershipContribution>();
+            return [];
         }
         return await dbContext.MembershipContributions.Where(x => x.MemberId.Equals(member.Id)).ToListAsync();
     }
@@ -136,16 +140,6 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return await dbContext.MembershipContributions.FindAsync(id);
     }
 
-    public async Task<Guid?> CheckExistMember(string firstname, string lastname)
-    {
-        return await dbContext.Members
-            .Where(x => x.FirstName != null && x.LastName != null &&
-                        x.FirstName.ToLower() == firstname.ToLower() &&
-                        x.LastName.ToLower() == lastname.ToLower())
-            .Select(x => x.Id)
-            .FirstOrDefaultAsync();
-    }
-
     public async Task<Member?> RetrieveMember(string firstname, string lastname)
     {
         return await dbContext.Members
@@ -163,13 +157,57 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return dbContext.SaveChanges() >= 0;
     }
 
-    public void UpdateMember(Member member)
+    public async Task UpdateMember(Member member)
     {
         if (IsValid(member))
         {
             dbContext.Members.Update(member);
             SaveChanges();
         }
+    }
+
+    public async Task<Member> GetMemberByEmail(string email)
+    {
+        return await dbContext.Members
+            .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
+            .Include(x => x.Memberships)
+            .Include(x => x.Claims)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync() ?? new Member();
+    }
+    
+    public async Task<Guid?> GetMemberIdByDetailsAsync(string? firstName = null, string? lastName = null, string? email = null)
+    {
+        if (string.IsNullOrWhiteSpace(email) && (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName)))
+        {
+            return null;
+        }
+
+        Member? member = null;
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            member = await dbContext.Members
+                .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
+                .FirstOrDefaultAsync();
+        }
+
+        if (member == null && !string.IsNullOrWhiteSpace(firstName) && !string.IsNullOrWhiteSpace(lastName))
+        {
+            member = await dbContext.Members
+                .Where(x => x.FirstName != null && x.LastName != null &&
+                            x.FirstName.ToLower() == firstName.ToLower() &&
+                            x.LastName.ToLower() == lastName.ToLower())
+                .FirstOrDefaultAsync();
+        }
+
+        if (member != null && string.IsNullOrWhiteSpace(member.Email) && !string.IsNullOrWhiteSpace(email))
+        {
+            member.Email = email;
+            await UpdateMember(member);
+        }
+
+        return member?.Id != Guid.Empty ? member?.Id : null;
     }
 
     private bool IsValid(Member member)
@@ -188,49 +226,8 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return dbContext.Claims.Any(x => x.MemberId == member.Id && x.ClaimType == claimType);
     }
 
-    private bool IsInvalidClaim(Member? member, Claim claim)
+    private static bool IsInvalidClaim(Member? member)
     {
         return member == null || !member.IsActive || member.TotalClaimRemain <= 0;
-    }
-
-    public async Task<Guid?> CheckExistMemberByDetails(string email, string? firstName = null, string? lastName = null)
-    {
-        if (string.IsNullOrEmpty(firstName) || string.IsNullOrEmpty(lastName))
-        {
-            var memberId = await dbContext.Members
-            .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
-            .Select(x => x.Id)
-            .FirstOrDefaultAsync();
-            
-            return memberId != Guid.Empty ? memberId : null;
-        }
-
-        var member = await dbContext.Members
-            .Where(x => (x.Email != null && x.Email.ToLower() == email.ToLower()) ||
-                        (x.FirstName != null && x.LastName != null &&
-                         x.FirstName.ToLower() == firstName.ToLower() &&
-                         x.LastName.ToLower() == lastName.ToLower()))
-            .Include(x => x.Memberships)
-            .Include(x => x.Claims)
-            .AsSplitQuery()
-            .FirstOrDefaultAsync();
-
-        if (member != null && string.IsNullOrEmpty(member.Email) && !string.IsNullOrEmpty(email))
-        {
-            member.Email = email;
-            UpdateMember(member);
-        }
-
-        return member?.Id;
-    }
-
-    public async Task<Member> GetMemberByEmail(string email)
-    {
-        return await dbContext.Members
-            .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
-            .Include(x => x.Memberships)
-            .Include(x => x.Claims)
-            .AsSplitQuery()
-            .FirstOrDefaultAsync() ?? new Member();
     }
 }

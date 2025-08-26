@@ -83,7 +83,7 @@ public class MemberControllerTests
     {
         // Arrange
         var memberId = Guid.NewGuid();
-        mockMemberService.Setup(service => service.CheckExistMember(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(memberId);
+        mockMemberService.Setup(service => service.CheckExistMemberByDetailsAsync(null, It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(memberId);
 
         // Act
         var result = await memberController.CheckExistMemberByName("John", "Doe");
@@ -97,7 +97,7 @@ public class MemberControllerTests
     public async Task CheckExistMemberByName_ReturnsNotFound_WhenMemberDoesNotExist()
     {
         // Arrange
-        mockMemberService.Setup(service => service.CheckExistMember(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync((Guid?)null);
+        mockMemberService.Setup(service => service.CheckExistMemberByDetailsAsync(null, It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync((Guid?)null);
 
         // Act
         var result = await memberController.CheckExistMemberByName("John", "Doe");
@@ -110,7 +110,7 @@ public class MemberControllerTests
     public async Task CheckExistMemberByName_ReturnsInternalServerError_OnException()
     {
         // Arrange
-        mockMemberService.Setup(service => service.CheckExistMember(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test exception"));
+        mockMemberService.Setup(service => service.CheckExistMemberByDetailsAsync(null, It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test exception"));
 
         // Act
         var result = await memberController.CheckExistMemberByName("John", "Doe");

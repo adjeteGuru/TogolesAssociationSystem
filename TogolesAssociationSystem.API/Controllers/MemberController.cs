@@ -119,9 +119,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         logger.LogInformation("Request received to check a member");
         try
         {
-            Guid? memberId = email is not null
-                ? await memberService.CheckExistMemberByDetails(email.Trim('"'), firstname, lastname)
-                : await memberService.CheckExistMember(firstname, lastname);
+            Guid? memberId = await memberService.CheckExistMemberByDetailsAsync(firstname, lastname, email);
 
             if (memberId is null || memberId == Guid.Empty)
             {
@@ -132,7 +130,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
         catch (Exception ex)
         {
-            logger.LogWarning("Something wrong happened. Error: {ErrorMessage}", ex.Message);
+            logger.LogWarning("Error checking member existence. Error: {ErrorMessage}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
@@ -151,7 +149,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         try
         {
             var member = mapper.Map<Member>(memberUpdate);
-             memberService.UpdateMember(member);
+            await memberService.UpdateMember(member);
 
             logger.LogInformation("Member with ID: {Id} updated successfully", id);
             return Ok(memberUpdate);

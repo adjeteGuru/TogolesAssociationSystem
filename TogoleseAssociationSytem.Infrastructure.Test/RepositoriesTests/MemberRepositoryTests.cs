@@ -512,37 +512,37 @@ public class MemberRepositoryTests
         return memberList;
     }
 
-    [Test]
-    public async Task CheckExistMember_WhenMemberExists_ReturnsMemberId()
-    {
-        var member = new Member
-        {
-            Id = Guid.NewGuid(),
-            FirstName = "Alice",
-            LastName = "Smith",
-            IsActive = true,
-            IsEligibleToClaim = true
-        };
-        await using var context = GetContext();
-        context.Members.Add(member);
-        await context.SaveChangesAsync();
-        var systemUnderTest = new MemberRepository(context);
+    //[Test]
+    //public async Task CheckExistMember_WhenMemberExists_ReturnsMemberId()
+    //{
+    //    var member = new Member
+    //    {
+    //        Id = Guid.NewGuid(),
+    //        FirstName = "Alice",
+    //        LastName = "Smith",
+    //        IsActive = true,
+    //        IsEligibleToClaim = true
+    //    };
+    //    await using var context = GetContext();
+    //    context.Members.Add(member);
+    //    await context.SaveChangesAsync();
+    //    var systemUnderTest = new MemberRepository(context);
 
-        var result = await systemUnderTest.CheckExistMember("Alice", "Smith");
+    //    var result = await systemUnderTest.CheckExistMember("Alice", "Smith");
 
-        result.Should().Be(member.Id);
-    }
+    //    result.Should().Be(member.Id);
+    //}
 
-    [Test]
-    public async Task CheckExistMember_WhenMemberDoesNotExist_ReturnsNull()
-    {
-        await using var context = GetContext();
-        var systemUnderTest = new MemberRepository(context);
+    //[Test]
+    //public async Task CheckExistMember_WhenMemberDoesNotExist_ReturnsNull()
+    //{
+    //    await using var context = GetContext();
+    //    var systemUnderTest = new MemberRepository(context);
 
-        var result = await systemUnderTest.CheckExistMember("Nonexistent", "User");
+    //    var result = await systemUnderTest.CheckExistMember("Nonexistent", "User");
 
-        result.Should().Be(Guid.Empty);
-    }
+    //    result.Should().Be(Guid.Empty);
+    //}
 
     //[Test]
     //public async Task CheckExistMember_WhenFirstNameOrLastNameIsNull_ReturnsNull()
@@ -565,24 +565,24 @@ public class MemberRepositoryTests
     //    result.Should().Be(member.Id);
     //}
 
-    [Test]
-    public async Task CheckExistMember_WhenCaseInsensitiveMatch_ReturnsMemberId()
-    {
-        var member = new Member
-        {
-            Id = Guid.NewGuid(),
-            FirstName = "Bob",
-            LastName = "Johnson",
-            IsActive = true,
-            IsEligibleToClaim = true
-        };
-        await using var context = GetContext();
-        context.Members.Add(member);
-        await context.SaveChangesAsync();
-        var systemUnderTest = new MemberRepository(context);
+    //[Test]
+    //public async Task CheckExistMember_WhenCaseInsensitiveMatch_ReturnsMemberId()
+    //{
+    //    var member = new Member
+    //    {
+    //        Id = Guid.NewGuid(),
+    //        FirstName = "Bob",
+    //        LastName = "Johnson",
+    //        IsActive = true,
+    //        IsEligibleToClaim = true
+    //    };
+    //    await using var context = GetContext();
+    //    context.Members.Add(member);
+    //    await context.SaveChangesAsync();
+    //    var systemUnderTest = new MemberRepository(context);
 
-        var result = await systemUnderTest.CheckExistMember("bob", "JOHNSON");
+    //    var result = await systemUnderTest.CheckExistMember("bob", "JOHNSON");
 
-        result.Should().Be(member.Id);
-    }
+    //    result.Should().Be(member.Id);
+    //}
 }

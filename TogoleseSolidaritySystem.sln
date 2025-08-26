@@ -29,7 +29,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Domain.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TogoleseSolidarity.APP.Tests", "TogoleseSolidarity.APP.Tests\TogoleseSolidarity.APP.Tests.csproj", "{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TogoleseAssociationSystem.Application.Tests", "TogoleseAssociationSystem.Application.Tests\TogoleseAssociationSystem.Application.Tests.csproj", "{31AD05A6-B063-1A1E-FE73-A4AA91BB6074}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TogoleseSolidarity.Application.Tests", "TogoleseSolidarity.Application.Tests\TogoleseSolidarity.Application.Tests.csproj", "{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -89,10 +89,10 @@ Global
 		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Release|Any CPU.Build.0 = Release|Any CPU
-		{31AD05A6-B063-1A1E-FE73-A4AA91BB6074}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{31AD05A6-B063-1A1E-FE73-A4AA91BB6074}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{31AD05A6-B063-1A1E-FE73-A4AA91BB6074}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{31AD05A6-B063-1A1E-FE73-A4AA91BB6074}.Release|Any CPU.Build.0 = Release|Any CPU
+		{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

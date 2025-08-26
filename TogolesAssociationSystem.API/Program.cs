@@ -161,7 +161,7 @@ static void AddSwaggerXmlComments(SwaggerGenOptions options)
     foreach (var xmlDocFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.XML"))
         options.IncludeXmlComments(xmlDocFile);
 }
-
+builder.Services.AddMemoryCache();
 IMapper mapper = mapperConfig.CreateMapper();
 builder.Services.AddSingleton(mapper);
 
