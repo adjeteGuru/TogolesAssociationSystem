@@ -9,6 +9,7 @@ using System.Text.Json;
 using TogoleseSolidarity.API.Middleware;
 using TogoleseSolidarity.Application.AutoMapper;
 using TogoleseSolidarity.Application.Configurations;
+using TogoleseSolidarity.Application.Factories;
 using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
@@ -42,6 +43,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
    });
 
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
+builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+builder.Services.AddScoped<IMailFactory, MailFactory>();
+
+#if DEBUG
+builder.Services.AddScoped<IMailService, LocalMailService>();
+#else
+builder.Services.AddScoped<IMailService, CloudMailService>();
+#endif
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>
