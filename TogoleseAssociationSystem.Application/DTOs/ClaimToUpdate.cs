@@ -5,7 +5,7 @@ namespace TogoleseSolidarity.Application.DTOs;
 public class ClaimToUpdate
 {
     public Guid Id { get; set; }
-    public string? Name { get; set; }
+    public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public Guid MemberId { get; set; }
     public ClaimType ClaimType { get; set; }

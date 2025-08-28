@@ -587,7 +587,7 @@ public class MemberServiceTests
     public async Task UpdateClaimAsync_UpdatesClaim_WhenClaimIsUpdated()
     {
         // Arrange
-        var claimUpdate = new ClaimToUpdate { Id = Guid.Empty, Name = "test" };
+        var claimUpdate = new ClaimToUpdate { Id = Guid.Empty, Name = ("test") };
         var responseMessage = new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent(JsonConvert.SerializeObject(new ClaimReadDto() { Id = Guid.Empty, Name = "new test" }))

@@ -3,7 +3,7 @@
 public class MembershipContributionReadDto
 {
     public Guid Id { get; set; }
-    public string? ContributionName { get; set; }
+    public string ContributionName { get; set; } = string.Empty;
     public decimal Amount { get; set; }
     public DateTime? DateOfContribution { get; set; }
     public Guid MemberId { get; set; }

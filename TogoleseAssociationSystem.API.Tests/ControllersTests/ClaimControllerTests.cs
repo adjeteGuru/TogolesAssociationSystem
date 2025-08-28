@@ -111,7 +111,7 @@ public class ClaimControllerTests
         // Arrange
         var controller = new ClaimController(_memberServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
         var claimId = Guid.NewGuid();
-        var claim = new Claim { Id = claimId };
+        var claim = new Claim() { Id = claimId };
 
         _memberServiceMock.Setup(s => s.GetClaimByIdAsync(claimId)).ReturnsAsync(claim);
 

@@ -181,7 +181,7 @@ public class MemberRepositoryTests
     {
         var memberId = Guid.NewGuid();
         var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 2, Claims = [] };
-        var claim = new Claim { MemberId = memberId, ClaimType = ClaimType.Disability };
+        var claim = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
         
         await using var context = GetContext();
         context.Members.AddRange(member);
@@ -198,7 +198,7 @@ public class MemberRepositoryTests
     public async Task CreateClaimAsync_ShouldNotAddClaim_WhenMemberIsInvalid()
     {
         var memberId = Guid.Empty;
-        var claim = new Claim { MemberId = memberId, ClaimType = ClaimType.Disability };
+        var claim = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
         await using var context = GetContext();
         context.Members.AddRange(members);
         await context.SaveChangesAsync();
@@ -211,7 +211,7 @@ public class MemberRepositoryTests
     [Test]
     public async Task CreateClaimAsync_ShouldNotAddClaim_WhenMemberIsNull()
     {
-        var claim = new Claim { MemberId = Guid.NewGuid(), ClaimType = ClaimType.Disability };
+        var claim = new Claim() { MemberId = Guid.NewGuid(), ClaimType = ClaimType.Disability };
         await using var context = GetContext();
         var systemUnderTest = new MemberRepository(context);
 
@@ -224,7 +224,7 @@ public class MemberRepositoryTests
     {
         var memberId = Guid.NewGuid();
         var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 2, Claims = [] };
-        var claim = new Claim { MemberId = memberId, ClaimType = ClaimType.Disability };
+        var claim = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
         await using var context = GetContext();
         context.Members.AddRange(member);
         await context.SaveChangesAsync();
@@ -238,8 +238,8 @@ public class MemberRepositoryTests
     public async Task CreateClaimAsync_WhenClaimTypeIsDisabilityAgain_ShouldNotAddClaim()
     {
         var memberId = Guid.NewGuid();
-        var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 1, Claims = [ new Claim { ClaimType = ClaimType.Disability}] };
-        var anotherSameClaimType = new Claim { MemberId = memberId, ClaimType = ClaimType.Disability };
+        var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 1, Claims = [ new Claim() { ClaimType = ClaimType.Disability}] };
+        var anotherSameClaimType = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
         await using var context = GetContext();
         context.Members.AddRange(member);
         await context.SaveChangesAsync();
@@ -254,8 +254,8 @@ public class MemberRepositoryTests
     public async Task CreateClaimAsync_WhenClaimTypeIsDisabilityAgain_ThenMemberTotalClaimRemainIsNotDecreased()
     {
         var memberId = Guid.NewGuid();
-        var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 1, Claims = [new Claim { ClaimType = ClaimType.Disability }] };
-        var anotherSameClaimType = new Claim { MemberId = memberId, ClaimType = ClaimType.Disability };
+        var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 1, Claims = [new Claim() { ClaimType = ClaimType.Disability }] };
+        var anotherSameClaimType = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
         await using var context = GetContext();
         context.Members.AddRange(member);
         await context.SaveChangesAsync();
@@ -271,7 +271,7 @@ public class MemberRepositoryTests
     {
         var memberId = Guid.NewGuid();
         var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 2, Claims = [] };
-        var claim = new Claim { MemberId = memberId, ClaimType = ClaimType.Disability };
+        var claim = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
         await using var context = GetContext();
         context.Members.AddRange(member);
         await context.SaveChangesAsync();
@@ -287,7 +287,7 @@ public class MemberRepositoryTests
     {
         var memberId = Guid.NewGuid();
         var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 2, Claims = [] };
-        var claim = new Claim { MemberId = memberId, ClaimType = ClaimType.Death };
+        var claim = new Claim() { MemberId = memberId, ClaimType = ClaimType.Death };
         await using var context = GetContext();
         context.Members.AddRange(member);
         await context.SaveChangesAsync();
@@ -302,7 +302,7 @@ public class MemberRepositoryTests
     {
         var memberId = Guid.NewGuid();
         var member = new Member { Id = memberId, IsActive = true, TotalClaimRemain = 2, Claims = [] };
-        var claim = new Claim { MemberId = memberId, ClaimType = ClaimType.Death };
+        var claim = new Claim() { MemberId = memberId, ClaimType = ClaimType.Death };
         await using var context = GetContext();
         context.Members.AddRange(member);
         await context.SaveChangesAsync();
@@ -317,7 +317,7 @@ public class MemberRepositoryTests
     [Test]
     public async Task CreateMember_ShouldAddMember()
     {
-        var member = new Member { Id = Guid.NewGuid(), FirstName = "test" };
+        var member = new Member { Id = Guid.NewGuid(), FirstName = ("test") };
         await using var context = GetContext();
         var systemUnderTest = new MemberRepository(context);
 
@@ -333,7 +333,7 @@ public class MemberRepositoryTests
     public async Task CreateMembership_ShouldAddMembership()
     {
         var memberId = Guid.NewGuid();
-        var membership = new MembershipContribution { MemberId = memberId, ContributionName = "test" };
+        var membership = new MembershipContribution() { MemberId = memberId, ContributionName = ("test") };
         var member = new Member { Id = memberId, IsActive = true, IsEligibleToClaim = true, Memberships = [] };
         await using var context = GetContext();
         context.Members.AddRange(member);
@@ -351,7 +351,7 @@ public class MemberRepositoryTests
     public async Task CreateMembership_ShouldNotAddMembership_WhenMemberIsInvalid()
     {
         var memberId = Guid.Empty;
-        var membership = new MembershipContribution { MemberId = memberId, ContributionName = "test" };
+        var membership = new MembershipContribution() { MemberId = memberId, ContributionName = ("test") };
         var member = new Member { Id = memberId, IsActive = true, IsEligibleToClaim = true, Memberships = [] };
         await using var context = GetContext();
         context.Members.AddRange(member);
@@ -366,7 +366,7 @@ public class MemberRepositoryTests
     [Test]
     public async Task CreateMembership_ShouldNotAddMembership_WhenMemberIsNull()
     {
-        var membership = new MembershipContribution { MemberId = Guid.NewGuid(), ContributionName = "test" };
+        var membership = new MembershipContribution() { MemberId = Guid.NewGuid(), ContributionName = ("test") };
         await using var context = GetContext();
         var systemUnderTest = new MemberRepository(context);
 

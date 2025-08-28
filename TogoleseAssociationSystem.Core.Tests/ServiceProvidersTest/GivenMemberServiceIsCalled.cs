@@ -87,7 +87,7 @@
 //    [Fact]
 //    public void GetAllAsync_ThenNoExceptionIsReturned()
 //    {
-//        Func<Task> func = async () => await systemUnderTest.GetMembersAsync(1, 5, "test");
+//        Func<Task> func = async () => await systemUnderTest.GetMembersAsync(1, 5, ());
 //        func.Should().NotThrowAsync();
 //    }
 
@@ -145,7 +145,7 @@
 //        };
 //        SetMessageHandler(response);
 
-//        var result = await systemUnderTest.GetMembersAsync(1, 5, "test");
+//        var result = await systemUnderTest.GetMembersAsync(1, 5, ());
 //        result.Should().BeEmpty();
 //        mockAlertService.Verify(x => x.ShowAlert("No members found."), Times.Once);
 //    }
@@ -160,7 +160,7 @@
 
 //        SetMessageHandler(response);
 
-//        var result = await systemUnderTest.GetMembersAsync(1, 5, "test");
+//        var result = await systemUnderTest.GetMembersAsync(1, 5, ());
 
 //        result.Should().BeEmpty();
 //    }
@@ -176,7 +176,7 @@
 
 //        SetMessageHandler(response);
 
-//        var result = await systemUnderTest.GetMembersAsync(1, 5, "test");
+//        var result = await systemUnderTest.GetMembersAsync(1, 5, ());
 //        result.Should().BeEquivalentTo(members);
 //    }
 

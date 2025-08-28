@@ -1,29 +1,49 @@
-﻿namespace TogoleseSolidarity.Domain.Models;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace TogoleseSolidarity.Domain.Models;
 
 public class Member : BaseEntity
-{       
-    public string? Title { get; set; }    
+{
+    [MaxLength(5)]
+    public string? Title { get; set; }
+
+    [Required]
+    [MaxLength(50)]
     public string? FirstName { get; set; }
+
+    [Required]
+    [MaxLength(50)]
     public string? LastName { get; set; }
+
+    [MaxLength(20)]
     public string? Telephone { get; set; }
+
+    [MaxLength(100)]
     public string? Address { get; set; }
+
+    [MaxLength(20)]
     public string? Postcode { get; set; }
+
+    [MaxLength(50)]
     public string? City { get; set; }
     public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsEligibleToClaim { get; set; } = true;
     public bool IsAdmin { get; set; } = false;
+
+    [MaxLength(100)]
     public string? NextOfKin { get; set; }
+
+    [MaxLength(100)]
     public string? Email { get; set; }
+
+    [MaxLength(50)]
     public string? NextOfKinContact { get; set; }
+
+    [MaxLength(20)]
     public string? Relationship { get; set; }
     public int TotalClaimRemain { get; set; } = 2;
     public DateTime? MembershipDate { get; set; }
-    public List<Claim>? Claims { get; set; }
-    public List<MembershipContribution>? Memberships { get; set; }      
-    public Member()
-    {
-        Memberships = new List<MembershipContribution>();
-        Claims = new List<Claim>();
-    }
+    public ICollection<Claim>? Claims { get; set; } = [];
+    public ICollection<MembershipContribution>? Memberships { get; set; } = [];
 }

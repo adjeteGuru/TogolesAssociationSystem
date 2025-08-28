@@ -147,7 +147,7 @@ public static class MemberExtensions
 
     public static MembershipContribution ConvertToDto(this MembershipContributionToAdd membership, Member member)
     {
-        return new MembershipContribution
+        return new MembershipContribution()
         {
             ContributionName = membership.ContributionName,
             Amount = membership.Amount,
@@ -158,7 +158,7 @@ public static class MemberExtensions
 
     public static Claim ConvertToDto(this ClaimToAdd claim, Member member)
     {
-        return new Claim
+        return new Claim()
         {
             Name = claim.Name,
             Description = claim.Description,

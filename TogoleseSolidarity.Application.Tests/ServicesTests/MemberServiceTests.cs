@@ -123,7 +123,7 @@ public class MemberServiceTests
     [Fact]
     public async Task GetMembershipByIdAsync_ReturnsMembership()
     {
-        var membership = new MembershipContribution { Id = Guid.NewGuid() };
+        var membership = new MembershipContribution() { Id = Guid.NewGuid() };
         memberRepositoryMock.Setup(r => r.GetMembershipByIdAsync(membership.Id)).ReturnsAsync(membership);
 
         var result = await memberService.GetMembershipByIdAsync(membership.Id);
@@ -156,7 +156,7 @@ public class MemberServiceTests
     [Fact]
     public async Task GetClaimByIdAsync_ReturnsClaim()
     {
-        var claim = new Claim { Id = Guid.NewGuid() };
+        var claim = new Claim() { Id = Guid.NewGuid() };
         memberRepositoryMock.Setup(r => r.GetClaimByIdAsync(claim.Id)).ReturnsAsync(claim);
 
         var result = await memberService.GetClaimByIdAsync(claim.Id);
