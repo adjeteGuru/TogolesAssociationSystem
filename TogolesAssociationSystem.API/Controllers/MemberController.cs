@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.DTOs;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
 
 namespace TogoleseSolidarity.API.Controllers;
 

@@ -5,8 +5,8 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using TogoleseSolidarity.API.Controllers;
 using TogoleseSolidarity.Application.DTOs;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
 using Xunit;
 
 namespace TogoleseSolidarity.API.Tests.ControllersTests;

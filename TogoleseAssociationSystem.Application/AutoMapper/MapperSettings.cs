@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
 using TogoleseSolidarity.Application.DTOs;
-using TogoleseSolidarity.Domain.Models;
+using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.Application.AutoMapper;
 

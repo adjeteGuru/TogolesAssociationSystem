@@ -38,6 +38,7 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
             var claim = claimToAdd.ConvertToDto(member);
 
             await memberService.CreateClaimAsync(claim);
+
             return Ok(claim);
         }
         catch (Exception ex)

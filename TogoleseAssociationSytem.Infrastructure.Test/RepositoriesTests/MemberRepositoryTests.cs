@@ -1,8 +1,8 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using TogoleseSolidarity.Domain.Models;
 using TogoleseSolidarity.Infrastructure.Repositories;
 using TogoleseSolidarity.Infrastructure.Database;
+using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.Infrastructure.Test.RepositoriesTests;
 

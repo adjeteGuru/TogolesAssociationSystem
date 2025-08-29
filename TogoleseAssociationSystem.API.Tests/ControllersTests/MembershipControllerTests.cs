@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using TogoleseSolidarity.API.Controllers;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
+using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.API.Tests.ControllersTests;
 

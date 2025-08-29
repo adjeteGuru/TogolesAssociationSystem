@@ -16,7 +16,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
 {
 
     [Authorize]
-    [HttpGet("{id}")]
+    [HttpGet("{id}", Name = "GetMembershipById")]
     public async Task<IActionResult> GetMembershipById(Guid id)
     {
         try
@@ -58,7 +58,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
 
             await memberService.CreateMembership(membership);
 
-            return CreatedAtAction(nameof(GetMembershipById), new { id = membership.Id }, membership);
+            return CreatedAtAction("GetMembershipById", new { id = membership.Id }, membership);
         }
         catch (Exception ex)
         {

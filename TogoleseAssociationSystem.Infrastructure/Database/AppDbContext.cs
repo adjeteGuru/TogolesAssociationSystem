@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using TogoleseSolidarity.Domain.Models;
+using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.Infrastructure.Database;
 

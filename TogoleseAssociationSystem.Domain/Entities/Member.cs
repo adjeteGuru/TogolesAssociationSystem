@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace TogoleseSolidarity.Domain.Models;
+namespace TogoleseSolidarity.Domain.Entities;
 
 public class Member : BaseEntity
 {
@@ -44,6 +44,6 @@ public class Member : BaseEntity
     public string? Relationship { get; set; }
     public int TotalClaimRemain { get; set; } = 2;
     public DateTime? MembershipDate { get; set; }
-    public ICollection<Claim>? Claims { get; set; } = [];
-    public ICollection<MembershipContribution>? Memberships { get; set; } = [];
+    public ICollection<Claim?> Claims { get; set; } = [];
+    public ICollection<MembershipContribution?> Memberships { get; set; } = [];
 }

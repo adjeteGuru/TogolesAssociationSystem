@@ -1,6 +1,6 @@
 using System.Globalization;
 using TechTalk.SpecFlow.Assist;
-using TogoleseSolidarity.Domain.Models;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.IntegrationTests.Helpers;
 
 namespace TogoleseSolidarity.IntegrationTests.StepDefinitions

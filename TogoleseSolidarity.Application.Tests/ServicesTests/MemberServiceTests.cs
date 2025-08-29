@@ -2,8 +2,8 @@ using FluentAssertions;
 using Microsoft.Extensions.Caching.Memory;
 using Moq;
 using TogoleseSolidarity.Application.Services;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
 
 namespace TogoleseSolidarity.Application.Tests.ServicesTests;
 

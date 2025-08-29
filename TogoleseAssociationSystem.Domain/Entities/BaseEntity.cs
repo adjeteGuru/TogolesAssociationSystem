@@ -1,4 +1,4 @@
-﻿namespace TogoleseSolidarity.Domain.Models;
+﻿namespace TogoleseSolidarity.Domain.Entities;
 
 public class BaseEntity
 {

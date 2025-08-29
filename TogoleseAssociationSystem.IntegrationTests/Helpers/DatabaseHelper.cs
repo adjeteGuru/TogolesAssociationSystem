@@ -1,7 +1,7 @@
 ﻿using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using TogoleseSolidarity.Domain.Models;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.IntegrationTests.Helpers

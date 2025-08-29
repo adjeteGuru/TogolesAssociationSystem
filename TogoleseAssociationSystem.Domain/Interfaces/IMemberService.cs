@@ -1,4 +1,4 @@
-﻿using TogoleseSolidarity.Domain.Models;
+﻿using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.Domain.Interfaces;
 
@@ -12,7 +12,7 @@ public interface IMemberService
     Task CreateClaimAsync(Claim claim);
     Task UpdateMember(Member member);
     Task CreateMembership(MembershipContribution membership);
-    Task<IEnumerable<Member?>> GetAllExisitingMembersAsync();      
+    Task<IEnumerable<Member?>> GetAllExisitingMembersAsync();
     Task<Claim?> GetClaimByIdAsync(Guid id);
     Task<IEnumerable<Claim?>> GetClaimsAsync();
     Task CreateMember(Member member);

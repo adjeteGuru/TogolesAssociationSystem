@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
 using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.Infrastructure.Repositories;
@@ -35,7 +35,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
         dbContext.Claims.Add(claim);
         SaveChanges();
-        await UpdateMember(member);
+       // await UpdateMember(member);
     }
 
     public async Task CreateMember(Member member)
@@ -54,14 +54,8 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         {
             return;
         }
-        var member = await GetMemberByIdAsync(membership.MemberId);
-        if (member is null)
-        {
-            return;
-        }
         await dbContext.MembershipContributions.AddAsync(membership);
         SaveChanges();
-        await UpdateMember(member);
     }
 
     public async Task<IEnumerable<Member>> GetAllExisitingMembersAsync()
@@ -100,15 +94,14 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
     public async Task<Member?> GetMemberByIdAsync(Guid id)
     {
-        if (id == Guid.Empty)
-        {
-            return null;
-        }
+        if (id == Guid.Empty) return null;
+
         return await dbContext.Members
+            .Where(x => x.Id == id && x.IsActive)
             .Include(x => x.Memberships)
             .Include(x => x.Claims)
             .AsSplitQuery()
-            .FirstOrDefaultAsync(x => x.Id.Equals(id));
+            .FirstOrDefaultAsync();
     }
 
     public async Task<IEnumerable<MembershipContribution>> GetMemberContributionsByIdAsync(Guid memberId)
@@ -125,8 +118,10 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     {
         if (!string.IsNullOrEmpty(filter))
         {
+            var sanitizedFilter = filter.Trim().Replace("'", "''");
+
             return await dbContext.Members
-                .Where(member => member.IsActive && member.LastName!.ToLower().Contains(filter.ToLower().Trim()))
+                .Where(member => member.IsActive && member.LastName!.ToLower().Contains(sanitizedFilter.ToLower()))
                 .Include(x => x.Memberships)
                 .Include(x => x.Claims)
                 .AsSplitQuery()

@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
 
 namespace TogoleseSolidarity.Application.Services;
 
@@ -34,6 +34,16 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
                 memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
             }
         }
+        else
+        {
+            var latestMember = await memberRepository.GetMemberByIdAsync(id);
+            if (latestMember is not null &&
+                (latestMember.Memberships.Count != member.Memberships.Count || latestMember.Claims.Count != member.Claims.Count))
+            {
+                member = latestMember;
+                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
+            }
+        }
         return member;
     }
 
@@ -60,7 +70,7 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
 
     public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)
     {
-       return await memberRepository.GetMembershipByIdAsync(id);
+        return await memberRepository.GetMembershipByIdAsync(id);
     }
 
     public async Task UpdateMember(Member member)

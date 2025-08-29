@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace TogoleseSolidarity.Domain.Models;
+namespace TogoleseSolidarity.Domain.Entities;
 
 
 public class Claim() : BaseEntity
@@ -20,7 +20,5 @@ public class Claim() : BaseEntity
     [MaxLength(20)]
     public string? NextOfKinContact { get; set; }
     public DateTime? ClaimDate { get; set; } = DateTime.Today;
-
-    public Member? Member { get; set; }
     public Guid MemberId { get; set; }
 }
