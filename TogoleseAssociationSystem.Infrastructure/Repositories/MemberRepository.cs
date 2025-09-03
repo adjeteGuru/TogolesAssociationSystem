@@ -114,21 +114,29 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return await dbContext.MembershipContributions.Where(x => x.MemberId.Equals(member.Id)).ToListAsync();
     }
 
-    public async Task<IEnumerable<Member>> GetMembersAsync(string? filter = null)
+    public async Task<IEnumerable<Member>> GetMembersAsync(string? filter, int pageNumber, int pageSize)
     {
-        if (!string.IsNullOrEmpty(filter))
+        var collection = dbContext.Members
+            .Include(x => x.Memberships)
+            .Include(x => x.Claims) as IQueryable<Member>;
+
+        if (!string.IsNullOrWhiteSpace(filter))
         {
             var sanitizedFilter = filter.Trim().Replace("'", "''");
-
-            return await dbContext.Members
-                .Where(member => member.IsActive && member.LastName!.ToLower().Contains(sanitizedFilter.ToLower()))
-                .Include(x => x.Memberships)
-                .Include(x => x.Claims)
-                .AsSplitQuery()
-                .ToListAsync();
+            collection = collection
+                .Where(member => member.IsActive && member.LastName != null && member.LastName.ToLower()
+                .Contains(sanitizedFilter.ToLower()));
         }
-        return await dbContext.Members.Where(member => member.IsActive).ToListAsync();
+
+        return await collection
+            .OrderBy(member => member.LastName)
+            .Skip(pageSize * (pageNumber - 1))
+            .Take(pageSize)
+            .AsSplitQuery()
+            .ToListAsync();
     }
+
+
 
     public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)
     {

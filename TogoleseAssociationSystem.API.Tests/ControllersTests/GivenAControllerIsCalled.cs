@@ -75,7 +75,7 @@ public class GivenAControllerIsCalled
         };
 
         mockMemberService = new Mock<IMemberService>();
-        mockMemberService.Setup(m => m.GetMembersAsync(It.IsAny<string>())).ReturnsAsync(members);
+        mockMemberService.Setup(m => m.GetMembersAsync(It.IsAny<string>(),0,0)).ReturnsAsync(members);
         mockMapper = new Mock<IMapper>();
         logger = new Mock<ILogger<MemberController>>();
         systemUnderTest = new MemberController(mockMemberService.Object, mockMapper.Object, logger.Object);
@@ -91,14 +91,14 @@ public class GivenAControllerIsCalled
     [Fact]
     public async Task GetMembersAsync_WhenInvokes_ThenNoExceptionIsThrown()
     {
-        Func<Task> func = async () => await systemUnderTest.GetAllMembersAsync();
+        Func<Task> func = async () => await systemUnderTest.GetAllMembersAsync(null,0,0);
         await func.Should().NotThrowAsync();
     }
 
     [Fact]
     public async Task GetMembersAsync_WhenInvokesWithFilter_ThenTheExpectedResultTypeIsReturned()
     {
-        var result = await systemUnderTest.GetAllMembersAsync();
+        var result = await systemUnderTest.GetAllMembersAsync(null, 0, 0);
         result.Should().BeOfType<OkObjectResult>();
     }
 

@@ -81,7 +81,7 @@ public class MemberRepositoryTests
         await context.SaveChangesAsync();
         var systemUnderTest = new MemberRepository(context);
 
-        Func<Task> func = async () => await systemUnderTest.GetMembersAsync(null);
+        Func<Task> func = async () => await systemUnderTest.GetMembersAsync(null,0,0);
         await func.Should().NotThrowAsync();
     }
 
@@ -95,7 +95,7 @@ public class MemberRepositoryTests
         await context.SaveChangesAsync();
         var systemUnderTest = new MemberRepository(context);
 
-        var result = await systemUnderTest.GetMembersAsync(null);
+        var result = await systemUnderTest.GetMembersAsync(null,0,0);
         result.Should().NotBeNull();
         result.Should().HaveCount(3);
     }
@@ -111,7 +111,7 @@ public class MemberRepositoryTests
         var systemUnderTest = new MemberRepository(context);
 
 
-        var result = await systemUnderTest.GetMembersAsync(null);
+        var result = await systemUnderTest.GetMembersAsync(null,0,0);
         result.Should().NotBeNull();
         result.Should().BeEquivalentTo(members);
     }
@@ -129,7 +129,7 @@ public class MemberRepositoryTests
         await context.SaveChangesAsync();
         var systemUnderTest = new MemberRepository(context);
 
-        var result = await systemUnderTest.GetMembersAsync("Doe");
+        var result = await systemUnderTest.GetMembersAsync("Doe",0,0);
         result.Should().BeEquivalentTo(searchMembers);
 
     }

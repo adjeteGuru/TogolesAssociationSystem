@@ -12,8 +12,8 @@ public static class MemberExtensions
             select new MemberRead
             {
                 Id = member.Id,
-                FirstName = member.FirstName,
-                LastName = member.LastName,
+                FirstName = member.FirstName ?? string.Empty,
+                LastName = member.LastName ?? string.Empty,
                 Telephone = member.Telephone,
                 Address = member.Address,
                 Postcode = member.Postcode,
@@ -36,100 +36,81 @@ public static class MemberExtensions
 
     public static List<MemberRead> ConvertToDto(this IEnumerable<Member> members, IEnumerable<MembershipContributionReadDto> membershipsDto, IEnumerable<ClaimReadDto> claimReadDtos)
     {
-        return (
-            from member in members
-            select new MemberRead
-            {
-                Id = member.Id,
-                FirstName = member.FirstName,
-                LastName = member.LastName,
-                Telephone = member.Telephone,
-                Address = member.Address,
-                Postcode = member.Postcode,
-                City = member.City,
-                NextOfKin = member.NextOfKin,
-                Email = member.Email,
-                NextOfKinContact = member.NextOfKinContact,
-                Relationship = member.Relationship,
-                IsActive = member.IsActive,
-                IsAdmin = member.IsAdmin,
-                DateOfBirth = member.DateOfBirth,
-                IsEligibleToClaim = member.IsEligibleToClaim,
-                MembershipDate = member.MembershipDate,
-                TotalClaimRemain = member.TotalClaimRemain,
-                Title = member.Title,
-                Memberships = membershipsDto.ToList(),
-                Claims = claimReadDtos.ToList()
-            }).ToList();
-    }
-
-    public static List<MemberRead> ConvertToDto(this IEnumerable<Member> members, IEnumerable<ClaimReadDto> claimReadDtos)
-    {
-        return (
-            from member in members
-            select new MemberRead
-            {
-                Id = member.Id,
-                FirstName = member.FirstName,
-                LastName = member.LastName,
-                Telephone = member.Telephone,
-                Address = member.Address,
-                Postcode = member.Postcode,
-                City = member.City,
-                Email = member.Email,
-                NextOfKin = member.NextOfKin,
-                NextOfKinContact = member.NextOfKinContact,
-                Relationship = member.Relationship,
-                IsActive = member.IsActive,
-                IsAdmin = member.IsAdmin,
-                DateOfBirth = member.DateOfBirth,
-                IsEligibleToClaim = member.IsEligibleToClaim,
-                MembershipDate = member.MembershipDate,
-                TotalClaimRemain = member.TotalClaimRemain,
-                Title = member.Title,
-                Memberships = null,
-                Claims = claimReadDtos.ToList()
-            }).ToList();
-    }
-
-    public static List<MembershipContributionReadDto> ConvertToDto(this List<MembershipContribution> membership)
-    {
-        return new List<MembershipContributionReadDto>
+        return members.Select(member => new MemberRead
         {
-            new MembershipContributionReadDto
-            {
-                Id = membership[0].Id,
-                ContributionName = membership[0].ContributionName,
-                Amount = membership[0].Amount,
-                DateOfContribution = membership[0].DateOfContribution,
-                MemberId = membership[0].MemberId
-            }
-        };
+            Id = member.Id,
+            FirstName = member.FirstName ?? string.Empty,
+            LastName = member.LastName ?? string.Empty,
+            Telephone = member.Telephone,
+            Address = member.Address,
+            Postcode = member.Postcode,
+            City = member.City,
+            NextOfKin = member.NextOfKin,
+            Email = member.Email,
+            NextOfKinContact = member.NextOfKinContact,
+            Relationship = member.Relationship,
+            IsActive = member.IsActive,
+            IsAdmin = member.IsAdmin,
+            DateOfBirth = member.DateOfBirth,
+            IsEligibleToClaim = member.IsEligibleToClaim,
+            MembershipDate = member.MembershipDate,
+            TotalClaimRemain = member.TotalClaimRemain,
+            Title = member.Title,
+            Memberships = membershipsDto.Where(m => m.MemberId == member.Id).ToList(),
+            Claims = claimReadDtos.Where(c => c.MemberId == member.Id).ToList()
+        }).ToList();
     }
 
-    public static List<ClaimReadDto> ConvertToDto(this List<Claim> claims)
+    //public static List<MembershipContributionReadDto> ConvertToDto(this List<MembershipContribution> membership)
+    //{
+    //    var contributions = new List<MembershipContributionReadDto>();
+    //    foreach (var item in membership)
+    //    {
+    //        contributions.Add(new MembershipContributionReadDto
+    //        {
+    //            Id = item.Id,
+    //            ContributionName = item.ContributionName,
+    //            Amount = item.Amount,
+    //            DateOfContribution = item.DateOfContribution,
+    //            MemberId = item.MemberId
+    //        });
+    //    }
+    //    return contributions;
+    //}
+
+    public static List<MembershipContributionReadDto> ConvertToDto(this IEnumerable<MembershipContribution> memberships)
     {
-        return new List<ClaimReadDto>
+        return memberships.Select(item => new MembershipContributionReadDto
         {
-            new ClaimReadDto
-            {
-                Id = claims[0].Id,
-                Name = claims[0].Name,
-                Description = claims[0].Description,
-                ClaimType = claims[0].ClaimType,
-                MemberId = claims[0].MemberId,
-               NextOfKinName = claims[0].NextOfKinName,
-               NextOfKinContact = claims[0].NextOfKinContact
-            }
-        };
+            Id = item.Id,
+            ContributionName = item.ContributionName,
+            Amount = item.Amount,
+            DateOfContribution = item.DateOfContribution,
+            MemberId = item.MemberId
+        }).ToList();
+    }
+
+    public static List<ClaimReadDto> ConvertToDto(this IEnumerable<Claim> claims)
+    {
+        return claims.Select(claim => new ClaimReadDto
+        {
+            Id = claim.Id,
+            Name = claim.Name,
+            Description = claim.Description,
+            MemberId = claim.MemberId,
+            ClaimDate = claim.ClaimDate,
+            ClaimType = claim.ClaimType,
+            NextOfKinName = claim.NextOfKinName,
+            NextOfKinContact = claim.NextOfKinContact
+        }).ToList();
     }
 
     public static Member ConvertToDto(this MembershipContributionToAdd membership)
     {
         return new Member
         {
-            FirstName = membership.MemberFirstName,
-            LastName = membership.MemberLastName
+            FirstName = membership.MemberFirstName ?? string.Empty,
+            LastName = membership.MemberLastName ?? string.Empty,
         };
     }
 
@@ -137,10 +118,10 @@ public static class MemberExtensions
     {
         return new Member
         {
-            FirstName = claimToAdd.MemberFirstName,
-            LastName = claimToAdd.MemberLastName,
-            NextOfKin = claimToAdd.NextOfKinName,
-            NextOfKinContact = claimToAdd.NextOfKinContact,
+            FirstName = claimToAdd.MemberFirstName ?? string.Empty,
+            LastName = claimToAdd.MemberLastName ?? string.Empty,
+            NextOfKin = claimToAdd.NextOfKinName ?? string.Empty,
+            NextOfKinContact = claimToAdd.NextOfKinContact ?? string.Empty,
             Id = claimToAdd.MemberId
         };
     }

@@ -4,7 +4,7 @@ namespace TogoleseSolidarity.Domain.Interfaces;
 
 public interface IMemberService
 {
-    Task<IEnumerable<Member?>> GetMembersAsync(string? filter);
+    Task<IEnumerable<Member?>> GetMembersAsync(string? filter, int pageNumber, int pageSize);
     Task<Member?> GetMemberByIdAsync(Guid id);
     Task<MembershipContribution?> GetMembershipByIdAsync(Guid id);
     Task<Member?> RetrieveMember(string firsname, string lastname);

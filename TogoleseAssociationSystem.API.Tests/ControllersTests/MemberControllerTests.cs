@@ -35,12 +35,12 @@ public class MemberControllerTests
     public async Task GetAllMembersAsync_ReturnsOkResult_WhenNoMembersExist()
     {
         // Arrange
-        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync([new Member { Id = memberId, FirstName = "John", LastName = "Doe", Email = "john.doe@mail.com" }]);
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>(),0,0)).ReturnsAsync([new Member { Id = memberId, FirstName = "John", LastName = "Doe", Email = "john.doe@mail.com" }]);
         mockMemberService.Setup(service => service.GetContributionsAsync()).ReturnsAsync(new List<MembershipContribution>());
         mockMemberService.Setup(service => service.GetClaimsAsync()).ReturnsAsync(new List<Claim>());
 
         // Act
-        var result = await memberController.GetAllMembersAsync();
+        var result = await memberController.GetAllMembersAsync(null, 0, 0);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
@@ -54,12 +54,12 @@ public class MemberControllerTests
         var members = new List<Member> { new Member() };
         var contributions = new List<MembershipContribution> { new MembershipContribution() };
         var claims = new List<Claim> { new Claim() };
-        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync(members);
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>(),0,0)).ReturnsAsync(members);
         mockMemberService.Setup(service => service.GetContributionsAsync()).ReturnsAsync(contributions);
         mockMemberService.Setup(service => service.GetClaimsAsync()).ReturnsAsync(claims);
 
         // Act
-        var result = await memberController.GetAllMembersAsync();
+        var result = await memberController.GetAllMembersAsync(null, 0, 0);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);
@@ -70,10 +70,10 @@ public class MemberControllerTests
     public async Task GetAllMembersAsync_ReturnsInternalServerError_OnException()
     {
         // Arrange
-        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ThrowsAsync(new Exception("Test exception"));
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>(),0,0)).ThrowsAsync(new Exception("Test exception"));
 
         // Act
-        var result = await memberController.GetAllMembersAsync();
+        var result = await memberController.GetAllMembersAsync(null, 0, 0);
 
         // Assert
         var objectResult = Assert.IsType<ObjectResult>(result);
@@ -183,12 +183,12 @@ public class MemberControllerTests
     {
         // Arrange
         var members = new List<Member> { new Member() };
-        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>())).ReturnsAsync(members);
+        mockMemberService.Setup(service => service.GetMembersAsync(It.IsAny<string>(),0,0)).ReturnsAsync(members);
         mockMemberService.Setup(service => service.GetContributionsAsync()).ReturnsAsync(new List<MembershipContribution>());
         mockMemberService.Setup(service => service.GetClaimsAsync()).ReturnsAsync(new List<Claim>());
 
         // Act
-        var result = await memberController.GetAllMembersAsync();
+        var result = await memberController.GetAllMembersAsync(null, 0, 0);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result);

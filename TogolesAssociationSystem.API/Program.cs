@@ -22,13 +22,13 @@ var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureA
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
 builder.Services.AddControllers(options =>
-{
+    {
     options.ReturnHttpNotAcceptable = true;
 }).AddJsonOptions(options =>
   {
       options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
       options.JsonSerializerOptions.WriteIndented = true;
-  });
+    });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddApplicationInsightsTelemetry();

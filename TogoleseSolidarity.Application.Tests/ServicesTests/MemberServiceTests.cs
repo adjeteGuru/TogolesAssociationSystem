@@ -113,9 +113,9 @@ public class MemberServiceTests
             new Member { FirstName = "Brice", LastName = "Smith" },
             firstMember
         };
-        memberRepositoryMock.Setup(r => r.GetMembersAsync(It.IsAny<string>())).ReturnsAsync([firstMember]);
+        memberRepositoryMock.Setup(r => r.GetMembersAsync(It.IsAny<string>(),0,0)).ReturnsAsync([firstMember]);
 
-        var result = await memberService.GetMembersAsync("Doe");
+        var result = await memberService.GetMembersAsync("Doe",0,0);
 
         result.Single().Should().BeEquivalentTo(firstMember);
     }

@@ -63,9 +63,9 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         return member;
     }
    
-    public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter = null)
+    public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter, int pageNumber, int pageSize)
     {
-        return await memberRepository.GetMembersAsync(filter);
+        return await memberRepository.GetMembersAsync(filter, pageNumber, pageSize);
     }
 
     public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)
