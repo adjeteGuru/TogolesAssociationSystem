@@ -22,20 +22,19 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
         if (claim.ClaimType == ClaimType.Death)
         {
-            HandleDeathClaim(member);
+            HandleDeathClaim(member!);
         }
         else
         {
-            if (ClaimExists(member, ClaimType.Disability))
+            if (ClaimExists(member!, ClaimType.Disability))
             {
                 return;
             }
-            member.TotalClaimRemain -= 1;
+            member!.TotalClaimRemain -= 1;
         }
 
         dbContext.Claims.Add(claim);
         SaveChanges();
-       // await UpdateMember(member);
     }
 
     public async Task CreateMember(Member member)

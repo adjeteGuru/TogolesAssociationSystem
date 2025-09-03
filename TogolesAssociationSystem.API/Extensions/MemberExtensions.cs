@@ -61,23 +61,6 @@ public static class MemberExtensions
         }).ToList();
     }
 
-    //public static List<MembershipContributionReadDto> ConvertToDto(this List<MembershipContribution> membership)
-    //{
-    //    var contributions = new List<MembershipContributionReadDto>();
-    //    foreach (var item in membership)
-    //    {
-    //        contributions.Add(new MembershipContributionReadDto
-    //        {
-    //            Id = item.Id,
-    //            ContributionName = item.ContributionName,
-    //            Amount = item.Amount,
-    //            DateOfContribution = item.DateOfContribution,
-    //            MemberId = item.MemberId
-    //        });
-    //    }
-    //    return contributions;
-    //}
-
     public static List<MembershipContributionReadDto> ConvertToDto(this IEnumerable<MembershipContribution> memberships)
     {
         return memberships.Select(item => new MembershipContributionReadDto

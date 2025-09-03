@@ -48,7 +48,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         {
             var membertoFetch = membershipToAdd.ConvertToDto();
 
-            var member = await memberService.RetrieveMember(membertoFetch.FirstName, membertoFetch.LastName);
+            var member = await memberService.RetrieveMember(membertoFetch.FirstName!, membertoFetch.LastName!);
             if (member == null)
             {
                 logger.LogInformation("No member found");
@@ -57,7 +57,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
             var membership = membershipToAdd.ConvertToDto(member);
 
             await memberService.CreateMembership(membership);
-
+           
             return CreatedAtAction("GetMembershipById", new { id = membership.Id }, membership);
         }
         catch (Exception ex)

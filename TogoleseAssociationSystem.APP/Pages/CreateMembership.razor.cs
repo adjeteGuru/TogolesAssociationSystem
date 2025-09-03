@@ -74,8 +74,10 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         {
             return;
         }
+
         var contribution = await MemberService.CreateMembershipAsync(Contribution);
-        Member!.Memberships ??= [];
+        Member ??= new MemberRead();
+
         Member.Memberships.Add(contribution);
 
         AlertMessage = $"{contribution.ContributionName} has been added successfully.";

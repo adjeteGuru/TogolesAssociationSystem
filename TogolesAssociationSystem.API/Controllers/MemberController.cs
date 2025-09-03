@@ -16,19 +16,33 @@ namespace TogoleseSolidarity.API.Controllers;
 [ProducesResponseType(StatusCodes.Status400BadRequest)]
 public class MemberController(IMemberService memberService, IMapper mapper, ILogger<MemberController> logger) : ControllerBase
 {
+    private const int MaxPageSize = 50;
+    private const int DefaultPageSize = 30;
+    private const int DefaultPageNumber = 1;
+
     [Authorize(Policy = "AdminPrivilege")]
     [HttpGet]
-    public async Task<IActionResult> GetAllMembersAsync(string? filter = null)
+    public async Task<IActionResult> GetAllMembersAsync(string? filter, int pageNumber, int pageSize)
     {
         logger.LogInformation("Request received to retrieve all members with filter: {Filter}", filter);
 
         List<MemberRead> membersDto = [];
         try
         {
-            IEnumerable<MembershipContributionReadDto> contributionsDto;
-            IEnumerable<ClaimReadDto> claimsReadDto;
+            if (pageSize > MaxPageSize)
+            {
+                pageSize = MaxPageSize;
+            }
+            if (pageSize <= 0)
+            {
+                pageSize = DefaultPageSize;
+            }
+            if (pageNumber <= 0)
+            {
+                pageNumber = DefaultPageNumber;
+            }
 
-            var members = await memberService.GetMembersAsync(filter);
+            var members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
 
             if (!members.Any())
             {
@@ -45,8 +59,8 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
             }
             else
             {
-                contributionsDto = contributions.ToList()!.ConvertToDto();
-                claimsReadDto = claims.ToList()!.ConvertToDto();
+                var contributionsDto = contributions!.ConvertToDto();
+                var claimsReadDto = claims!.ConvertToDto();
                 membersDto = members!.ConvertToDto(contributionsDto, claimsReadDto);
             }
 

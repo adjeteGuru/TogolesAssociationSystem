@@ -38,11 +38,11 @@ public class MemberRead
     [Required(ErrorMessage = "Relationship is required")]
     public string? Relationship { get; set; }
     public int? TotalClaimRemain { get; set; }
-    public List<MembershipContributionReadDto>? Memberships { get; set; }   
-    public List<ClaimReadDto>? Claims { get; set; }
+    public List<MembershipContributionReadDto?> Memberships { get; set; }   
+    public List<ClaimReadDto?> Claims { get; set; }
     public MemberRead()
     {
-        Memberships = new List<MembershipContributionReadDto>();
-        Claims = new List<ClaimReadDto>();
+        Memberships = new List<MembershipContributionReadDto?>();
+        Claims = new List<ClaimReadDto?>();
     }
 }
