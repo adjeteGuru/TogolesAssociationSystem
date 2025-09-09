@@ -21,6 +21,12 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         logger.LogInformation("Request received to check existing member");
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+
             string uri = $"{RequestUri}/name?firstname={firstname}&lastname={lastname}";
             if (email is not null)
             {
@@ -58,9 +64,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<MemberRead?> GetMemberByIdAsync(Guid id)
     {
         logger.LogInformation("Request received to get member by ID: {Id}", id);
-        var httpResponse = await httpClient.GetAsync($"{RequestUri}/{id}");
+       
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.GetAsync($"{RequestUri}/{id}");
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -127,9 +140,17 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd)
     {
         logger.LogInformation("Request received to create member: {MemberToAdd}", memberToAdd);
-        var httpResponse = await httpClient.PostAsJsonAsync($"{RequestUri}", memberToAdd);
+       
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+
+            var httpResponse = await httpClient.PostAsJsonAsync($"{RequestUri}", memberToAdd);
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -156,9 +177,15 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<MembershipContributionReadDto> CreateMembershipAsync(MembershipContributionToAdd contributionToAdd)
     {
         logger.LogInformation("Request received to create membership contribution: {ContributionToAdd}", contributionToAdd);
-        var httpResponse = await httpClient.PostAsJsonAsync($"{MembershipUri}", contributionToAdd);
+      
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.PostAsJsonAsync($"{MembershipUri}", contributionToAdd);
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -189,10 +216,14 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var content = new StringContent(json, Encoding.UTF8, "application/json");
         var newRequestUri = $"api/member/" + member.Id;
 
-        var httpResponse = await httpClient.PutAsync(newRequestUri, content);
-
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.PutAsync(newRequestUri, content);
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -227,9 +258,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync()
     {
         logger.LogInformation("Request received to get all existing members");
-        var httpResponse = await httpClient.GetAsync($"{RequestUri}");
+     
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.GetAsync($"{RequestUri}");
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -255,9 +293,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<IEnumerable<MembershipContributionReadDto>> GetAllMembershipsAsync()
     {
         logger.LogInformation("Request received to get all memberships");
-        var httpResponse = await httpClient.GetAsync($"{MembershipUri}");
+      
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.GetAsync($"{MembershipUri}");
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -284,15 +329,21 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<ClaimReadDto> CreateClaimAsync(ClaimToAdd claimToAdd)
     {
         logger.LogInformation("Request received to create claim: {ClaimToAdd}", claimToAdd);
-        var httpResponse = await httpClient.SendAsync(new HttpRequestMessage
-        {
-            Method = HttpMethod.Post,
-            RequestUri = new Uri(httpClient.BaseAddress + ClaimUri),
-            Content = JsonContent.Create(claimToAdd)
-        });
 
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.SendAsync(new HttpRequestMessage
+            {
+                Method = HttpMethod.Post,
+                RequestUri = new Uri(httpClient.BaseAddress + ClaimUri),
+                Content = JsonContent.Create(claimToAdd)
+            });
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -319,9 +370,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<ClaimReadDto> GetClaimByIdAsync(Guid id)
     {
         logger.LogInformation("Request received to get claim by ID: {Id}", id);
-        var httpResponse = await httpClient.GetAsync($"{ClaimUri}/{id}");
+       
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.GetAsync($"{ClaimUri}/{id}");
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -352,10 +410,15 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         var content = new StringContent(json, Encoding.UTF8, "application/json");
         var newRequestUri = $"{ClaimUri}/{claimToAdd.Id}";
 
-        var httpResponse = await httpClient.PutAsync(newRequestUri, content);
-
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.PutAsync(newRequestUri, content);
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -381,9 +444,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<IEnumerable<ClaimReadDto>> GetClaimsByMemberIdAsync(Guid id)
     {
         logger.LogInformation("Request received to get claims by member ID: {Id}", id);
-        var httpResponse = await httpClient.GetAsync($"{ClaimUri}/member/{id}");
+      
         try
         {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.GetAsync($"{ClaimUri}/member/{id}");
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);

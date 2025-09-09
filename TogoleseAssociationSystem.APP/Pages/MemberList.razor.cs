@@ -100,18 +100,18 @@ public class MemberListComponent : ComponentBase
         }
     }
 
-    private string UnAuthDisplayAlert()
-    {
-        if (AlertMessage.Contains("401 Unauthorized."))
-        {
-            return $"{AlertMessage}{AlertType.Warning}";
-        }
-        else if (AlertMessage.Contains("403 Forbidden."))
-        {
-            return $"{AlertMessage}{AlertType.Danger}";
-        }
-        return $"success {AlertType.Success}";
-    }
+    //private string UnAuthDisplayAlert()
+    //{
+    //    if (AlertMessage.Contains("401 Unauthorized."))
+    //    {
+    //        return $"{AlertMessage}{AlertType.Warning}";
+    //    }
+    //    else if (AlertMessage.Contains("403 Forbidden."))
+    //    {
+    //        return $"{AlertMessage}{AlertType.Danger}";
+    //    }
+    //    return $"success {AlertType.Success}";
+    //}
 
     protected bool CanGoToPreviousPage() => CurrentPage > 1;
 

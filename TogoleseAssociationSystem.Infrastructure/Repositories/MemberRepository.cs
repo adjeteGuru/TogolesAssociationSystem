@@ -39,12 +39,25 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
     public async Task CreateMember(Member member)
     {
-        if (member is null) 
+        if (member is null)
         {
             return;
         }
-        await dbContext.Members.AddAsync(member);
-        SaveChanges();
+
+        try
+        {
+            await dbContext.Members.AddAsync(member);
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            dbContext.Entry(member).State = EntityState.Detached;
+            throw;
+        }
+        catch (DbUpdateException)
+        {
+            throw;
+        }
     }
 
     public async Task CreateMembership(MembershipContribution membership)
@@ -161,10 +174,26 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
     public async Task UpdateMember(Member member)
     {
-        if (IsValid(member))
+        if (!IsValid(member))
+        {
+            return;
+        }
+
+        try
         {
             dbContext.Members.Update(member);
-            SaveChanges();
+            await dbContext.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            // Optionally, log the exception or handle as needed
+            var entry = ex.Entries.SingleOrDefault();
+            if (entry != null)
+            {
+                // Refresh the original values to reflect current database values
+                await entry.ReloadAsync();
+            }
+            throw; // Rethrow or handle as appropriate for your application
         }
     }
 

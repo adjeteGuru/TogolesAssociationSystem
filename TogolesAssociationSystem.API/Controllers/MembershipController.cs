@@ -8,14 +8,11 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
-[ProducesResponseType(StatusCodes.Status200OK)]
-[ProducesResponseType(StatusCodes.Status404NotFound)]
-[ProducesResponseType(StatusCodes.Status400BadRequest)]
 public class MembershipController(IMemberService memberService, IMapper mapper, ILogger<MembershipController> logger) : ControllerBase
 {
-
-    [Authorize]
+    
     [HttpGet("{id}", Name = "GetMembershipById")]
     public async Task<IActionResult> GetMembershipById(Guid id)
     {
@@ -40,7 +37,6 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         }
     }
 
-    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
     {
@@ -67,7 +63,6 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         }
     }
 
-    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetAllMembershipsAsync()
     {
