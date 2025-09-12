@@ -1,4 +1,3 @@
-using Asp.Versioning;
 using AutoMapper;
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
@@ -6,14 +5,15 @@ using Azure.Security.KeyVault.Secrets;
 using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Swashbuckle.AspNetCore.SwaggerGen;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using TogoleseSolidarity.API.Middleware;
@@ -43,14 +43,14 @@ if (environment == Environments.Development)
 }
 else
 {
-    var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
-    if (string.IsNullOrWhiteSpace(keyVaultUri))
-    {
-        throw new ArgumentNullException("KeyVault:VaultUri");
-    }
+    //var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
+    //if (string.IsNullOrWhiteSpace(keyVaultUri))
+    //{
+    //    throw new ArgumentNullException("KeyVault:VaultUri");
+    //}
 
-    var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
-    builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+    //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
+    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
     builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
     .MinimumLevel.Debug()
@@ -79,22 +79,31 @@ builder.Services.AddEndpointsApiExplorer();
 //builder.Services.AddApplicationInsightsTelemetry();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-   .AddJwtBearer(options =>
-   {
-       builder.Configuration.Bind("AzureAdB2C", options);
-       options.Authority = azureAdB2CConfig!.Authority;
-       options.Audience = azureAdB2CConfig!.ClientId;
-       options.TokenValidationParameters = new TokenValidationParameters
-       {
-           ValidateIssuer = true,
-           ValidateAudience = true,
-           ValidateLifetime = true,
-           ValidateIssuerSigningKey = true,
-           ValidAudience = azureAdB2CConfig.ClientId,
-           ValidIssuer = GetB2CMetadata(azureAdB2CConfig).Issuer,
-           //IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(builder.Configuration["Authentication:Your-256-bit-secret"] ?? string.Empty))
-       };
-   });
+    .AddJwtBearer(options =>
+    {
+        if (azureAdB2CConfig == null)
+        {
+            throw new InvalidOperationException("AzureAdB2C configuration section is missing or invalid.");
+        }
+        options.Authority = azureAdB2CConfig.Authority;
+        options.Audience = azureAdB2CConfig.ClientId;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuers = new[]
+            {
+                // policies issuers
+                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.SignUpSignInPolicyId}/v2.0/",
+                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.ResetPasswordPolicyId}/v2.0/",
+                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.EditProfilePolicyId}/v2.0/",
+                $"https://togolesesolidarity.b2clogin.com/{azureAdB2CConfig.TenantId}/v2.0/"
+            },
+            ValidateAudience = true,
+            ValidAudience = azureAdB2CConfig.ClientId,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true
+        };
+    });
 
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
@@ -109,7 +118,8 @@ builder.Services.AddScoped<IMailService, CloudMailService>();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>
-    {
+    {   //this if Authorization API Service is used to get permission from the roles assigned to the user
+        //policy.AddRequirements(new PrivilegeRequirement { Role = "admin", ApplicationId = 1 });
         policy.Requirements.Add(new PrivilegeRequirement());
     });
 });
@@ -123,22 +133,33 @@ builder.Services.AddAuthorization(options =>
 
 //builder.Services.AddSwaggerGen(o =>
 //{
-//    o.AddSecurityDefinition(swaggerConfig.AuthType, new OpenApiSecurityScheme
+//    o.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
 //    {
-//        Name = swaggerConfig.AuthType,
-//        Description = swaggerConfig.Description,
 //        Type = SecuritySchemeType.OAuth2,
 //        Flows = new OpenApiOAuthFlows
 //        {
-//            Implicit = new OpenApiOAuthFlow
+//            AuthorizationCode = new OpenApiOAuthFlow
 //            {
-//                AuthorizationUrl = new Uri(string.Format(swaggerConfig.AuthUrlFormat, azureAdConfig.TenantId), UriKind.RelativeOrAbsolute),
+//                AuthorizationUrl = new Uri("https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/b2c_1_signup_signin_policy/oauth2/v2.0/authorize"),
+//                TokenUrl = new Uri("https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/b2c_1_signup_signin_policy/oauth2/v2.0/token"),
 //                Scopes = new Dictionary<string, string>
 //                {
-//                    {swaggerConfig.Scope, swaggerConfig.AuthScope}
+//                    {"Local Access Togolese Solidarity API", "User.ReadWrite"},
+//                    {"Access Togolese Solidarity API", "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite"}
 //                }
 //            }
 //        }
+//        //Flows = new OpenApiOAuthFlows
+//        //{
+//        //    Implicit = new OpenApiOAuthFlow
+//        //    {
+//        //        AuthorizationUrl = new Uri(string.Format(swaggerConfig.AuthUrlFormat, azureAdConfig.TenantId), UriKind.RelativeOrAbsolute),
+//        //        Scopes = new Dictionary<string, string>
+//        //        {
+//        //            {swaggerConfig.Scope, swaggerConfig.AuthScope}
+//        //        }
+//        //    }
+
 //    });
 //    o.AddSecurityRequirement(new OpenApiSecurityRequirement
 //    {
@@ -147,10 +168,10 @@ builder.Services.AddAuthorization(options =>
 //            {
 //                Reference = new OpenApiReference
 //                {
-//                    Id = swaggerConfig.AuthType,
+//                    Id = "oauth2",
 //                    Type = ReferenceType.SecurityScheme
 //                }
-//            }, new List<string>(){ swaggerConfig.AuthScope }
+//            }, new List<string>()
 //        }
 //    });
 //    o.SwaggerDoc(swaggerConfig.Version, new OpenApiInfo
@@ -185,7 +206,6 @@ builder.Services.AddAuthorization(options =>
 //    options => Configuration.Bind("AzureAdB2C", options));
 
 //builder.Services.Configure<OpenIdConnectOptions>(builder.Configuration.GetSection("AzureAdB2C"));
-
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IMemberService, MemberService>();
