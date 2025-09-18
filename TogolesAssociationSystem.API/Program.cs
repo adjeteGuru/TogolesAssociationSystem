@@ -52,14 +52,18 @@ else
     //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
     //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
+    //builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
+    //.MinimumLevel.Debug()
+    //.WriteTo.Console()
+    //.WriteTo.ApplicationInsights(
+    //    new TelemetryConfiguration
+    //    {
+    //        ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
+    //    }, TelemetryConverter.Traces));
+
     builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
-    .MinimumLevel.Debug()
-    .WriteTo.Console()
-    .WriteTo.ApplicationInsights(
-        new TelemetryConfiguration
-        {
-            ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
-        }, TelemetryConverter.Traces));
+   .MinimumLevel.Debug()
+   .WriteTo.Console());
 }
 
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
@@ -81,10 +85,10 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        if (azureAdB2CConfig == null)
-        {
-            throw new InvalidOperationException("AzureAdB2C configuration section is missing or invalid.");
-        }
+        //if (azureAdB2CConfig == null)
+        //{
+        //    throw new InvalidOperationException("AzureAdB2C configuration section is missing or invalid.");
+        //}
         options.Authority = azureAdB2CConfig.Authority;
         options.Audience = azureAdB2CConfig.ClientId;
         options.TokenValidationParameters = new TokenValidationParameters
@@ -289,3 +293,5 @@ app.MapControllers();
 app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 app.Run();
+
+public partial class Program { }

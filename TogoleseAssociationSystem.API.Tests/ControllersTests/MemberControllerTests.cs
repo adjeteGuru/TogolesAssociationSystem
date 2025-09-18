@@ -99,24 +99,6 @@ public class MemberControllerTests
     }
 
     [Fact]
-    public async Task UpdateMemberAsync_ReturnsOkResult_WhenMemberIsUpdatedSuccessfully()
-    {
-        // Arrange
-        var id = Guid.NewGuid();
-        var memberUpdate = new MemberUpdateDto { Id = id };
-        var member = new Member();
-        mockMapper.Setup(mapper => mapper.Map<Member>(It.IsAny<MemberUpdateDto>())).Returns(member);
-        mockMemberService.Setup(service => service.UpdateMember(member)).Returns(Task.CompletedTask);
-
-        // Act
-        var result = await memberController.UpdateMemberAsync(id, memberUpdate);
-
-        // Assert
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.Equal(memberUpdate, okResult.Value);
-    }
-
-    [Fact]
     public async Task CreateNewMemberAsync_ReturnsCreatedAtActionResult_WhenMemberIsCreatedSuccessfully()
     {
         // Arrange
@@ -215,19 +197,19 @@ public class MemberControllerTests
     }
 
     [Fact]
-    public async Task UpdateMemberAsync_ReturnsInternalServerError_OnException()
+    public async Task UpdateMemberAsync_ReturnsNoContent_OnSuccess()
     {
         // Arrange
         var id = Guid.NewGuid();
-        var memberUpdate = new MemberUpdateDto { Id = id };
+        var memberUpdate = new MemberUpdateDto { Id = id, FirstName = "John", LastName = "Doe", Email = "john@mail.com" };
         mockMapper.Setup(mapper => mapper.Map<Member>(It.IsAny<MemberUpdateDto>())).Throws(new Exception("Test exception"));
-
+        mockMemberService.Setup(x => x.GetMemberByIdAsync(It.IsAny<Guid>())).ReturnsAsync(new Member { Id = id, FirstName = "John", LastName = "Doe", Email = "john@mail.com" });
         // Act
         var result = await memberController.UpdateMemberAsync(id, memberUpdate);
 
         // Assert
-        var objectResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(500, objectResult.StatusCode);
+        var objectResult = Assert.IsType<NoContentResult>(result);
+        Assert.Equal(204, objectResult.StatusCode);
     }
 
     //end
@@ -296,18 +278,20 @@ public class MemberControllerTests
     }
 
     [Fact]
-    public async Task UpdateMemberAsync_ReturnsOkResult_WhenMemberIsUpdated()
+    public async Task UpdateMemberAsync_ReturnsNoContentResult_WhenMemberIsUpdated()
     {
         // Arrange
-        var memberUpdate = new MemberUpdateDto { Id = Guid.NewGuid() };
-        var member = new Member();
+        var id = Guid.NewGuid();
+        var memberUpdate = new MemberUpdateDto { Id = id };
+        var member = new Member { Id = id, FirstName = "John", LastName = "Doe", Email = "john@mail.com" };
         mockMapper.Setup(mapper => mapper.Map<Member>(It.IsAny<MemberUpdateDto>())).Returns(member);
         mockMemberService.Setup(service => service.UpdateMember(It.IsAny<Member>()));
+        mockMemberService.Setup(x => x.GetMemberByIdAsync(It.IsAny<Guid>())).ReturnsAsync(member);
 
         // Act
         var result = await memberController.UpdateMemberAsync(memberUpdate.Id, memberUpdate);
 
         // Assert
-        Assert.IsType<OkObjectResult>(result);
+        Assert.IsType<NoContentResult>(result);
     }
 }

@@ -35,7 +35,8 @@ public class AppDbContext : DbContext
                 Address = "34 Bentley road",
                 Postcode = "BR3 1AS",
                 City = "Birmingham",
-                Telephone = "07458893212"
+                Telephone = "07458893212",
+                IsAdmin = true
             },
             new Member
             {
