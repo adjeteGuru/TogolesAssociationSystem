@@ -278,13 +278,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors(policy => policy.WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseCors(
+    policy => policy
+    .WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
     .AllowAnyMethod()
     .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
     .AllowCredentials());
 
-app.UseHttpsRedirection();
-app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
