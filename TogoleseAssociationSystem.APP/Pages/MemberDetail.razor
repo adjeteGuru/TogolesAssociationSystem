@@ -42,7 +42,8 @@ else
             <button id="member-update"
                     class="btn btn-primary"
                     @onclick="@(() => UpdateMemberDetails(Member))"
-                    title="Update member">
+                    title="Update member"
+                    disabled="@isSubmitting">
                 Update
             </button>
             &nbsp;

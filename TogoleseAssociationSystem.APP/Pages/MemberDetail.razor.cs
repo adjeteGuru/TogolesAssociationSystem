@@ -36,6 +36,8 @@ public class MemberDetailComponent : ComponentBase
 
     protected decimal TotalCount { get; private set; } = 0;
 
+    protected bool isSubmitting = false;
+
     protected override void OnInitialized()
     {
         InitializeMember();
@@ -80,6 +82,8 @@ public class MemberDetailComponent : ComponentBase
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {
+        isSubmitting = true;
+
         if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
         {
             return;
@@ -109,6 +113,8 @@ public class MemberDetailComponent : ComponentBase
 
         await MemberService.UpdateMemberDetails(memberUpdateDto);
         SetAlert($"{member.FirstName} {member.LastName} is updated successfully");
+
+        isSubmitting = false;
         StateHasChanged();
     }
 

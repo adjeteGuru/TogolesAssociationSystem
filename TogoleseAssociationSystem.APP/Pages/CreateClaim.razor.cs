@@ -40,6 +40,8 @@ public class CreateClaimComponent : ComponentBase, IDisposable
     [Parameter]
     public bool IsAlertVisible { get; set; }
 
+    protected bool isSubmitting = false;
+
     protected override void OnInitialized()
     {
         Claim = new ClaimToAdd();
@@ -90,6 +92,8 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
+        isSubmitting = true;
+
         if (string.IsNullOrEmpty(Claim!.Name) && string.IsNullOrEmpty(Claim.Description) && Claim.MemberId == Guid.Empty)
         {
             return;
@@ -116,6 +120,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
     private void Reset()
     {
         Claim = new ClaimToAdd();
+        isSubmitting = false;
         StateHasChanged();
     }
 

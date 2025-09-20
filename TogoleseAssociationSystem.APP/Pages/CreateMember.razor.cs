@@ -15,6 +15,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     [Parameter] public bool DisplayAlert { get; set; }
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
     [Parameter] public bool IsVisible { get; set; }
+    protected bool isSubmitting = false;
 
     [Parameter]
     public MemberToAdd? Member { get; set; }
@@ -87,6 +88,8 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
+        isSubmitting = true;
+
         if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
         {
             return;
@@ -121,6 +124,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     private void Reset()
     {
         Member = new MemberToAdd();
+        isSubmitting = false;
         StateHasChanged();
     }
 

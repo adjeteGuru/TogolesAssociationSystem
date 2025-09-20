@@ -40,6 +40,8 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     [Parameter]
     public string? AlertMessage { get; set; }
 
+    protected bool isSubmitting = false;
+
 
     protected override void OnInitialized()
     {
@@ -70,6 +72,8 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
+        isSubmitting = true;
+
         if (Contribution.MemberId == Guid.Empty && string.IsNullOrEmpty(Contribution.ContributionName))
         {
             return;
@@ -90,6 +94,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     private void Reset()
     {
         Contribution = new MembershipContributionToAdd();
+        isSubmitting = false;
         StateHasChanged();
     }
 
