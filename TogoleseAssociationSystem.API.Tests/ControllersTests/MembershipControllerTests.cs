@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using TogoleseSolidarity.API.Controllers;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
+using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.API.Tests.ControllersTests;
 
@@ -59,7 +59,7 @@ public class MembershipControllerTests
     public async Task GetMembershipById_ReturnsServerError_OnException()
     {
         var id = Guid.NewGuid();
-        _memberServiceMock.Setup(s => s.GetMembershipByIdAsync(id)).ThrowsAsync(new Exception("Test"));
+        _memberServiceMock.Setup(s => s.GetMembershipByIdAsync(id)).ThrowsAsync(new Exception());
 
         var result = await _controller.GetMembershipById(id);
 
@@ -76,7 +76,7 @@ public class MembershipControllerTests
             MemberLastName = "Doe"
         };
         var member = new Member { Id = Guid.NewGuid(), FirstName = "John", LastName = "Doe" };
-        var membership = new MembershipContribution { Id = Guid.NewGuid(), MemberId = member.Id };
+        var membership = new MembershipContribution() { Id = Guid.NewGuid(), MemberId = member.Id };
 
         // Simulate ConvertToDto methods
         var memberToFetch = new MemberToAdd { FirstName = "John", LastName = "Doe" };
@@ -117,9 +117,9 @@ public class MembershipControllerTests
         var membershipToAdd = new MembershipContributionToAdd
         {
             MemberFirstName = "Error",
-            MemberLastName = "Test"
+            MemberLastName = ("test")
         };
-        _memberServiceMock.Setup(s => s.RetrieveMember(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test"));
+        _memberServiceMock.Setup(s => s.RetrieveMember(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception());
 
         var result = await _controller.CreateMembershipAsync(membershipToAdd);
 
@@ -130,7 +130,7 @@ public class MembershipControllerTests
     [Fact]
     public async Task GetAllMembershipsAsync_ReturnsOk_WhenMembershipsExist()
     {
-        var memberships = new List<MembershipContribution> { new MembershipContribution { Id = Guid.NewGuid() } };
+        var memberships = new List<MembershipContribution> { new MembershipContribution() { Id = Guid.NewGuid() } };
         var membershipsDtos = new List<MembershipContributionReadDto> { new MembershipContributionReadDto { Id = memberships[0].Id } };
 
         _memberServiceMock.Setup(s => s.GetContributionsAsync()).ReturnsAsync(memberships);
@@ -155,7 +155,7 @@ public class MembershipControllerTests
     [Fact]
     public async Task GetAllMembershipsAsync_ReturnsServerError_OnException()
     {
-        _memberServiceMock.Setup(s => s.GetContributionsAsync()).ThrowsAsync(new Exception("Test"));
+        _memberServiceMock.Setup(s => s.GetContributionsAsync()).ThrowsAsync(new Exception("test"));
 
         var result = await _controller.GetAllMembershipsAsync();
 

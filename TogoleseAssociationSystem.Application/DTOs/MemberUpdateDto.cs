@@ -4,8 +4,8 @@ public class MemberUpdateDto
 {
     public Guid Id { get; set; }
     public string? Title { get; set; }
-    public string? FirstName { get; set; }
-    public string? LastName { get; set; }
+    public string FirstName { get; set; } = string.Empty;
+    public string LastName { get; set; } = string.Empty;
     public string? Telephone { get; set; }
     public string? Address { get; set; }
     public string? Postcode { get; set; }
@@ -20,6 +20,6 @@ public class MemberUpdateDto
     public string? Relationship { get; set; }
     public string? NextOfKinContact { get; set; }
     public int? TotalClaimRemain { get; set; }
-    public List<MembershipContributionToUpdate>? Memberships { get; set; }
-    public List<ClaimToUpdate>? Claims { get; set; }
+    public ICollection<MembershipContributionToUpdate>? Memberships { get; set; } = [];
+    public ICollection<ClaimToUpdate>? Claims { get; set; } = [];
 }

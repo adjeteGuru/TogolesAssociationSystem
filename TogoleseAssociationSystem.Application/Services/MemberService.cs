@@ -1,9 +1,10 @@
-﻿using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Domain.Models;
+﻿using Microsoft.Extensions.Caching.Memory;
+using TogoleseSolidarity.Domain.Entities;
+using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.Application.Services;
 
-public class MemberService(IMemberRepository memberRepository) : IMemberService
+public class MemberService(IMemberRepository memberRepository, IMemoryCache memoryCache) : IMemberService
 {
     public async Task CreateMember(Member member)
     {
@@ -22,43 +23,59 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
 
     public async Task<Member?> GetMemberByIdAsync(Guid id)
     {
-        return await memberRepository.GetMemberByIdAsync(id);
-    }
+        var cacheKey = $"member_{id}";
+        var member = memoryCache.GetCache<Member>(cacheKey);
 
-    public async Task<Member?> RetrieveMember(string firsname, string lastname)
-    {
-        return await memberRepository.RetrieveMember(firsname, lastname);
-    }
-   
-    public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter = null)
-    {
-        var searchMembers = new List<Member>();
-
-        var members = await memberRepository.GetMembersAsync(filter);
-      
-        if (members.Any())
+        if (member is null)
         {
-            if (!string.IsNullOrEmpty(filter))
+            member = await memberRepository.GetMemberByIdAsync(id);
+            if (member is not null)
             {
-                searchMembers = members
-               .Where(x => x.LastName.ToLower() == filter.ToLower())
-               .ToList();
-                return searchMembers;
+                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
             }
-            searchMembers = members.ToList();
+        }
+        else
+        {
+            var latestMember = await memberRepository.GetMemberByIdAsync(id);
+            if (latestMember is not null &&
+                (latestMember.Memberships.Count != member.Memberships.Count || latestMember.Claims.Count != member.Claims.Count))
+            {
+                member = latestMember;
+                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
+            }
+        }
+        return member;
+    }
+
+    public async Task<Member?> RetrieveMember(string firstname, string lastname)
+    {
+        var cacheKey = $"member_{firstname}_{lastname}";
+        var member = memoryCache.GetCache<Member>(cacheKey);
+        if (member is null)
+        {
+            member = await memberRepository.RetrieveMember(firstname, lastname);
+            if (member is not null)
+            {
+                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
+            }
         }
 
-      return searchMembers;
+        return member;
+    }
+   
+    public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter, int pageNumber, int pageSize)
+    {
+        return await memberRepository.GetMembersAsync(filter, pageNumber, pageSize);
     }
 
     public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)
     {
-       return await memberRepository.GetMembershipByIdAsync(id);
+        return await memberRepository.GetMembershipByIdAsync(id);
     }
 
-    public void UpdateMember(Member member)
+    public async Task UpdateMember(Member member)
     {
-        memberRepository.UpdateMember(member);
+        await memberRepository.UpdateMember(member);
     }
 
     public async Task<IEnumerable<Member?>> GetAllExisitingMembersAsync()
@@ -86,18 +103,33 @@ public class MemberService(IMemberRepository memberRepository) : IMemberService
         return await memberRepository.GetClaimsByMemberIdAsync(id);
     }
 
-    public async Task<Guid?> CheckExistMember(string firstname, string lastname)
+    public async Task<Guid?> CheckExistMemberByDetailsAsync(string? firstname = null, string? lastname = null, string? email = null)
     {
-        return await memberRepository.CheckExistMember(firstname, lastname);
+        var cacheKey = $"member_{firstname}_{lastname}";
+        var memberId = memoryCache.GetCache<Guid?>(cacheKey);
+        if (memberId is null)
+        {
+            memberId = await memberRepository.GetMemberIdByDetailsAsync(firstname, lastname, email);
+            if (memberId is not null)
+            {
+                memoryCache.SetCache(cacheKey, memberId, TimeSpan.FromMinutes(5));
+            }
+        }
+        return memberId;
     }
 
-    public async Task<Guid?> CheckExistMemberByDetails(string email, string? firstName = null, string? lastName = null)
+    public async Task<Member?> GetMemberByEmail(string email)
     {
-        return await memberRepository.CheckExistMemberByDetails(email, firstName, lastName);
-    }
-
-    public async Task<Member> GetMemberByEmail(string email)
-    {
-        return await memberRepository.GetMemberByEmail(email);
+        var cacheKey = $"member_email_{email}";
+        var member = memoryCache.GetCache<Member>(cacheKey);
+        if (member is null)
+        {
+            member = await memberRepository.GetMemberByEmail(email);
+            if (member is not null)
+            {
+                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
+            }
+        }
+        return member;
     }
 }

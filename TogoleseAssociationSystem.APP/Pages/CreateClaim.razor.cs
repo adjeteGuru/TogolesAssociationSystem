@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
+using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -8,24 +9,24 @@ namespace TogoleseSolidarity.APP.Pages;
 public class CreateClaimComponent : ComponentBase, IDisposable
 {
     [Inject]
-    public IMemberService MemberService { get; set; }
+    public IMemberService? MemberService { get; set; }
 
     [Inject]
-    public NavigationManager NavigationManager { get; set; }
+    public NavigationManager? NavigationManager { get; set; }
 
     [Inject]
-    public IJSRuntime JSRuntime { get; set; }
+    public IJSRuntime? JSRuntime { get; set; }
 
     [Inject]
-    public IAlertService AlertService { get; set; }
+    public IAlertService? AlertService { get; set; }
 
     [Parameter]
     public Guid Id { get; set; }
 
     [Parameter]
-    public ClaimToAdd Claim { get; set; }
+    public ClaimToAdd? Claim { get; set; }
 
-    public ClaimReadDto ClaimReadDto { get; set; }
+    public ClaimReadDto? ClaimReadDto { get; set; }
 
     [Parameter]
     public MemberRead Member { get; set; } = new();
@@ -39,11 +40,12 @@ public class CreateClaimComponent : ComponentBase, IDisposable
     [Parameter]
     public bool IsAlertVisible { get; set; }
 
+    protected bool isSubmitting = false;
+
     protected override void OnInitialized()
     {
         Claim = new ClaimToAdd();
         Member = new MemberRead();
-        //AlertService.OnAlert += HandleAlert;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -53,7 +55,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
         if (Edit)
         {
             await LoadClaimAndMemberDataAsync();
-            AlertService.OnAlert += HandleAlert;
+            AlertService!.OnAlert += HandleAlert;
         }
         else
         {
@@ -63,8 +65,8 @@ public class CreateClaimComponent : ComponentBase, IDisposable
    
     private async Task LoadClaimAndMemberDataAsync()
     {
-        ClaimReadDto = await MemberService.GetClaimByIdAsync(Id);
-        Member = await MemberService.GetMemberByIdAsync(Id);
+        ClaimReadDto = await MemberService!.GetClaimByIdAsync(Id);
+        Member = await MemberService.GetMemberByIdAsync(Id) ?? new MemberRead();
         SetCurrentMemberToClaimDetails();
     }
 
@@ -76,7 +78,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     private void SetCurrentMemberToClaimDetails()
     {
-        Claim.MemberFirstName = Member.FirstName ?? string.Empty;
+        Claim!.MemberFirstName = Member.FirstName ?? string.Empty;
         Claim.MemberLastName = Member.LastName ?? string.Empty;
         Claim.NextOfKinName = Member.NextOfKin ?? string.Empty;
         Claim.NextOfKinContact = Member.NextOfKinContact ?? string.Empty;
@@ -90,23 +92,35 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     protected async Task Submit()
     {
-        if (string.IsNullOrEmpty(Claim.Name) && string.IsNullOrEmpty(Claim.Description) && Claim.MemberId == Guid.Empty)
+        isSubmitting = true;
+
+        if (string.IsNullOrEmpty(Claim!.Name) && string.IsNullOrEmpty(Claim.Description) && Claim.MemberId == Guid.Empty)
         {
             return;
         }
-        var claimReadDto = await MemberService.CreateClaimAsync(Claim);
-        Member.Claims ??= new List<ClaimReadDto>();
+        var claimReadDto = await MemberService!.CreateClaimAsync(Claim);
+        Member ??= new MemberRead();
+       
         Member.Claims.Add(claimReadDto);
+
         AlertMessage = $"{claimReadDto.Name} has been added successfully.";
-        AlertService.ShowAlert(AlertMessage);
+        AlertService!.ShowAlert(AlertMessage);
 
         Reset();
-        NavigationManager.NavigateTo($"/memberdetail/{claimReadDto.MemberId}/edit");
+
+        if (claimReadDto.ClaimType == ClaimType.Death)
+        {
+            NavigationManager?.NavigateTo("/memberlist");
+            return;
+        }
+
+        NavigationManager?.NavigateTo($"/memberdetail/{claimReadDto.MemberId}/edit");
     }
 
     private void Reset()
     {
         Claim = new ClaimToAdd();
+        isSubmitting = false;
         StateHasChanged();
     }
 
@@ -118,12 +132,12 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     protected async Task NavigateToHome()
     {
-        await JSRuntime.InvokeVoidAsync("history.back");
+        await JSRuntime!.InvokeVoidAsync("history.back");
     }
 
     public void Dispose()
     {
-        AlertService.OnAlert -= HandleAlert;
+        AlertService!.OnAlert -= HandleAlert;
         GC.SuppressFinalize(this);
     }
 }

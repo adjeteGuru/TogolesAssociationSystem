@@ -2,10 +2,10 @@
 
 public class MembershipContributionToAdd
 {
-    public string? ContributionName { get; set; }
+    public string ContributionName { get; set; } = string.Empty;
     public decimal Amount { get; set; }
     public DateTime? DateOfContribution { get; set; }
     public Guid MemberId { get; set; }
-    public string? MemberFirstName { get; set; }
-    public string? MemberLastName { get; set; }
+    public string MemberFirstName { get; set; } = string.Empty;
+    public string MemberLastName { get; set; } = string.Empty;
 }

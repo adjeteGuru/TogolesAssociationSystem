@@ -8,14 +8,15 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
-[ProducesResponseType(StatusCodes.Status200OK)]
-[ProducesResponseType(StatusCodes.Status404NotFound)]
-[ProducesResponseType(StatusCodes.Status400BadRequest)]
 public class ClaimController(IMemberService memberService, IMapper mapper, ILogger<ClaimController> logger) : ControllerBase
 {
     [Authorize]
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> MakeAClaimAsync(ClaimToAdd claimToAdd)
     {
         try
@@ -38,6 +39,7 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
             var claim = claimToAdd.ConvertToDto(member);
 
             await memberService.CreateClaimAsync(claim);
+
             return Ok(claim);
         }
         catch (Exception ex)
@@ -49,6 +51,9 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
 
     [Authorize]
     [HttpGet("{id}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetClaimByIdAsync(Guid id)
     {
         try

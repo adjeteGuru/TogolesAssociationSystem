@@ -1,73 +1,169 @@
 using AutoMapper;
+using Azure.Extensions.AspNetCore.Configuration.Secrets;
+using Azure.Identity;
+using Azure.Security.KeyVault.Secrets;
+using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
+using Microsoft.OpenApi.Models;
+using Serilog;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using TogoleseSolidarity.API.Middleware;
 using TogoleseSolidarity.Application.AutoMapper;
 using TogoleseSolidarity.Application.Configurations;
+using TogoleseSolidarity.Application.Factories;
 using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
 using TogoleseSolidarity.Infrastructure.Repositories;
 
+
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
+    .WriteTo.Console()
+    .CreateLogger();
+
+
 var builder = WebApplication.CreateBuilder(args);
+
+var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+if (environment == Environments.Development)
+{
+    builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
+    .MinimumLevel.Debug()
+    .WriteTo.Console());
+}
+else
+{
+    //var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
+    //if (string.IsNullOrWhiteSpace(keyVaultUri))
+    //{
+    //    throw new ArgumentNullException("KeyVault:VaultUri");
+    //}
+
+    //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
+    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+
+    //builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
+    //.MinimumLevel.Debug()
+    //.WriteTo.Console()
+    //.WriteTo.ApplicationInsights(
+    //    new TelemetryConfiguration
+    //    {
+    //        ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
+    //    }, TelemetryConverter.Traces));
+
+    builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
+   .MinimumLevel.Debug()
+   .WriteTo.Console());
+}
+
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    {
+    options.ReturnHttpNotAcceptable = true;
+}).AddJsonOptions(options =>
+  {
+      options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
+      options.JsonSerializerOptions.WriteIndented = true;
+    });
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddApplicationInsightsTelemetry();
+//builder.Services.AddApplicationInsightsTelemetry();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-   .AddJwtBearer(options =>
-   {
-       builder.Configuration.Bind("AzureAdB2C", options);
-       options.Authority = azureAdB2CConfig!.Authority;
-       options.Audience = azureAdB2CConfig!.ClientId;
-       options.TokenValidationParameters = new TokenValidationParameters
-       {
-           ValidateIssuer = true,
-           ValidateAudience = true,
-           ValidateLifetime = true,
-           ValidateIssuerSigningKey = true,
-           ValidAudience = azureAdB2CConfig.ClientId,
-           ValidIssuer = GetB2CMetadata(azureAdB2CConfig).Issuer,
-       };
-   });
+    .AddJwtBearer(options =>
+    {
+        //if (azureAdB2CConfig == null)
+        //{
+        //    throw new InvalidOperationException("AzureAdB2C configuration section is missing or invalid.");
+        //}
+        options.Authority = azureAdB2CConfig.Authority;
+        options.Audience = azureAdB2CConfig.ClientId;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuers = new[]
+            {
+                // policies issuers
+                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.SignUpSignInPolicyId}/v2.0/",
+                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.ResetPasswordPolicyId}/v2.0/",
+                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.EditProfilePolicyId}/v2.0/",
+                $"https://togolesesolidarity.b2clogin.com/{azureAdB2CConfig.TenantId}/v2.0/"
+            },
+            ValidateAudience = true,
+            ValidAudience = azureAdB2CConfig.ClientId,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true
+        };
+    });
 
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
+builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+builder.Services.AddScoped<IMailFactory, MailFactory>();
+
+#if DEBUG
+builder.Services.AddScoped<IMailService, LocalMailService>();
+#else
+builder.Services.AddScoped<IMailService, CloudMailService>();
+#endif
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>
-    {
+    {   //this if Authorization API Service is used to get permission from the roles assigned to the user
+        //policy.AddRequirements(new PrivilegeRequirement { Role = "admin", ApplicationId = 1 });
         policy.Requirements.Add(new PrivilegeRequirement());
     });
 });
 
+//builder.Services.AddApiVersioning(setupAction =>
+//{
+//    setupAction.ReportApiVersions = true;
+//    setupAction.AssumeDefaultVersionWhenUnspecified = true;
+//    setupAction.DefaultApiVersion = new ApiVersion(1, 0);
+//}).AddMvc();
+
 //builder.Services.AddSwaggerGen(o =>
 //{
-//    o.AddSecurityDefinition(swaggerConfig.AuthType, new OpenApiSecurityScheme
+//    o.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
 //    {
-//        Name = swaggerConfig.AuthType,
-//        Description = swaggerConfig.Description,
 //        Type = SecuritySchemeType.OAuth2,
 //        Flows = new OpenApiOAuthFlows
 //        {
-//            Implicit = new OpenApiOAuthFlow
+//            AuthorizationCode = new OpenApiOAuthFlow
 //            {
-//                AuthorizationUrl = new Uri(string.Format(swaggerConfig.AuthUrlFormat, azureAdConfig.TenantId), UriKind.RelativeOrAbsolute),
+//                AuthorizationUrl = new Uri("https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/b2c_1_signup_signin_policy/oauth2/v2.0/authorize"),
+//                TokenUrl = new Uri("https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/b2c_1_signup_signin_policy/oauth2/v2.0/token"),
 //                Scopes = new Dictionary<string, string>
 //                {
-//                    {swaggerConfig.Scope, swaggerConfig.AuthScope}
+//                    {"Local Access Togolese Solidarity API", "User.ReadWrite"},
+//                    {"Access Togolese Solidarity API", "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite"}
 //                }
 //            }
 //        }
+//        //Flows = new OpenApiOAuthFlows
+//        //{
+//        //    Implicit = new OpenApiOAuthFlow
+//        //    {
+//        //        AuthorizationUrl = new Uri(string.Format(swaggerConfig.AuthUrlFormat, azureAdConfig.TenantId), UriKind.RelativeOrAbsolute),
+//        //        Scopes = new Dictionary<string, string>
+//        //        {
+//        //            {swaggerConfig.Scope, swaggerConfig.AuthScope}
+//        //        }
+//        //    }
+
 //    });
 //    o.AddSecurityRequirement(new OpenApiSecurityRequirement
 //    {
@@ -76,10 +172,10 @@ builder.Services.AddAuthorization(options =>
 //            {
 //                Reference = new OpenApiReference
 //                {
-//                    Id = swaggerConfig.AuthType,
+//                    Id = "oauth2",
 //                    Type = ReferenceType.SecurityScheme
 //                }
-//            }, new List<string>(){ swaggerConfig.AuthScope }
+//            }, new List<string>()
 //        }
 //    });
 //    o.SwaggerDoc(swaggerConfig.Version, new OpenApiInfo
@@ -114,24 +210,25 @@ builder.Services.AddAuthorization(options =>
 //    options => Configuration.Bind("AzureAdB2C", options));
 
 //builder.Services.Configure<OpenIdConnectOptions>(builder.Configuration.GetSection("AzureAdB2C"));
-
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 
-////Registering this DbContext connection string for local development
-//builder.Services.AddDbContext<AppDbContext>(options =>
-//{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
-//});
-
-
+#if DEBUG
+//Registering this DbContext connection string for local development
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    //consider using secrets uri from appsettings.json linked to keyvault to fetch the connection string
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
+});
+#else
 //Registering this DbContext connection string for production environment
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
 });
+#endif
 
 var mapperConfig = new MapperConfiguration(mc =>
 {
@@ -161,11 +258,18 @@ static void AddSwaggerXmlComments(SwaggerGenOptions options)
     foreach (var xmlDocFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.XML"))
         options.IncludeXmlComments(xmlDocFile);
 }
-
+builder.Services.AddMemoryCache();
 IMapper mapper = mapperConfig.CreateMapper();
 builder.Services.AddSingleton(mapper);
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
@@ -174,13 +278,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors(policy => policy.WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseCors(
+    policy => policy
+    .WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
     .AllowAnyMethod()
     .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
     .AllowCredentials());
 
-app.UseHttpsRedirection();
-app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -189,3 +296,5 @@ app.MapControllers();
 app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 app.Run();
+
+public partial class Program { }

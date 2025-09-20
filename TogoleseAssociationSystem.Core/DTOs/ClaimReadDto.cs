@@ -8,7 +8,6 @@ public class ClaimReadDto
     public string? Name { get; set; }
     public string? Description { get; set; }
     public Guid MemberId { get; set; }
-
     public string? MemberName { get; set; }
     public ClaimType ClaimType { get; set; }
     public string? NextOfKinName { get; set; }

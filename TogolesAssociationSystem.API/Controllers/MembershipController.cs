@@ -8,15 +8,12 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
-[ProducesResponseType(StatusCodes.Status200OK)]
-[ProducesResponseType(StatusCodes.Status404NotFound)]
-[ProducesResponseType(StatusCodes.Status400BadRequest)]
 public class MembershipController(IMemberService memberService, IMapper mapper, ILogger<MembershipController> logger) : ControllerBase
 {
-
-    [Authorize]
-    [HttpGet("{id}")]
+    
+    [HttpGet("{id}", Name = "GetMembershipById")]
     public async Task<IActionResult> GetMembershipById(Guid id)
     {
         try
@@ -40,7 +37,6 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         }
     }
 
-    [Authorize]
     [HttpPost]
     public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
     {
@@ -48,7 +44,7 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         {
             var membertoFetch = membershipToAdd.ConvertToDto();
 
-            var member = await memberService.RetrieveMember(membertoFetch.FirstName, membertoFetch.LastName);
+            var member = await memberService.RetrieveMember(membertoFetch.FirstName!, membertoFetch.LastName!);
             if (member == null)
             {
                 logger.LogInformation("No member found");
@@ -57,8 +53,8 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
             var membership = membershipToAdd.ConvertToDto(member);
 
             await memberService.CreateMembership(membership);
-
-            return CreatedAtAction(nameof(GetMembershipById), new { id = membership.Id }, membership);
+           
+            return CreatedAtAction("GetMembershipById", new { id = membership.Id }, membership);
         }
         catch (Exception ex)
         {
@@ -67,7 +63,6 @@ public class MembershipController(IMemberService memberService, IMapper mapper, 
         }
     }
 
-    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetAllMembershipsAsync()
     {

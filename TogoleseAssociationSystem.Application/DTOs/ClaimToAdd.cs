@@ -1,10 +1,10 @@
-﻿using TogoleseSolidarity.Domain.Models;
+﻿using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.Application.DTOs;
 
 public class ClaimToAdd
 {
-    public string? Name { get; set; }
+    public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public Guid MemberId { get; set; }
     public ClaimType ClaimType { get; set; }

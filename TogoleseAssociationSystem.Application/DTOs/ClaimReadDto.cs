@@ -1,11 +1,11 @@
-﻿using TogoleseSolidarity.Domain.Models;
+﻿using TogoleseSolidarity.Domain.Entities;
 
 namespace TogoleseSolidarity.Application.DTOs;
 
 public class ClaimReadDto
 {
     public Guid Id { get; set; }
-    public string? Name { get; set; }
+    public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public Guid MemberId { get; set; }
     public string? MemberName { get; set; }

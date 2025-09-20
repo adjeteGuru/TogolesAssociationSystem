@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using TogoleseSolidarity.Domain.Models;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.IntegrationTests.Constants;
 using TogoleseSolidarity.IntegrationTests.Pages;
 
