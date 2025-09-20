@@ -34,7 +34,9 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         }
 
         dbContext.Claims.Add(claim);
-        SaveChanges();
+        dbContext.Members.Update(member!);
+
+        await SaveChangesAsync();
     }
 
     public async Task CreateMember(Member member)
@@ -47,7 +49,8 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         try
         {
             await dbContext.Members.AddAsync(member);
-            await dbContext.SaveChangesAsync();
+
+            await SaveChangesAsync();
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -67,7 +70,8 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
             return;
         }
         await dbContext.MembershipContributions.AddAsync(membership);
-        SaveChanges();
+
+        await SaveChangesAsync();
     }
 
     public async Task<IEnumerable<Member>> GetAllExisitingMembersAsync()
@@ -130,13 +134,14 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     {
         var collection = dbContext.Members
             .Include(x => x.Memberships)
-            .Include(x => x.Claims) as IQueryable<Member>;
+            .Include(x => x.Claims)
+            .Where(m => m.IsActive && m.Claims.All(c => c.ClaimType != ClaimType.Death)) as IQueryable<Member>;
 
         if (!string.IsNullOrWhiteSpace(filter))
         {
             var sanitizedFilter = filter.Trim().Replace("'", "''");
             collection = collection
-                .Where(member => member.IsActive && member.LastName != null && member.LastName.ToLower()
+                .Where(member => member.LastName != null && member.LastName.ToLower()
                 .Contains(sanitizedFilter.ToLower()));
         }
 
@@ -167,9 +172,9 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         .FirstOrDefaultAsync();
     }
 
-    public bool SaveChanges()
+    public async Task<bool> SaveChangesAsync()
     {
-        return dbContext.SaveChanges() >= 0;
+        return await dbContext.SaveChangesAsync() >= 0;
     }
 
     public async Task UpdateMember(Member member)
@@ -182,7 +187,8 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         try
         {
             dbContext.Members.Update(member);
-            await dbContext.SaveChangesAsync();
+
+            await SaveChangesAsync();
         }
         catch (DbUpdateConcurrencyException ex)
         {
@@ -249,6 +255,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     private static void HandleDeathClaim(Member member)
     {
         member.IsActive = false;
+        member.IsEligibleToClaim = false;
         member.TotalClaimRemain = 0;
     }
 

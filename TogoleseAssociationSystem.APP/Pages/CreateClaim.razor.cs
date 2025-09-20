@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
+using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -102,6 +103,13 @@ public class CreateClaimComponent : ComponentBase, IDisposable
         AlertService!.ShowAlert(AlertMessage);
 
         Reset();
+
+        if (claimReadDto.ClaimType == ClaimType.Death)
+        {
+            NavigationManager?.NavigateTo("/memberlist");
+            return;
+        }
+
         NavigationManager?.NavigateTo($"/memberdetail/{claimReadDto.MemberId}/edit");
     }
 
