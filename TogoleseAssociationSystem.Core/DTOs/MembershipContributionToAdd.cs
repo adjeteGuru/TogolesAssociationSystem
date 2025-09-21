@@ -9,7 +9,9 @@ public class MembershipContributionToAdd
     public string? ContributionName { get; set; }
 
     [Required(ErrorMessage = "Amount is required.")]
-    public decimal? Amount { get; set; }
+    public long? Amount { get; set; }
+
+    public string? Currency { get; set; } = "GBP";
 
     [Required(ErrorMessage = "Date of Contribution is required.")]
     public DateTime? DateOfContribution { get; set; }

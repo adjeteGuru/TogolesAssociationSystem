@@ -6,9 +6,12 @@ namespace TogoleseSolidarity.Core.Models
     {
         [Required(ErrorMessage = "ContributionName is required.")]
         public string? ContributionName { get; set; }
-        public decimal Amount { get; set; }
+        public long Amount { get; set; }
+        public string? Currency { get; set; } = "GBP";
         public DateTime? DateOfContribution { get; set; }
         public bool? IsAnnualContribution { get; set; }
-        public Guid MemberId { get; set; }       
+        public Guid MemberId { get; set; }   
+        
+        public string? ClientSecret { get; set; }
     }
 }

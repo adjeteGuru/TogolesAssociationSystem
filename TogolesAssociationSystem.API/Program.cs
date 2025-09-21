@@ -13,6 +13,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi.Models;
 using Serilog;
+using Stripe;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -69,6 +70,12 @@ else
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
+var stripeConfig = builder.Configuration.GetSection("Stripe").Get<StripeSettings>();
+
+//if (stripeConfig != null && !string.IsNullOrEmpty(stripeConfig.SecretKey))
+//{
+//    StripeConfiguration.ApiKey = stripeConfig.SecretKey;
+//}
 
 builder.Services.AddControllers(options =>
     {
@@ -112,6 +119,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
 builder.Services.AddScoped<IMailFactory, MailFactory>();
+//builder.Services.Configure<AzureAdB2cSettings>(builder.Configuration.GetSection("AzureAdB2C"));
+builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
+builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
 
 #if DEBUG
 builder.Services.AddScoped<IMailService, LocalMailService>();

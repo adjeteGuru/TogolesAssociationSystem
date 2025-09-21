@@ -115,6 +115,7 @@ public static class MemberExtensions
         {
             ContributionName = membership.ContributionName,
             Amount = membership.Amount,
+            Currency = membership.Currency,
             DateOfContribution = membership.DateOfContribution,
             MemberId = member.Id
         };

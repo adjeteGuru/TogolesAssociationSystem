@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace TogoleseSolidarity.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class initialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -71,9 +71,11 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     ContributionName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    Amount = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
+                    Amount = table.Column<long>(type: "bigint", nullable: false),
+                    Currency = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     DateOfContribution = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    MemberId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    MemberId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    ClientSecret = table.Column<string>(type: "nvarchar(max)", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -91,19 +93,19 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 columns: new[] { "Id", "Address", "City", "DateOfBirth", "Email", "FirstName", "IsActive", "IsAdmin", "IsEligibleToClaim", "LastName", "MembershipDate", "NextOfKin", "NextOfKinContact", "Postcode", "Relationship", "Telephone", "Title", "TotalClaimRemain" },
                 values: new object[,]
                 {
-                    { new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"), "34 Bentley road", "Birmingham", new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified), "john@mail.com", "Brenda", true, false, true, "Love", new DateTime(2025, 8, 30, 0, 0, 0, 0, DateTimeKind.Local), "John", "07459999999", "BR3 1AS", "brother", "07126678342", "Miss", 2 },
-                    { new Guid("d050288a-90f0-4066-a266-aff20730d1c9"), "5 Batman garden", "Nottingham", new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), "jenny@mail.com", "Smith", true, false, true, "Joe", new DateTime(2025, 8, 30, 0, 0, 0, 0, DateTimeKind.Local), "Jenny", "07459999999", "NG5 9AQ", "wife", "07894432123", "Mr", 2 },
-                    { new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"), "34 Bentley road", "Birmingham", new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), "brandan@mail.com", "John", true, false, true, "Doe", new DateTime(2025, 8, 30, 0, 0, 0, 0, DateTimeKind.Local), "Brenda", "07459999999", "BR3 1AS", "sister", "07458893212", "Mr", 2 }
+                    { new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"), "34 Bentley road", "Birmingham", new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified), "john@mail.com", "Brenda", true, false, true, "Love", new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local), "John", "07459999999", "BR3 1AS", "brother", "07126678342", "Miss", 2 },
+                    { new Guid("d050288a-90f0-4066-a266-aff20730d1c9"), "5 Batman garden", "Nottingham", new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), "jenny@mail.com", "Smith", true, false, true, "Joe", new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local), "Jenny", "07459999999", "NG5 9AQ", "wife", "07894432123", "Mr", 2 },
+                    { new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"), "34 Bentley road", "Birmingham", new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), "brandan@mail.com", "John", true, true, true, "Doe", new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local), "Brenda", "07459999999", "BR3 1AS", "sister", "07458893212", "Mr", 2 }
                 });
 
             migrationBuilder.InsertData(
                 table: "MembershipContributions",
-                columns: new[] { "Id", "Amount", "ContributionName", "DateOfContribution", "MemberId" },
+                columns: new[] { "Id", "Amount", "ClientSecret", "ContributionName", "Currency", "DateOfContribution", "MemberId" },
                 values: new object[,]
                 {
-                    { new Guid("0d32dd18-4be0-4a8d-9187-741f6e98ade7"), 10m, "Mr Brown funeral", new DateTime(2023, 1, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8") },
-                    { new Guid("c38aae83-415a-4817-a364-a0af9491a5dd"), 10m, "John Illness", new DateTime(2025, 6, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("d050288a-90f0-4066-a266-aff20730d1c9") },
-                    { new Guid("d61ff624-9498-4d9c-a008-8863e1fe540b"), 10m, "Bartelemy Stroke", new DateTime(2024, 12, 12, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("6451870a-f428-48b4-a839-1635b8cfd98a") }
+                    { new Guid("0d32dd18-4be0-4a8d-9187-741f6e98ade7"), 500L, null, "Mr Brown funeral", null, new DateTime(2023, 1, 15, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8") },
+                    { new Guid("c38aae83-415a-4817-a364-a0af9491a5dd"), 1000L, null, "John Illness", null, new DateTime(2025, 6, 25, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("d050288a-90f0-4066-a266-aff20730d1c9") },
+                    { new Guid("d61ff624-9498-4d9c-a008-8863e1fe540b"), 500L, null, "Bartelemy Stroke", null, new DateTime(2024, 12, 12, 0, 0, 0, 0, DateTimeKind.Unspecified), new Guid("6451870a-f428-48b4-a839-1635b8cfd98a") }
                 });
 
             migrationBuilder.CreateIndex(

@@ -10,6 +10,7 @@ using TogoleseSolidarity.API.Controllers;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Domain.Entities;
+using TogoleseSolidarity.Application.Services;
 
 namespace TogoleseSolidarity.API.Tests.ControllersTests;
 
@@ -17,6 +18,7 @@ public class MembershipControllerTests
 {
     private readonly Mock<IMemberService> _memberServiceMock;
     private readonly Mock<IMapper> _mapperMock;
+    private readonly Mock<IStripePaymentService> _stripePaymentService;
     private readonly Mock<ILogger<MembershipController>> _loggerMock;
     private readonly MembershipController _controller;
 
@@ -25,7 +27,7 @@ public class MembershipControllerTests
         _memberServiceMock = new Mock<IMemberService>();
         _mapperMock = new Mock<IMapper>();
         _loggerMock = new Mock<ILogger<MembershipController>>();
-        _controller = new MembershipController(_memberServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        _controller = new MembershipController(_memberServiceMock.Object, _mapperMock.Object, _loggerMock.Object, _stripePaymentService.Object);
     }
 
     [Fact]
