@@ -4,13 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Application.Services;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
 //[Authorize]
-[Route("api/[controller]")]
+[Route("api/memberships")]
 public class MembershipController(
     IMemberService memberService,
     IMapper mapper,
@@ -42,50 +43,100 @@ public class MembershipController(
         }
     }
 
+    // Pseudocode plan:
+    // 1. Update CreateCheckoutSession in IStripePaymentService to accept success and cancel URLs.
+    // 2. In CreateMembershipAsync, build absolute URLs for success and failure (cancel) endpoints.
+    // 3. Pass these URLs to CreateCheckoutSession.
+    // 4. Implement [HttpGet] endpoints for /api/memberships/payment-success and /api/memberships/payment-failure to handle Stripe redirects.
+
     [HttpPost]
     public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
     {
         try
         {
-            var membertoFetch = membershipToAdd.ConvertToDto();
+            if (membershipToAdd == null ||
+                string.IsNullOrWhiteSpace(membershipToAdd.MemberFirstName) ||
+                string.IsNullOrWhiteSpace(membershipToAdd.MemberLastName) ||
+                membershipToAdd.Amount == null ||
+                string.IsNullOrWhiteSpace(membershipToAdd.ContributionName))
+            {
+                logger.LogWarning("Invalid membership contribution data provided.");
+                return BadRequest("Invalid membership contribution data.");
+            }
 
-            var member = await memberService.RetrieveMember(membertoFetch.FirstName!, membertoFetch.LastName!);
+            var member = await memberService.RetrieveMember(membershipToAdd.MemberFirstName, membershipToAdd.MemberLastName);
             if (member == null)
             {
                 logger.LogInformation("No member found");
-                return NotFound();
+                return NotFound("Member not found.");
             }
-            var membership = membershipToAdd.ConvertToDto(member);
 
-            //If your payment flow is asynchronous (e.g., requires user action), you may need to handle webhooks or polling for payment confirmation before creating the membership.
-            var paymentIntent = await paymentService.CreatePaymentIntent(membershipToAdd.Amount, membershipToAdd.Currency);
+            var contributorName = $"{member.FirstName} {member.LastName}";
 
-            if (paymentIntent is null)
+            // Build absolute URLs for success and cancel endpoints
+            var request = HttpContext.Request;
+            var baseUrl = $"{request.Scheme}://{request.Host}";
+            var successUrl = $"{baseUrl}/api/memberships/payment-success";
+            var cancelUrl = $"{baseUrl}/api/memberships/payment-failure";
+
+            // Update your payment service to accept these URLs
+            var (paymentSession, clientSecret) = await paymentService.CreateCheckoutSession(
+                membershipToAdd.Amount,
+                membershipToAdd.Currency,
+                contributorName,
+                successUrl,
+                cancelUrl
+            );
+
+            if (paymentSession == null)
             {
-                logger.LogWarning("Payment intent creation failed.");
+                logger.LogWarning("Payment session creation failed.");
                 return BadRequest("Payment could not be processed.");
             }
-            /// One of: <c>canceled</c>, <c>processing</c>, <c>requires_action</c>,
-            /// <c>requires_capture</c>, <c>requires_confirmation</c>, <c>requires_payment_method</c>,
-            /// or <c>succeeded</c>.
 
-            //if (!string.Equals(paymentIntent.Status, "succeeded", StringComparison.OrdinalIgnoreCase))
-            //{
-            //    logger.LogWarning("Payment was not successful. Status: {Status}", paymentIntent.Status);
-            //    return BadRequest($"Payment was not successful. Status: {paymentIntent.Status}");
-            //}
-
-            membership.ClientSecret = paymentIntent.ClientSecret;
+            var membership = new MembershipContribution
+            {
+                ContributionName = membershipToAdd.ContributionName,
+                ClientSecret = clientSecret,
+                MemberId = member.Id,
+                Amount = membershipToAdd.Amount,
+                Currency = membershipToAdd.Currency,
+                DateOfContribution = membershipToAdd.DateOfContribution ?? DateTime.UtcNow
+            };
 
             await memberService.CreateMembership(membership);
 
-            return CreatedAtAction("GetMembershipById", new { id = membership.Id }, membership);
+            var membershipDto = mapper.Map<MembershipContributionReadDto>(membership);
+            membershipDto.ClientSecret = clientSecret;
+            membershipDto.PaymentUrl = paymentSession.Url;
+
+            return CreatedAtAction("GetMembershipById", new { id = membership.Id }, new
+            {
+                Membership = membershipDto,
+                PaymentUrl = paymentSession.Url
+            });
         }
         catch (Exception ex)
         {
             logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
+    }
+
+    // Add endpoints for payment success and failure
+    [HttpGet("payment-success")]
+    public IActionResult PaymentSuccess()
+    {
+        // You can redirect to a Blazor page or return a message
+        // For example, redirect to a Blazor route:
+        return Redirect("/payment-success");
+    }
+
+    [HttpGet("payment-failure")]
+    public IActionResult PaymentFailure()
+    {
+        // You can redirect to a Blazor page or return a message
+        return Redirect("/payment-failure");
     }
 
     [HttpGet]

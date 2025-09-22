@@ -80,6 +80,9 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         }
 
         var contribution = await MemberService.CreateMembershipAsync(Contribution);
+
+        await JSRuntime.InvokeVoidAsync("redirectTo", contribution.PaymentUrl);
+
         Member ??= new MemberRead();
 
         Member.Memberships.Add(contribution);

@@ -1,27 +1,56 @@
 ﻿using Microsoft.Extensions.Options;
 using Stripe;
+using Stripe.Checkout;
 using TogoleseSolidarity.Application.Configurations;
 
 namespace TogoleseSolidarity.Application.Services;
 
 public class StripePaymentService : IStripePaymentService
 {
+    private readonly string _secretKey;
+
     public StripePaymentService(IOptionsSnapshot<StripeSettings> options)
     {
-        StripeConfiguration.ApiKey = options.Value.SecretKey ?? throw new ArgumentNullException(nameof(options));
+        if (options?.Value?.SecretKey == null)
+            throw new ArgumentNullException(nameof(options), "Stripe SecretKey must be provided.");
+
+        _secretKey = options.Value.SecretKey;
+        StripeConfiguration.ApiKey = _secretKey;
     }
 
-    public async Task<PaymentIntent> CreatePaymentIntent(long amount, string currency = "GBP")
+    public async Task<(Session session, string secret)> CreateCheckoutSession(
+        long amount,
+        string currency,
+        string contributorname,
+        string successUrl,
+        string failureUrl)
     {
-        var paymentIntentOptions = new PaymentIntentCreateOptions
+        var sessionOptions = new SessionCreateOptions
         {
-            Amount = amount,
-            Currency = currency,
-            PaymentMethodTypes = new List<string> { "card" }
+            PaymentMethodTypes = new List<string> { "card" },
+            LineItems = new List<SessionLineItemOptions>
+                    {
+                        new SessionLineItemOptions
+                        {
+                            PriceData = new SessionLineItemPriceDataOptions
+                            {
+                                UnitAmount = amount * 100,
+                                Currency = currency,
+                                ProductData = new SessionLineItemPriceDataProductDataOptions
+                                {
+                                    Name = contributorname,
+                                },
+                            },
+                            Quantity = 1,
+                        },
+                    },
+            Mode = "payment",
+            SuccessUrl = successUrl,
+            CancelUrl = failureUrl,
         };
-        var paymentIntentService = new PaymentIntentService();
-        var paymentIntent = await paymentIntentService.CreateAsync(paymentIntentOptions);
-        
-        return paymentIntent;
+
+        var sessionService = new SessionService();
+        var session = await sessionService.CreateAsync(sessionOptions);
+        return (session, _secretKey);
     }
 }

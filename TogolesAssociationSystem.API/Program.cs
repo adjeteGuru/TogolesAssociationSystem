@@ -70,7 +70,6 @@ else
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
-var stripeConfig = builder.Configuration.GetSection("Stripe").Get<StripeSettings>();
 
 //if (stripeConfig != null && !string.IsNullOrEmpty(stripeConfig.SecretKey))
 //{

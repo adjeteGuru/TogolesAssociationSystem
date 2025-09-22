@@ -10,7 +10,7 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/members")]
 public class MemberController(IMemberService memberService, IMapper mapper, ILogger<MemberController> logger) : ControllerBase
 {
     private const int MaxPageSize = 50;
@@ -18,7 +18,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     private const int DefaultPageNumber = 1;
 
     [Authorize(Policy = "AdminPrivilege")]
-    [HttpGet]
+    [HttpGet("get-all-members")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

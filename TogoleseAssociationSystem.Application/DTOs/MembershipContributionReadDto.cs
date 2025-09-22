@@ -10,4 +10,5 @@ public class MembershipContributionReadDto
     public Guid MemberId { get; set; }
     public string? MemberName { get; set; }
     public string? ClientSecret { get; set; }
+    public string? PaymentUrl { get; set; }
 }
