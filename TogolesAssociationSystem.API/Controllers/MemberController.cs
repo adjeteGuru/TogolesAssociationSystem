@@ -18,7 +18,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     private const int DefaultPageNumber = 1;
 
     [Authorize(Policy = "AdminPrivilege")]
-    [HttpGet("get-all-members")]
+    [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

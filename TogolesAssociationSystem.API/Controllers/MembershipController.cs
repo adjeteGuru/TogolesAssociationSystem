@@ -1,7 +1,5 @@
 ﻿using AutoMapper;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Entities;
@@ -18,7 +16,7 @@ public class MembershipController(
     ILogger<MembershipController> logger,
     IStripePaymentService paymentService) : ControllerBase
 {
-    
+
     [HttpGet("{id}", Name = "GetMembershipById")]
     public async Task<IActionResult> GetMembershipById(Guid id)
     {
@@ -42,12 +40,6 @@ public class MembershipController(
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
-
-    // Pseudocode plan:
-    // 1. Update CreateCheckoutSession in IStripePaymentService to accept success and cancel URLs.
-    // 2. In CreateMembershipAsync, build absolute URLs for success and failure (cancel) endpoints.
-    // 3. Pass these URLs to CreateCheckoutSession.
-    // 4. Implement [HttpGet] endpoints for /api/memberships/payment-success and /api/memberships/payment-failure to handle Stripe redirects.
 
     [HttpPost]
     public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
@@ -76,8 +68,10 @@ public class MembershipController(
             // Build absolute URLs for success and cancel endpoints
             var request = HttpContext.Request;
             var baseUrl = $"{request.Scheme}://{request.Host}";
-            var successUrl = $"{baseUrl}/api/memberships/payment-success";
-            var cancelUrl = $"{baseUrl}/api/memberships/payment-failure";
+             var successUrl = "https://localhost:7031/payment-success";
+            var cancelUrl = "https://localhost:7031//payment-failure";
+            //var successUrl = $"{baseUrl}/api/memberships/payment-success";
+            //var cancelUrl = $"{baseUrl}/api/memberships/payment-failure";
 
             // Update your payment service to accept these URLs
             var (paymentSession, clientSecret) = await paymentService.CreateCheckoutSession(

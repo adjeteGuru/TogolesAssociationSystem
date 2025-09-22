@@ -13,7 +13,7 @@ namespace TogoleseSolidarity.API.Controllers;
 public class ClaimController(IMemberService memberService, IMapper mapper, ILogger<ClaimController> logger) : ControllerBase
 {
     [Authorize]
-    [HttpPost("create-claim")]
+    [HttpPost]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

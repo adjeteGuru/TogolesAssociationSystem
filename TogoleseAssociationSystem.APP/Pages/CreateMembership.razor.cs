@@ -5,7 +5,7 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class CreateMembershipComponent : ComponentBase, IDisposable
+public class CreateMembershipComponent : ComponentBase/*, IDisposable*/
 {
     [Inject]
     public NavigationManager Navigation { get; set; }
@@ -28,14 +28,17 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     [Parameter]
     public bool Edit { get; set; }
 
-    [Parameter]
-    public bool IsAlertVisible { get; set; }
+    //[Parameter]
+    //public bool IsAlertVisible { get; set; }
 
     [Parameter]
     public bool IsVisible { get; set; }
 
     [Parameter]
     public MemberRead? Member { get; set; }
+
+    [Parameter]
+    public MembershipContributionReadDto ContributionReadDto { get; set; }
 
     [Parameter]
     public string? AlertMessage { get; set; }
@@ -51,7 +54,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     {
         AlertMessage = string.Empty;
         SetEditMode();
-        AlertService.OnAlert += HandleAlert;
+        //AlertService.OnAlert += HandleAlert;
 
         if (Edit)
         {
@@ -64,11 +67,11 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         }
     }
 
-    private void HandleAlert(string message)
-    {
-        IsAlertVisible = true;
-        AlertMessage = message;
-    }
+    //private void HandleAlert(string message)
+    //{
+    //    IsAlertVisible = true;
+    //    AlertMessage = message;
+    //}
 
     protected async Task Submit()
     {
@@ -79,19 +82,23 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
             return;
         }
 
-        var contribution = await MemberService.CreateMembershipAsync(Contribution);
+        ContributionReadDto = await MemberService.CreateMembershipAsync(Contribution);
+        
+        //Navigation.NavigateTo(contribution.PaymentUrl, forceLoad: true);
 
-        await JSRuntime.InvokeVoidAsync("redirectTo", contribution.PaymentUrl);
+        // await JSRuntime.InvokeVoidAsync("redirectTo", contribution.PaymentUrl);
 
         Member ??= new MemberRead();
 
-        Member.Memberships.Add(contribution);
+        Member.Memberships.Add(ContributionReadDto);
 
-        AlertMessage = $"{contribution.ContributionName} has been added successfully.";
-        AlertService.ShowAlert(AlertMessage);
+        Navigation.NavigateTo(ContributionReadDto.PaymentUrl, forceLoad: true);
+
+        //AlertMessage = $"{ContributionReadDto.ContributionName} has been added successfully.";
+        //AlertService.ShowAlert(AlertMessage);
 
         Reset();
-        Navigation.NavigateTo($"/memberdetail/{contribution.MemberId}/edit");
+        //Navigation.NavigateTo($"/memberdetail/{contribution.MemberId}/edit");
     }
 
     private void Reset()
@@ -118,9 +125,9 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         Contribution.MemberLastName = Member.LastName;
     }
 
-    public void Dispose()
-    {
-        AlertService.OnAlert -= HandleAlert;
-        GC.SuppressFinalize(this);
-    }
+    //public void Dispose()
+    //{
+    //    AlertService.OnAlert -= HandleAlert;
+    //    GC.SuppressFinalize(this);
+    //}
 }
