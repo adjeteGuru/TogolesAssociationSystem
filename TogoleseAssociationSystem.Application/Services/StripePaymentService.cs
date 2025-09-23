@@ -7,18 +7,12 @@ namespace TogoleseSolidarity.Application.Services;
 
 public class StripePaymentService : IStripePaymentService
 {
-    private readonly string _secretKey;
-
     public StripePaymentService(IOptionsSnapshot<StripeSettings> options)
-    {
-        if (options?.Value?.SecretKey == null)
-            throw new ArgumentNullException(nameof(options), "Stripe SecretKey must be provided.");
-
-        _secretKey = options.Value.SecretKey;
-        StripeConfiguration.ApiKey = _secretKey;
+    {         
+        StripeConfiguration.ApiKey = options.Value.SecretKey ?? throw new ArgumentNullException(nameof(options), "Stripe SecretKey must be provided."); ;
     }
 
-    public async Task<(Session session, string secret)> CreateCheckoutSession(
+    public async Task<Session> CreateCheckoutSession(
         long amount,
         string currency,
         string contributorname,
@@ -27,9 +21,9 @@ public class StripePaymentService : IStripePaymentService
     {
         var sessionOptions = new SessionCreateOptions
         {
-            PaymentMethodTypes = new List<string> { "card" },
-            LineItems = new List<SessionLineItemOptions>
-                    {
+            PaymentMethodTypes = ["card"],
+            LineItems =
+                    [
                         new SessionLineItemOptions
                         {
                             PriceData = new SessionLineItemPriceDataOptions
@@ -43,7 +37,7 @@ public class StripePaymentService : IStripePaymentService
                             },
                             Quantity = 1,
                         },
-                    },
+                    ],
             Mode = "payment",
             SuccessUrl = successUrl,
             CancelUrl = failureUrl,
@@ -51,6 +45,6 @@ public class StripePaymentService : IStripePaymentService
 
         var sessionService = new SessionService();
         var session = await sessionService.CreateAsync(sessionOptions);
-        return (session, _secretKey);
+        return session;
     }
 }

@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Application.Services;
@@ -8,7 +9,7 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-//[Authorize]
+[Authorize]
 [Route("api/memberships")]
 public class MembershipController(
     IMemberService memberService,
@@ -20,6 +21,7 @@ public class MembershipController(
     [HttpGet("{id}", Name = "GetMembershipById")]
     public async Task<IActionResult> GetMembershipById(Guid id)
     {
+        logger.LogInformation($"Request received to get membership contribution with id: {id}");
         try
         {
             var membership = await memberService.GetMembershipByIdAsync(id);
@@ -31,6 +33,8 @@ public class MembershipController(
             }
 
             var membershipDto = mapper.Map<MembershipContributionReadDto>(membership);
+
+            logger.LogInformation($"Membership with id: {id} found.");
 
             return Ok(membershipDto);
         }
@@ -44,6 +48,8 @@ public class MembershipController(
     [HttpPost]
     public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
     {
+        logger.LogInformation("Request received to create a new membership contribution.");
+        
         try
         {
             if (membershipToAdd == null ||
@@ -63,18 +69,15 @@ public class MembershipController(
                 return NotFound("Member not found.");
             }
 
+            logger.LogInformation($"Member with id {member.Id} found.");
+
             var contributorName = $"{member.FirstName} {member.LastName}";
 
-            // Build absolute URLs for success and cancel endpoints
-            var request = HttpContext.Request;
-            var baseUrl = $"{request.Scheme}://{request.Host}";
-             var successUrl = "https://localhost:7031/payment-success";
-            var cancelUrl = "https://localhost:7031//payment-failure";
-            //var successUrl = $"{baseUrl}/api/memberships/payment-success";
-            //var cancelUrl = $"{baseUrl}/api/memberships/payment-failure";
+            // Set success and cancel URLs to Blazor client-side routes
+            var successUrl = "https://localhost:7031/payment-result?status=success";
+            var cancelUrl = "https://localhost:7031/payment-result?status=failure";
 
-            // Update your payment service to accept these URLs
-            var (paymentSession, clientSecret) = await paymentService.CreateCheckoutSession(
+            var paymentSession = await paymentService.CreateCheckoutSession(
                 membershipToAdd.Amount,
                 membershipToAdd.Currency,
                 contributorName,
@@ -88,10 +91,11 @@ public class MembershipController(
                 return BadRequest("Payment could not be processed.");
             }
 
+            logger.LogInformation($"Payment session with id: {paymentSession.Id} created successfully.");
+
             var membership = new MembershipContribution
             {
                 ContributionName = membershipToAdd.ContributionName,
-                ClientSecret = clientSecret,
                 MemberId = member.Id,
                 Amount = membershipToAdd.Amount,
                 Currency = membershipToAdd.Currency,
@@ -100,9 +104,18 @@ public class MembershipController(
 
             await memberService.CreateMembership(membership);
 
-            var membershipDto = mapper.Map<MembershipContributionReadDto>(membership);
-            membershipDto.ClientSecret = clientSecret;
-            membershipDto.PaymentUrl = paymentSession.Url;
+            logger.LogInformation($"Membership contribution is created successfully for member id: {member.Id}.");
+
+            var membershipDto = new MembershipContributionReadDto
+            {
+                Id = membership.Id,
+                MemberId = member.Id,
+                ContributionName = membership.ContributionName,
+                Amount = membership.Amount,
+                Currency = membership.Currency,
+                DateOfContribution = membership.DateOfContribution,
+                PaymentUrl = paymentSession.Url
+            };
 
             return CreatedAtAction("GetMembershipById", new { id = membership.Id }, new
             {
@@ -117,25 +130,11 @@ public class MembershipController(
         }
     }
 
-    // Add endpoints for payment success and failure
-    [HttpGet("payment-success")]
-    public IActionResult PaymentSuccess()
-    {
-        // You can redirect to a Blazor page or return a message
-        // For example, redirect to a Blazor route:
-        return Redirect("/payment-success");
-    }
-
-    [HttpGet("payment-failure")]
-    public IActionResult PaymentFailure()
-    {
-        // You can redirect to a Blazor page or return a message
-        return Redirect("/payment-failure");
-    }
-
     [HttpGet]
     public async Task<IActionResult> GetAllMembershipsAsync()
     {
+        logger.LogInformation("Request received to get all membership contributions.");
+
         List<MembershipContributionReadDto> membershipsRead = [];
         try
         {
@@ -148,6 +147,9 @@ public class MembershipController(
             }
             var membershipsDtos = mapper.Map<IEnumerable<MembershipContributionReadDto>>(memberships);
             membershipsRead = [.. membershipsDtos];
+
+            logger.LogInformation($"{membershipsRead.Count} memberships found.");
+
             return Ok(membershipsRead);
         }
         catch (Exception ex)

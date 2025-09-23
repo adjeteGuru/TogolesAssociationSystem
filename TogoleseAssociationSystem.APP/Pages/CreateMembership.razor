@@ -3,20 +3,20 @@
 @attribute [Authorize]
 @inherits CreateMembershipComponent
 
-@* @if (IsAlertVisible)
+@if (IsAlertVisible)
 {
     <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
         @AlertMessage
     </div>
-} *@
+}
 <div class="my-3 d-flex flex-wrap justify-content-between">
 
     <h3 class="nav-link">Add Member's contribution</h3>
 </div>
 <hr />
-@if (Contribution != null)
+@if (ContributionToAdd != null)
 {
-    <EditForm Model="@Contribution" OnValidSubmit="Submit">
+    <EditForm Model="@ContributionToAdd" OnValidSubmit="Submit">
         <DataAnnotationsValidator />
 
         <div class="mb-4 row">
@@ -24,31 +24,31 @@
                 <label for="inputCity"><b>Contribution purpose</b></label>
                 <InputText id="Title"
                            class="form-control form-control-lg"
-                           @bind-Value="Contribution.ContributionName" />
-                <ValidationMessage For="() => Contribution.ContributionName" />
+                           @bind-Value="ContributionToAdd.ContributionName" />
+                <ValidationMessage For="() => ContributionToAdd.ContributionName" />
             </div>
             <div class="form-group col-md-2">
                 <label for="inputZip"><b>Amount contributed</b></label>
                 <InputNumber id="Amount"
                              class="form-control form-control-lg"
-                             @bind-Value="Contribution.Amount" />
-                <ValidationMessage For="() => Contribution.Amount" />
+                             @bind-Value="ContributionToAdd.Amount" />
+                <ValidationMessage For="() => ContributionToAdd.Amount" />
             </div>
             <div class="form-group col-md-3">
                 <label for="inputCity"><b>Member Firstname</b></label>
                 <InputText id="Title"
                            class="form-control form-control-lg"
-                           @bind-Value="Contribution.MemberFirstName"
+                           @bind-Value="ContributionToAdd.MemberFirstName"
                            disabled="@Edit" />
-                <ValidationMessage For="() => Contribution.MemberFirstName" />
+                <ValidationMessage For="() => ContributionToAdd.MemberFirstName" />
             </div>
             <div class="form-group col-md-3">
                 <label for="inputCity"><b>Member Surname</b></label>
                 <InputText id="Title"
                            class="form-control form-control-lg"
-                           @bind-Value="Contribution.MemberLastName"
+                           @bind-Value="ContributionToAdd.MemberLastName"
                            disabled="@Edit" />
-                <ValidationMessage For="() => Contribution.MemberLastName" />
+                <ValidationMessage For="() => ContributionToAdd.MemberLastName" />
             </div>
         </div>
         <div class="mb-3 row">
@@ -56,8 +56,8 @@
                 <label for="inputCity"><b>Date of Contribution</b></label>
                 <InputDate id="DateOfBirth"
                            class="form-control-lg"
-                           @bind-Value="Contribution.DateOfContribution" />
-                <ValidationMessage For="() => Contribution.DateOfContribution" />
+                           @bind-Value="ContributionToAdd.DateOfContribution" />
+                <ValidationMessage For="() => ContributionToAdd.DateOfContribution" />
             </div>
         </div>
     

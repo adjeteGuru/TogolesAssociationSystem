@@ -5,7 +5,7 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class CreateMembershipComponent : ComponentBase/*, IDisposable*/
+public class CreateMembershipComponent : ComponentBase, IDisposable
 {
     [Inject]
     public NavigationManager Navigation { get; set; }
@@ -23,22 +23,19 @@ public class CreateMembershipComponent : ComponentBase/*, IDisposable*/
     public Guid Id { get; set; }
 
     [Parameter]
-    public MembershipContributionToAdd Contribution { get; set; }
+    public MembershipContributionToAdd ContributionToAdd { get; set; }
 
     [Parameter]
     public bool Edit { get; set; }
 
-    //[Parameter]
-    //public bool IsAlertVisible { get; set; }
+    [Parameter]
+    public bool IsAlertVisible { get; set; }
 
     [Parameter]
     public bool IsVisible { get; set; }
 
     [Parameter]
     public MemberRead? Member { get; set; }
-
-    [Parameter]
-    public MembershipContributionReadDto ContributionReadDto { get; set; }
 
     [Parameter]
     public string? AlertMessage { get; set; }
@@ -48,13 +45,13 @@ public class CreateMembershipComponent : ComponentBase/*, IDisposable*/
 
     protected override void OnInitialized()
     {
-        Contribution = new MembershipContributionToAdd();
+        ContributionToAdd = new MembershipContributionToAdd();
     }
     protected override async Task OnParametersSetAsync()
     {
         AlertMessage = string.Empty;
         SetEditMode();
-        //AlertService.OnAlert += HandleAlert;
+        AlertService.OnAlert += HandleAlert;
 
         if (Edit)
         {
@@ -63,47 +60,41 @@ public class CreateMembershipComponent : ComponentBase/*, IDisposable*/
         }
         else
         {
-            Contribution = new MembershipContributionToAdd();
+            ContributionToAdd = new MembershipContributionToAdd();
         }
     }
 
-    //private void HandleAlert(string message)
-    //{
-    //    IsAlertVisible = true;
-    //    AlertMessage = message;
-    //}
+    private void HandleAlert(string message)
+    {
+        IsAlertVisible = true;
+        AlertMessage = message;
+    }
 
     protected async Task Submit()
     {
         isSubmitting = true;
 
-        if (Contribution.MemberId == Guid.Empty && string.IsNullOrEmpty(Contribution.ContributionName))
+        if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.ContributionName))
         {
             return;
         }
 
-        ContributionReadDto = await MemberService.CreateMembershipAsync(Contribution);
-        
-        //Navigation.NavigateTo(contribution.PaymentUrl, forceLoad: true);
-
-        // await JSRuntime.InvokeVoidAsync("redirectTo", contribution.PaymentUrl);
-
+       var contributionReadDto = await MemberService.CreateMembershipAsync(ContributionToAdd);
+ 
         Member ??= new MemberRead();
 
-        Member.Memberships.Add(ContributionReadDto);
+        Member.Memberships.Add(contributionReadDto);
 
-        Navigation.NavigateTo(ContributionReadDto.PaymentUrl, forceLoad: true);
-
-        //AlertMessage = $"{ContributionReadDto.ContributionName} has been added successfully.";
-        //AlertService.ShowAlert(AlertMessage);
+        Navigation.NavigateTo(contributionReadDto.PaymentUrl, forceLoad: true);
 
         Reset();
-        //Navigation.NavigateTo($"/memberdetail/{contribution.MemberId}/edit");
+        AlertService.ShowAlert(AlertMessage);
+        //Navigation.NavigateTo($"/memberdetail/{ContributionReadDto.MemberId}/edit");
     }
 
     private void Reset()
     {
-        Contribution = new MembershipContributionToAdd();
+        ContributionToAdd = new MembershipContributionToAdd();
         isSubmitting = false;
         StateHasChanged();
     }
@@ -121,13 +112,13 @@ public class CreateMembershipComponent : ComponentBase/*, IDisposable*/
 
     private void SetCurrentMemberToContributeDetails()
     {
-        Contribution.MemberFirstName = Member.FirstName;
-        Contribution.MemberLastName = Member.LastName;
+        ContributionToAdd.MemberFirstName = Member.FirstName;
+        ContributionToAdd.MemberLastName = Member.LastName;
     }
 
-    //public void Dispose()
-    //{
-    //    AlertService.OnAlert -= HandleAlert;
-    //    GC.SuppressFinalize(this);
-    //}
+    public void Dispose()
+    {
+        AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
+    }
 }

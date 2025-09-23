@@ -109,18 +109,6 @@ public static class MemberExtensions
         };
     }
 
-    public static MembershipContribution ConvertToDto(this MembershipContributionToAdd membership, Member member)
-    {
-        return new MembershipContribution()
-        {
-            ContributionName = membership.ContributionName,
-            Amount = membership.Amount,
-            Currency = membership.Currency,
-            DateOfContribution = membership.DateOfContribution,
-            MemberId = member.Id
-        };
-    }
-
     public static Claim ConvertToDto(this ClaimToAdd claim, Member member)
     {
         return new Claim()
