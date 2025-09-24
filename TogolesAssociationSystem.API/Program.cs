@@ -294,7 +294,7 @@ app.UseCors(
     policy => policy
     .WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
     .AllowAnyMethod()
-    .WithHeaders(HeaderNames.ContentType, HeaderNames.Authorization)
+    .AllowAnyHeader()
     .AllowCredentials());
 
 app.UseAuthentication();
