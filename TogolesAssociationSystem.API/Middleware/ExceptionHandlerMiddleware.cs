@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Stripe;
 using TogoleseSolidarity.API.Exceptions;
 
 namespace TogoleseSolidarity.API.Middleware;
@@ -20,6 +21,11 @@ public class ExceptionHandlerMiddleware(RequestDelegate next, ILogger<ExceptionH
         {
             ResetResponse(context.Response, StatusCodes.Status404NotFound, ex);
             Log(LogLevel.Warning, ex);
+        }
+        catch (StripeException ex)
+        {
+            ResetResponse(context.Response, StatusCodes.Status500InternalServerError, ex);
+            Log(LogLevel.Error, ex);
         }
         catch (Exception ex)
         {

@@ -12,9 +12,9 @@ namespace TogoleseSolidarity.Core.ServiceProvider;
 
 public class MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger, IAccessTokenProvider tokenProvider) : IMemberService
 {
-    private static readonly string RequestUri = "api/member";
-    private static readonly string MembershipUri = "api/membership";
-    private static readonly string ClaimUri = "api/claim";
+    private static readonly string RequestUri = "api/members";
+    private static readonly string MembershipUri = "api/memberships";
+    private static readonly string ClaimUri = "api/claims";
 
     public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname, string? email = null)
     {

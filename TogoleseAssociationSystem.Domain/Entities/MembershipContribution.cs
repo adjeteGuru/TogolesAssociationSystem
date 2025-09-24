@@ -7,7 +7,9 @@ public class MembershipContribution() : BaseEntity
     [Required]
     [MaxLength(100)]
     public string ContributionName { get; set; } = string.Empty;
-    public decimal Amount { get; set; }
+    public long Amount { get; set; }
+    public string? Currency { get; set; }
     public DateTime? DateOfContribution { get; set; }
     public Guid MemberId { get; set; }
+    public string? ClientSecret { get; set; }
 }

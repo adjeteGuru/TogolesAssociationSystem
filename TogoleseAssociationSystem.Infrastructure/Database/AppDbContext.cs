@@ -81,7 +81,7 @@ public class AppDbContext : DbContext
 
         builder.Entity<MembershipContribution>()
             .Property(mc => mc.Amount)
-            .HasColumnType("decimal(5,2)");
+            .HasColumnType("bigint");
 
         builder.Entity<MembershipContribution>()
            .HasData(
@@ -89,7 +89,7 @@ public class AppDbContext : DbContext
                 {
                     Id = Guid.Parse("0d32dd18-4be0-4a8d-9187-741f6e98ade7"),
                     ContributionName = "Mr Brown funeral",
-                    Amount = 10,
+                    Amount = 500,
                     DateOfContribution = new DateTime(2023, 01, 15),
                     MemberId = Guid.Parse("f854fea5-35bd-4db4-9dc7-175b92e0cdc8")
                 },
@@ -97,7 +97,7 @@ public class AppDbContext : DbContext
                 {
                     Id = Guid.Parse("d61ff624-9498-4d9c-a008-8863e1fe540b"),
                     ContributionName = "Bartelemy Stroke",
-                    Amount = 10,
+                    Amount = 500,
                     DateOfContribution = new DateTime(2024, 12, 12),
                     MemberId = Guid.Parse("6451870a-f428-48b4-a839-1635b8cfd98a")
                 },
@@ -105,7 +105,7 @@ public class AppDbContext : DbContext
                 {
                     Id = Guid.Parse("c38aae83-415a-4817-a364-a0af9491a5dd"),
                     ContributionName = "John Illness",
-                    Amount = 10,
+                    Amount = 1000,
                     DateOfContribution = new DateTime(2025, 06, 25),
                     MemberId = Guid.Parse("d050288a-90f0-4066-a266-aff20730d1c9")
                 });

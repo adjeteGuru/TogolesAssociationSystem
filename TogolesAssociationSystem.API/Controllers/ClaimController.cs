@@ -9,7 +9,7 @@ namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
 [Authorize]
-[Route("api/[controller]")]
+[Route("api/claims")]
 public class ClaimController(IMemberService memberService, IMapper mapper, ILogger<ClaimController> logger) : ControllerBase
 {
     [Authorize]
@@ -19,6 +19,8 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> MakeAClaimAsync(ClaimToAdd claimToAdd)
     {
+        logger.LogInformation("Request received to create a new claim.");
+
         try
         {
             var membertoFetch = claimToAdd.ConvertToDto();
@@ -36,9 +38,13 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
                 return NotFound();
             }
 
+            logger.LogInformation($"Member with id {member.Id} found.");
+
             var claim = claimToAdd.ConvertToDto(member);
 
             await memberService.CreateClaimAsync(claim);
+
+            logger.LogInformation($"Claim created successfully with id: {claim.Id}");
 
             return Ok(claim);
         }
@@ -56,6 +62,7 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetClaimByIdAsync(Guid id)
     {
+        logger.LogInformation($"Request received to get claim with id: {id}");
         try
         {
             var claim = await memberService.GetClaimByIdAsync(id);
@@ -65,6 +72,7 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
                 return NotFound();
             }
 
+            logger.LogInformation($"Claim with id: {id} found.");
             return Ok(claim);
         }
         catch (Exception ex)

@@ -23,7 +23,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     public Guid Id { get; set; }
 
     [Parameter]
-    public MembershipContributionToAdd Contribution { get; set; }
+    public MembershipContributionToAdd ContributionToAdd { get; set; }
 
     [Parameter]
     public bool Edit { get; set; }
@@ -45,7 +45,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
-        Contribution = new MembershipContributionToAdd();
+        ContributionToAdd = new MembershipContributionToAdd();
     }
     protected override async Task OnParametersSetAsync()
     {
@@ -60,7 +60,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         }
         else
         {
-            Contribution = new MembershipContributionToAdd();
+            ContributionToAdd = new MembershipContributionToAdd();
         }
     }
 
@@ -74,26 +74,27 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     {
         isSubmitting = true;
 
-        if (Contribution.MemberId == Guid.Empty && string.IsNullOrEmpty(Contribution.ContributionName))
+        if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.ContributionName))
         {
             return;
         }
 
-        var contribution = await MemberService.CreateMembershipAsync(Contribution);
+       var contributionReadDto = await MemberService.CreateMembershipAsync(ContributionToAdd);
+ 
         Member ??= new MemberRead();
 
-        Member.Memberships.Add(contribution);
+        Member.Memberships.Add(contributionReadDto);
 
-        AlertMessage = $"{contribution.ContributionName} has been added successfully.";
-        AlertService.ShowAlert(AlertMessage);
+        Navigation.NavigateTo(contributionReadDto.PaymentUrl, forceLoad: true);
 
         Reset();
-        Navigation.NavigateTo($"/memberdetail/{contribution.MemberId}/edit");
+        AlertService.ShowAlert(AlertMessage);
+        //Navigation.NavigateTo($"/memberdetail/{ContributionReadDto.MemberId}/edit");
     }
 
     private void Reset()
     {
-        Contribution = new MembershipContributionToAdd();
+        ContributionToAdd = new MembershipContributionToAdd();
         isSubmitting = false;
         StateHasChanged();
     }
@@ -111,8 +112,8 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     private void SetCurrentMemberToContributeDetails()
     {
-        Contribution.MemberFirstName = Member.FirstName;
-        Contribution.MemberLastName = Member.LastName;
+        ContributionToAdd.MemberFirstName = Member.FirstName;
+        ContributionToAdd.MemberLastName = Member.LastName;
     }
 
     public void Dispose()

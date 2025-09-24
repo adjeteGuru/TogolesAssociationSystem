@@ -10,7 +10,7 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/members")]
 public class MemberController(IMemberService memberService, IMapper mapper, ILogger<MemberController> logger) : ControllerBase
 {
     private const int MaxPageSize = 50;
@@ -96,6 +96,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 return NotFound();
             }
             var memberDto = mapper.Map<MemberRead>(member);
+            logger.LogInformation("Member with ID: {Id} successfully found", id);
             return Ok(memberDto);
         }
         catch (Exception ex)
@@ -122,17 +123,13 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
         }
         try
         {
-            // Check for existing member to ensure idempotency
             var existingMemberId = await memberService.CheckExistMemberByDetailsAsync(
                 memberToAdd.FirstName, memberToAdd.LastName, memberToAdd.Email);
 
             if (existingMemberId is not null && existingMemberId != Guid.Empty)
             {
                 logger.LogInformation("Member already exists with ID: {Id}", existingMemberId);
-                // Option 1: Return 409 Conflict
-                // return Conflict($"Member already exists with ID: {existingMemberId}");
 
-                // Option 2: Return 200 OK with existing member ID
                 return Ok(new { Id = existingMemberId });
             }
             var member = mapper.Map<Member>(memberToAdd);
@@ -167,6 +164,8 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 logger.LogInformation("No member found with name: {FirstName} {LastName} and email: {Email}", firstname, lastname, email);
                 return NotFound();
             }
+
+            logger.LogInformation("Member found with ID: {Id}", memberId);
             return Ok(memberId);
         }
         catch (Exception ex)
@@ -202,6 +201,8 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 logger.LogInformation("No member found with ID: {Id}", id);
                 return NotFound();
             }
+
+            logger.LogInformation("Member with ID: {Id} found. Proceeding with update.", id);
 
             mapper.Map(memberUpdate, existingMember);
 
