@@ -13,11 +13,8 @@ public class PrivilegeHandler(IMemberService serviceProvider) : AuthorizationHan
             return Task.CompletedTask;
         }
 
-        //var email = httpContext.User.Claims.FirstOrDefault(c => c.Type == "emails")?.Value?.Trim('[', ']');
-
         var email = httpContext.User.Claims
-         .FirstOrDefault(c => c.Type == "emails" || c.Type == "emailaddress")
-         ?.Value.Trim('[', ']');
+         .FirstOrDefault(c => c.Type == "emailaddress" || c.Type == "emails")?.Value.Trim('[', ']');
 
         if (string.IsNullOrEmpty(email))
         {

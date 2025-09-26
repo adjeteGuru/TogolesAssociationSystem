@@ -93,9 +93,9 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         return await memberRepository.GetClaimsAsync();
     }
 
-    public Task CreateClaimAsync(Claim claim)
+    public async Task CreateClaimAsync(Claim claim)
     {
-        return memberRepository.CreateClaimAsync(claim);
+        await memberRepository.CreateClaimAsync(claim);
     }
 
     public async Task<IEnumerable<Claim?>> GetClaimsByMemberIdAsync(Guid id)
@@ -131,5 +131,10 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
             }
         }
         return member;
+    }
+
+    public async Task MarkContributionAsPaidAsync(Guid contributionId)
+    {
+        await memberRepository.MarkContributionAsPaidAsync(contributionId);
     }
 }

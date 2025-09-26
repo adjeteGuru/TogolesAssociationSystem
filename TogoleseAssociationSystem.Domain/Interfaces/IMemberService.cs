@@ -19,4 +19,5 @@ public interface IMemberService
     Task<IEnumerable<Claim?>> GetClaimsByMemberIdAsync(Guid id);
     Task<Guid?> CheckExistMemberByDetailsAsync(string? firstname = null, string? lastname = null, string? email = null);
     Task<Member?> GetMemberByEmail(string email);
+    Task MarkContributionAsPaidAsync(Guid guid);
 }

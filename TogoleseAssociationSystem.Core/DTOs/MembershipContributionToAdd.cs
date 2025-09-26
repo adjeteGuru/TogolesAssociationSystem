@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using TogoleseSolidarity.Core.Models;
 
 namespace TogoleseSolidarity.Core.DTOs;
 
@@ -10,7 +11,6 @@ public class MembershipContributionToAdd
 
     [Required(ErrorMessage = "Amount is required.")]
     public long? Amount { get; set; }
-
     public string? Currency { get; set; } = "GBP";
 
     [Required(ErrorMessage = "Date of Contribution is required.")]
@@ -22,4 +22,8 @@ public class MembershipContributionToAdd
 
     [Required(ErrorMessage = "Member last name is required.")]
     public string? MemberLastName { get; set; }
+
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
+
+   // public string PaymentIntentId { get; set; } = string.Empty;
 }

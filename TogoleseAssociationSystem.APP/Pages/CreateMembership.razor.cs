@@ -40,6 +40,9 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     [Parameter]
     public string? AlertMessage { get; set; }
 
+    [Parameter]
+    public Guid ContributionId { get; set; }
+
     protected bool isSubmitting = false;
 
 
@@ -79,8 +82,10 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
             return;
         }
 
-       var contributionReadDto = await MemberService.CreateMembershipAsync(ContributionToAdd);
- 
+        var contributionReadDto = await MemberService.CreateMembershipAsync(ContributionToAdd);
+        
+        ContributionId = contributionReadDto.Id;
+
         Member ??= new MemberRead();
 
         Member.Memberships.Add(contributionReadDto);
@@ -88,8 +93,6 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         Navigation.NavigateTo(contributionReadDto.PaymentUrl, forceLoad: true);
 
         Reset();
-        AlertService.ShowAlert(AlertMessage);
-        //Navigation.NavigateTo($"/memberdetail/{ContributionReadDto.MemberId}/edit");
     }
 
     private void Reset()

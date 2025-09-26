@@ -268,4 +268,11 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     {
         return member == null || !member.IsActive || member.TotalClaimRemain <= 0;
     }
+
+    public async Task MarkContributionAsPaidAsync(Guid contributionId)
+    {
+        await dbContext.MembershipContributions
+            .Where(c => c.Id == contributionId)
+            .ExecuteUpdateAsync(c => c.SetProperty(p => p.PaymentStatus, PaymentStatus.Completed));
+    }
 }

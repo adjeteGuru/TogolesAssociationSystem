@@ -148,7 +148,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 9, 26, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -169,7 +169,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 9, 26, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -190,7 +190,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 9, 26, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
@@ -210,9 +210,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<long>("Amount")
                         .HasColumnType("bigint");
 
-                    b.Property<string>("ClientSecret")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("ContributionName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -227,6 +224,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<Guid>("MemberId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("PaymentStatus")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("MemberId");
@@ -237,26 +237,29 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         new
                         {
                             Id = new Guid("0d32dd18-4be0-4a8d-9187-741f6e98ade7"),
-                            Amount = 500L,
+                            Amount = 5L,
                             ContributionName = "Mr Brown funeral",
                             DateOfContribution = new DateTime(2023, 1, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8")
+                            MemberId = new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"),
+                            PaymentStatus = 1
                         },
                         new
                         {
                             Id = new Guid("d61ff624-9498-4d9c-a008-8863e1fe540b"),
-                            Amount = 500L,
+                            Amount = 5L,
                             ContributionName = "Bartelemy Stroke",
                             DateOfContribution = new DateTime(2024, 12, 12, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("6451870a-f428-48b4-a839-1635b8cfd98a")
+                            MemberId = new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"),
+                            PaymentStatus = 1
                         },
                         new
                         {
                             Id = new Guid("c38aae83-415a-4817-a364-a0af9491a5dd"),
-                            Amount = 1000L,
+                            Amount = 10L,
                             ContributionName = "John Illness",
                             DateOfContribution = new DateTime(2025, 6, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("d050288a-90f0-4066-a266-aff20730d1c9")
+                            MemberId = new Guid("d050288a-90f0-4066-a266-aff20730d1c9"),
+                            PaymentStatus = 1
                         });
                 });
 

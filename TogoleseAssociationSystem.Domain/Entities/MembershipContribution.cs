@@ -11,5 +11,5 @@ public class MembershipContribution() : BaseEntity
     public string? Currency { get; set; }
     public DateTime? DateOfContribution { get; set; }
     public Guid MemberId { get; set; }
-    public string? ClientSecret { get; set; }
+    public PaymentStatus? PaymentStatus { get; set; }
 }

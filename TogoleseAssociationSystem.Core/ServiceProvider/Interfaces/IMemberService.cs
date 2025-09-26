@@ -16,4 +16,5 @@ public interface IMemberService
     Task<ClaimReadDto> GetClaimByIdAsync(Guid id);
     Task<IEnumerable<ClaimReadDto>> GetClaimsByMemberIdAsync(Guid id);
     Task UpdateClaimAsync(ClaimToUpdate claim);
+    Task ConfirmMembershipPaymentAsync(MembershipContributionToUpdate membershipToUpdate);
 }

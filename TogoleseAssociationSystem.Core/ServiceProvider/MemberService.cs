@@ -478,6 +478,41 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         return [];
     }
 
+    public async Task ConfirmMembershipPaymentAsync(MembershipContributionToUpdate contributionToUpdate)
+    {
+        logger.LogInformation("Request received to confirm membership payment for contribution ID: {ContributionId}", contributionToUpdate.Id);
+        try
+        {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+
+            var httpResponse = await httpClient.PostAsJsonAsync($"{MembershipUri}/create-webhook", contributionToUpdate);
+            
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+            }
+
+            logger.LogInformation("Successfully confirmed membership payment for contribution ID: {ContributionId}", contributionToUpdate.Id);
+
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            //var membershipDto = JsonConvert.DeserializeObject<MembershipContributionReadDto>(stringContent);
+           
+            //return membershipDto ?? new MembershipContributionReadDto();
+        }
+        catch (Exception)
+        {
+            logger.LogError("Error confirming membership payment for contribution ID: {ContributionId}", contributionToUpdate.Id);
+
+            alertService.ShowAlert("An error occurred while confirming the payment.");
+        }
+
+        //return new MembershipContributionReadDto();
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)

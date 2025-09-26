@@ -3,12 +3,12 @@
 @attribute [Authorize]
 @inherits CreateMembershipComponent
 
-@if (IsAlertVisible)
+@* @if (IsAlertVisible)
 {
     <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
         @AlertMessage
     </div>
-}
+} *@
 <div class="my-3 d-flex flex-wrap justify-content-between">
 
     <h3 class="nav-link">Add Member's contribution</h3>

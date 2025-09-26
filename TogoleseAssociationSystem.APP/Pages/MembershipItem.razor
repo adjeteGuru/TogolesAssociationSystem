@@ -2,5 +2,6 @@
 <tr>
     <td>@Membership.ContributionName</td>
     <td>@Membership.Amount</td>
+    <td>@Membership.PaymentStatus.ToString()</td>
     <td>@(Membership.DateOfContribution.HasValue ? Membership.DateOfContribution.Value.ToString("dd-MMM-yyyy") : "N/A")</td>
 </tr>
