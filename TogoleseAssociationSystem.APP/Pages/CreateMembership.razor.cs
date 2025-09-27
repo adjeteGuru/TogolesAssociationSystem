@@ -11,6 +11,9 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     public NavigationManager Navigation { get; set; }
 
     [Inject]
+    public IMembershipService MembershipService { get; set; }
+
+    [Inject]
     public IMemberService MemberService { get; set; }
 
     [Inject]
@@ -82,7 +85,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
             return;
         }
 
-        var contributionReadDto = await MemberService.CreateMembershipAsync(ContributionToAdd);
+        var contributionReadDto = await MembershipService.CreateMembershipAsync(ContributionToAdd);
         
         ContributionId = contributionReadDto.Id;
 

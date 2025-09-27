@@ -1,4 +1,5 @@
-﻿using AutoMapper;
+﻿using Asp.Versioning;
+using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.API.Extensions;
@@ -9,11 +10,12 @@ namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
 [Authorize]
-[Route("api/claims")]
+[ApiVersion(1)]
+[Route("api/v{version:apiVersion}/claims")]
 public class ClaimController(IMemberService memberService, IMapper mapper, ILogger<ClaimController> logger) : ControllerBase
 {
     [Authorize]
-    [HttpPost]
+    [HttpPost("create-claim")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

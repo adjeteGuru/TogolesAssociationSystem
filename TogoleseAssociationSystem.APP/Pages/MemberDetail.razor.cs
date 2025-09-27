@@ -6,7 +6,7 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class MemberDetailComponent : ComponentBase
+public class MemberDetailComponent : ComponentBase, IDisposable
 {
     [Inject]
     public IMemberService MemberService { get; set; }
@@ -147,8 +147,9 @@ public class MemberDetailComponent : ComponentBase
         TotalCount = Member.Memberships.Sum(m => m.Amount);
     }
 
-    public void UnsubscribeAlert()
+    public void Dispose()
     {
         AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
     }
 }

@@ -8,13 +8,13 @@ namespace TogoleseSolidarity.APP.Pages;
 public class PaymentSuccessComponent : ComponentBase
 {
     [Inject]
-    public IMemberService MemberService { get; set; }
+    public IMembershipService MembersipService { get; set; }
 
     [Parameter]
     public Guid ContributionId { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
-        await MemberService.ConfirmMembershipPaymentAsync(new MembershipContributionToUpdate { Id = ContributionId });
+        await MembersipService.ConfirmMembershipPaymentAsync(new MembershipContributionToUpdate { Id = ContributionId });
     }
 }

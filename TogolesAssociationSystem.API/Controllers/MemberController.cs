@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,8 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-[Route("api/members")]
+[ApiVersion(1)]
+[Route("api/v{version:apiVersion}/members")]
 public class MemberController(IMemberService memberService, IMapper mapper, ILogger<MemberController> logger) : ControllerBase
 {
     private const int MaxPageSize = 50;
@@ -107,7 +109,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     }
 
     [Authorize]
-    [HttpPost]
+    [HttpPost("create-member")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

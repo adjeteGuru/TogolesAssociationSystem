@@ -9,6 +9,9 @@ namespace TogoleseSolidarity.APP.Pages;
 public class CreateClaimComponent : ComponentBase, IDisposable
 {
     [Inject]
+    public IClaimService? ClaimService { get; set; }
+
+    [Inject]
     public IMemberService? MemberService { get; set; }
 
     [Inject]
@@ -65,7 +68,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
    
     private async Task LoadClaimAndMemberDataAsync()
     {
-        ClaimReadDto = await MemberService!.GetClaimByIdAsync(Id);
+        ClaimReadDto = await ClaimService!.GetClaimByIdAsync(Id);
         Member = await MemberService.GetMemberByIdAsync(Id) ?? new MemberRead();
         SetCurrentMemberToClaimDetails();
     }
@@ -98,7 +101,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
         {
             return;
         }
-        var claimReadDto = await MemberService!.CreateClaimAsync(Claim);
+        var claimReadDto = await ClaimService!.CreateClaimAsync(Claim);
         Member ??= new MemberRead();
        
         Member.Claims.Add(claimReadDto);

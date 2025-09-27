@@ -1,3 +1,5 @@
+using Asp.Versioning;
+using Asp.Versioning.ApiExplorer;
 using AutoMapper;
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
@@ -73,11 +75,6 @@ var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSetti
 var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
-//if (stripeConfig != null && !string.IsNullOrEmpty(stripeConfig.SecretKey))
-//{
-//    StripeConfiguration.ApiKey = stripeConfig.SecretKey;
-//}
-
 builder.Services.AddControllers(options =>
     {
     options.ReturnHttpNotAcceptable = true;
@@ -88,15 +85,12 @@ builder.Services.AddControllers(options =>
     });
 
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
 //builder.Services.AddApplicationInsightsTelemetry();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        //if (azureAdB2CConfig == null)
-        //{
-        //    throw new InvalidOperationException("AzureAdB2C configuration section is missing or invalid.");
-        //}
         options.Authority = azureAdB2CConfig.Authority;
         options.Audience = azureAdB2CConfig.ClientId;
         options.TokenValidationParameters = new TokenValidationParameters
@@ -117,12 +111,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
-builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
-builder.Services.AddScoped<IMailFactory, MailFactory>();
-//builder.Services.Configure<AzureAdB2cSettings>(builder.Configuration.GetSection("AzureAdB2C"));
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
+builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
+
+builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
+builder.Services.AddScoped<IMailFactory, MailFactory>();
 builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
+builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+
+builder.Services.AddMemoryCache();
 
 #if DEBUG
 builder.Services.AddScoped<IMailService, LocalMailService>();
@@ -133,18 +135,23 @@ builder.Services.AddScoped<IMailService, CloudMailService>();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>
-    {   //this if Authorization API Service is used to get permission from the roles assigned to the user
+    {  
         //policy.AddRequirements(new PrivilegeRequirement { Role = "admin", ApplicationId = 1 });
         policy.Requirements.Add(new PrivilegeRequirement());
     });
 });
 
-//builder.Services.AddApiVersioning(setupAction =>
-//{
-//    setupAction.ReportApiVersions = true;
-//    setupAction.AssumeDefaultVersionWhenUnspecified = true;
-//    setupAction.DefaultApiVersion = new ApiVersion(1, 0);
-//}).AddMvc();
+builder.Services.AddApiVersioning(setupAction =>
+{
+    setupAction.ReportApiVersions = true;
+    setupAction.AssumeDefaultVersionWhenUnspecified = true;
+    setupAction.DefaultApiVersion = new ApiVersion(1, 0);
+}).AddMvc()
+.AddApiExplorer(setupAction =>
+{
+    setupAction.GroupNameFormat = "'v'VVV";
+    setupAction.SubstituteApiVersionInUrl = true;
+});
 
 //builder.Services.AddSwaggerGen(o =>
 //{
@@ -223,8 +230,11 @@ builder.Services.AddAuthorization(options =>
 //builder.Services.Configure<OpenIdConnectOptions>(builder.Configuration.GetSection("AzureAdB2C"));
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddScoped<IMemberService, MemberService>();
-builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+var mapperConfig = new MapperConfiguration(mc =>
+{
+    mc.AddProfile(new Profiles());
+});
+builder.Services.AddSingleton(mapperConfig.CreateMapper());
 
 #if DEBUG
 //Registering this DbContext connection string for local development
@@ -240,11 +250,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
 });
 #endif
-
-var mapperConfig = new MapperConfiguration(mc =>
-{
-    mc.AddProfile(new Profiles());
-});
 
 static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
 {
@@ -269,16 +274,9 @@ static void AddSwaggerXmlComments(SwaggerGenOptions options)
     foreach (var xmlDocFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.XML"))
         options.IncludeXmlComments(xmlDocFile);
 }
-builder.Services.AddMemoryCache();
-IMapper mapper = mapperConfig.CreateMapper();
-builder.Services.AddSingleton(mapper);
-
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-});
 
 var app = builder.Build();
+var apiVersionDescriptionProvider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
 
 app.UseForwardedHeaders();
 
@@ -286,7 +284,15 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
 
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(setupAction =>
+    {
+        foreach (var description in apiVersionDescriptionProvider.ApiVersionDescriptions)
+        {
+            setupAction.SwaggerEndpoint(
+                $"/swagger/{description.GroupName}/swagger.json",
+                description.GroupName.ToUpperInvariant());
+        }
+    });
 }
 
 app.UseHttpsRedirection();
