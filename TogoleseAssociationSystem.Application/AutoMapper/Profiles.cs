@@ -8,6 +8,7 @@ public class Profiles : Profile
 {
     public Profiles()
     {
+        //source --> destination
         CreateMap<Member, MemberRead>();
         CreateMap<MemberRead, Member>();
         CreateMap<MemberToAdd, Member>();
@@ -19,5 +20,8 @@ public class Profiles : Profile
         CreateMap<ClaimReadDto, Claim>();
         CreateMap<Claim, ClaimToAdd>();
         CreateMap<MemberUpdateDto, Member>();
+        CreateMap<ContributionPurpose, ContributionPurposeReadDto>();
+        CreateMap<ContributionPurposeReadDto, ContributionPurpose>();
+        CreateMap<ContributionPurposeToAddDto, ContributionPurpose>();
     }
 }

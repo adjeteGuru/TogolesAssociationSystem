@@ -7,7 +7,8 @@ public class MembershipContributionToAdd
 {
 
     [Required(ErrorMessage = "Contribution name is required.")]
-    public string? ContributionName { get; set; }
+    public Guid ContributionPurposeId { get; set; }
+    public string ContributionPurposeName { get; set; }
 
     [Required(ErrorMessage = "Amount is required.")]
     public long? Amount { get; set; }
@@ -24,6 +25,4 @@ public class MembershipContributionToAdd
     public string? MemberLastName { get; set; }
 
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
-
-   // public string PaymentIntentId { get; set; } = string.Empty;
 }

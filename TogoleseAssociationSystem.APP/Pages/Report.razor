@@ -1,0 +1,43 @@
+﻿@page "/contributionreport"
+@inherits ReportComponent
+
+    <div class="grid-container">
+        <div>
+              @*   <h4 class="nav-link">Contribution history report: <span class="redTextOverride"><b>£@TotalCount</b></span></h4> *@
+
+            <div class="my-3 d-flex flex-wrap justify-content-between">
+                <div class="btn-group" role="group">
+                    <button id="ContributionPurpose-create" class="btn btn-info" @onclick="NavigateToAddContributionPurpose">Add new campain</button>
+                </div>
+            </div>
+            <hr />
+            @if (ContributionPurposes == null)
+            {
+                <Spinner />
+            }
+            else
+            {
+                @foreach (var purpose in ContributionPurposes)
+                {
+                    @if (purpose == null)
+                    {
+                        <Spinner />
+                    }
+                    else
+                    {
+                        <div class="contribution-row border rounded p-3 mb-3">
+                            <ContributionPurposeItem ContributionPurpose=@purpose />
+                            <div class="d-flex justify-content-end">
+                                <button class="btn btn-sm btn-primary me-2" @onclick="() => EditPurpose(purpose.Id)">
+                                    View
+                                </button>
+                                <button class="btn btn-sm btn-danger" @onclick="() => EditPurpose(purpose.Id)">
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                    }
+                }
+            }
+        </div>
+    </div>

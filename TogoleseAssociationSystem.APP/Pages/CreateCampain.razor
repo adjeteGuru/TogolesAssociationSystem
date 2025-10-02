@@ -1,0 +1,80 @@
+﻿@inherits CreateCampainComponent
+@page "/campaincreate"
+
+<div class="my-3 d-flex flex-wrap justify-content-between">
+    <h3 class="nav-link">Create new Contribution Campain</h3>
+</div>
+
+<hr />
+@if (ContributionPurposeToAdd != null)
+{
+    <EditForm Model="@ContributionPurposeToAdd" OnValidSubmit="@Submit">
+        <DataAnnotationsValidator />
+        <div class="mb-3 row">
+
+            <div class="form-group col-md-4">
+                <label for="name"><b>Campain name</b></label>
+                <InputText id="name"
+                           class="form-control form-control-large"
+                           @bind-Value="ContributionPurposeToAdd.PurposeName" />
+                <ValidationMessage For="@(() => ContributionPurposeToAdd.PurposeName)" />
+            </div>
+
+            <div class="form-group col-md-4">
+                <label for="desc"><b>Campain description</b></label>
+                <InputTextArea id="desc"
+                               class="form-control form-control-large"
+                               @bind-Value="ContributionPurposeToAdd.Description" />
+                <ValidationMessage For="@(() => ContributionPurposeToAdd.Description)" />
+            </div>
+
+            <div class="form-group col-md-3">
+                <label for="inputZip"><b>Status</b></label>
+                <InputSelect class="form-control" @bind-Value="ContributionPurposeToAdd.Status">
+                    @foreach (var value in Enum.GetValues(typeof(Status)))
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </InputSelect>
+            </div>
+
+            <div class="mb-3 row">
+                <div class="form-group col-md-4">
+                    <label for="startDate"><b>Start Date</b></label>
+                    <InputDate id="startDate"
+                               class="form-control-lg"
+                               @bind-Value="ContributionPurposeToAdd.StartDate" />
+                    <ValidationMessage For="@(() => ContributionPurposeToAdd.StartDate)" />
+                </div>
+            </div>
+            <div class="mb-3 row">
+                <div class="form-group col-md-4">
+                    <label for="endDate"><b>End Date</b></label>
+                    <InputDate id="endDate"
+                               class="form-control-lg"
+                               @bind-Value="ContributionPurposeToAdd.EndDate" />
+                    <ValidationMessage For="@(() => ContributionPurposeToAdd.EndDate)" />
+                </div>
+            </div>
+
+        </div>
+
+        <br />
+        <div class="btn-group" role="group">
+            <button id="member-update"
+                    class="btn btn-primary"
+                    type="submit"
+                    title="Save member"
+                    disabled="@isSubmitting">
+                Save
+            </button>
+            &nbsp;
+            <button id="member-delete"
+                    class="btn btn-danger"
+                    @onclick="@NavigateToHome"
+                    title="Cancel member">
+                Cancel
+            </button>
+        </div>
+    </EditForm>
+}

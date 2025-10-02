@@ -1,5 +1,4 @@
-﻿
-namespace TogoleseSolidarity.Application.Services
+﻿namespace TogoleseSolidarity.Domain.Interfaces
 {
     public interface IMailService
     {

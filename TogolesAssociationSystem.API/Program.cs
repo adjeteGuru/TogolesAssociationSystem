@@ -24,6 +24,7 @@ using TogoleseSolidarity.Application.AutoMapper;
 using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.Factories;
 using TogoleseSolidarity.Application.Services;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
 using TogoleseSolidarity.Infrastructure.Repositories;
@@ -122,7 +123,14 @@ builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 builder.Services.AddScoped<IMailFactory, MailFactory>();
 builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
 builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddScoped<IMembershipService, MembershipService>();
+builder.Services.AddScoped<IClaimService, ClaimService>();
+builder.Services.AddScoped<IContributionPurposeService, ContributionPurposeService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
+builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
+builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
+builder.Services.AddScoped<IContributionPurposeRepository, ContributionPurposeRepository>();
+
 
 builder.Services.AddMemoryCache();
 

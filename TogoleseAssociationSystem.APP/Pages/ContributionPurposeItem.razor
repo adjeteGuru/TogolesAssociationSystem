@@ -1,0 +1,15 @@
+﻿@inherits ContributionPurposeItemComponent
+
+@if (ContributionPurpose != null)
+{
+    <div class="d-flex align-items-center py-2">
+        <div class="flex-fill fw-bold">Campaign Name</div>
+        <div class="flex-fill fw-bold">Start Date</div>
+        <div class="flex-fill fw-bold">Status</div>
+    </div>
+    <div class="d-flex align-items-center py-2">
+        <div class="flex-fill">@ContributionPurpose.PurposeName</div>
+        <div class="flex-fill">@ContributionPurpose.StartDate.ToShortDateString()</div>
+        <div class="flex-fill">@ContributionPurpose.Status.ToString()</div>
+    </div>
+}

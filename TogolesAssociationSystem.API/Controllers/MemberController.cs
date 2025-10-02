@@ -13,7 +13,13 @@ namespace TogoleseSolidarity.API.Controllers;
 [ApiController]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/members")]
-public class MemberController(IMemberService memberService, IMapper mapper, ILogger<MemberController> logger) : ControllerBase
+public class MemberController(
+    IMemberService memberService,
+    IMembershipService membershipService,
+    IContributionPurposeService contributionPurposeService,
+    IClaimService claimService,
+    IMapper mapper,
+    ILogger<MemberController> logger) : ControllerBase
 {
     private const int MaxPageSize = 50;
     private const int DefaultPageSize = 30;
@@ -54,8 +60,9 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 return Ok(membersDto);
             }
 
-            var contributions = await memberService.GetContributionsAsync();
-            var claims = await memberService.GetClaimsAsync();
+            var contributions = await membershipService.GetContributionsAsync();
+            var purposes = await contributionPurposeService.GetAllContributionPurposes();
+            var claims = await claimService.GetClaimsAsync();
 
             if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)
             {
@@ -63,7 +70,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
             }
             else
             {
-                var contributionsDto = contributions!.ConvertToDto();
+                var contributionsDto = contributions!.ConvertToDto(purposes);
                 var claimsReadDto = claims!.ConvertToDto();
                 membersDto = members!.ConvertToDto(contributionsDto, claimsReadDto);
             }

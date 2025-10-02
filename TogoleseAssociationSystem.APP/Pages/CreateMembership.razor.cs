@@ -8,25 +8,28 @@ namespace TogoleseSolidarity.APP.Pages;
 public class CreateMembershipComponent : ComponentBase, IDisposable
 {
     [Inject]
-    public NavigationManager Navigation { get; set; }
+    public NavigationManager Navigation { get; set; } = default!;
 
     [Inject]
-    public IMembershipService MembershipService { get; set; }
+    public IMembershipService MembershipService { get; set; } = default!;
 
     [Inject]
-    public IMemberService MemberService { get; set; }
+    public IMemberService MemberService { get; set; } = default!;
 
     [Inject]
-    public IJSRuntime JSRuntime { get; set; }
+    public IContributionPurposeService ContributionPurposeService { get; set; } = default!;
 
     [Inject]
-    public IAlertService AlertService { get; set; }
+    public IJSRuntime JSRuntime { get; set; } = default!;
+
+    [Inject]
+    public IAlertService AlertService { get; set; } = default!;
 
     [Parameter]
     public Guid Id { get; set; }
 
     [Parameter]
-    public MembershipContributionToAdd ContributionToAdd { get; set; }
+    public MembershipContributionToAdd ContributionToAdd { get; set; } = new();
 
     [Parameter]
     public bool Edit { get; set; }
@@ -48,11 +51,13 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected bool isSubmitting = false;
 
-
-    protected override void OnInitialized()
+    public List<ContributionPurposeReadDto> ContributionPurposes { get; set; } = [];
+    protected async override Task OnInitializedAsync()
     {
         ContributionToAdd = new MembershipContributionToAdd();
+        ContributionPurposes = [.. (await ContributionPurposeService.GetAllAsync())];
     }
+
     protected override async Task OnParametersSetAsync()
     {
         AlertMessage = string.Empty;
@@ -79,21 +84,29 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     protected async Task Submit()
     {
         isSubmitting = true;
+        var selectedPurpose = ContributionPurposes.FirstOrDefault(x => x.Id == ContributionToAdd.ContributionPurposeId);
+        if (selectedPurpose != null)
+        {
+            ContributionToAdd.ContributionPurposeName = selectedPurpose.PurposeName;
+        }
 
-        if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.ContributionName))
+        if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.ContributionPurposeName))
         {
             return;
         }
 
         var contributionReadDto = await MembershipService.CreateMembershipAsync(ContributionToAdd);
-        
+
         ContributionId = contributionReadDto.Id;
 
         Member ??= new MemberRead();
-
+        if (Member.Memberships == null)
+        {
+            Member.Memberships = [];
+        }
         Member.Memberships.Add(contributionReadDto);
 
-        Navigation.NavigateTo(contributionReadDto.PaymentUrl, forceLoad: true);
+        Navigation.NavigateTo(contributionReadDto.PaymentUrl!, forceLoad: true);
 
         Reset();
     }
@@ -118,8 +131,11 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     private void SetCurrentMemberToContributeDetails()
     {
-        ContributionToAdd.MemberFirstName = Member.FirstName;
-        ContributionToAdd.MemberLastName = Member.LastName;
+        if (Member != null)
+        {
+            ContributionToAdd.MemberFirstName = Member.FirstName;
+            ContributionToAdd.MemberLastName = Member.LastName;
+        }
     }
 
     public void Dispose()

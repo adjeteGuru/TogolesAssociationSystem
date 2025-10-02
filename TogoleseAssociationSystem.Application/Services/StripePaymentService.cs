@@ -2,6 +2,7 @@
 using Stripe;
 using Stripe.Checkout;
 using TogoleseSolidarity.Application.Configurations;
+using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.Application.Services;
 

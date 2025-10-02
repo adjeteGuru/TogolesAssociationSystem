@@ -1,4 +1,4 @@
-﻿using TogoleseSolidarity.Application.Factories;
+﻿using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.Application.Services;
 

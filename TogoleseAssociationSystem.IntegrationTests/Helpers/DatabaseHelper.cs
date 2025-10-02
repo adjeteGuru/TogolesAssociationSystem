@@ -108,7 +108,7 @@ namespace TogoleseSolidarity.IntegrationTests.Helpers
                     "VALUES (@Id, @ContributionName, @Amount, @DateOfContribution, @MemberId)", new
                     {
                         Id = membershipId, 
-                        MembershipName = membership.ContributionName,
+                        //MembershipName = membership.ContributionName,
                         Amount = membership.Amount,
                         DateOfContribution = membership.DateOfContribution,
                         MemberId = memberId

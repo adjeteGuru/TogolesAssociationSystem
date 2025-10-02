@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Options;
-using TogoleseSolidarity.Application.Configurations;
+using TogoleseSolidarity.Domain.Entities;
+using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.Application.Factories;
 

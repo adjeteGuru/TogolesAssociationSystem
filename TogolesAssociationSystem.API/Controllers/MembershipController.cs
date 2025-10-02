@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Stripe;
+using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.DTOs;
-using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
@@ -18,6 +18,8 @@ namespace TogoleseSolidarity.API.Controllers;
 [Route("api/v{version:apiVersion}/memberships")]
 public class MembershipController(
     IMemberService memberService,
+    IMembershipService membershipService,
+    IContributionPurposeService purposeService,
     IMapper mapper,
     ILogger<MembershipController> logger,
     IStripePaymentService paymentService,
@@ -36,7 +38,7 @@ public class MembershipController(
         logger.LogInformation($"Request received to get membership contribution with id: {id}");
         try
         {
-            var membership = await memberService.GetMembershipByIdAsync(id);
+            var membership = await membershipService.GetMembershipByIdAsync(id);
 
             if (membership == null)
             {
@@ -44,7 +46,17 @@ public class MembershipController(
                 return NotFound();
             }
 
-            var membershipDto = mapper.Map<MembershipContributionReadDto>(membership);
+            var purpose = await purposeService.GetPurpose(membership.ContributionPurposeId);
+
+            var membershipDto = new MembershipContributionReadDto
+            {
+                ContributionPurposeId = membership.ContributionPurposeId,
+                ContributionPurposeName = purpose?.PurposeName,
+                Amount = membership.Amount,
+                Currency = membership.Currency,
+                DateOfContribution = membership.DateOfContribution,
+                PaymentStatus = membership.PaymentStatus
+            };
 
             logger.LogInformation($"Membership with id: {id} found.");
 
@@ -73,7 +85,7 @@ public class MembershipController(
                 string.IsNullOrWhiteSpace(membershipToAdd.MemberFirstName) ||
                 string.IsNullOrWhiteSpace(membershipToAdd.MemberLastName) ||
                 membershipToAdd.Amount == null ||
-                string.IsNullOrWhiteSpace(membershipToAdd.ContributionName))
+                membershipToAdd.ContributionPurposeId == Guid.Empty)
             {
                 logger.LogWarning("Invalid membership contribution data provided.");
                 return BadRequest("Invalid membership contribution data.");
@@ -88,11 +100,23 @@ public class MembershipController(
 
             logger.LogInformation($"Member with id {member.Id} found.");
 
-            var contributorName = $"{member.FirstName} {member.LastName} for {membershipToAdd.ContributionName} on {membershipToAdd.DateOfContribution}";
+            string contributionPurposeName = membershipToAdd.ContributionPurposeName;
+            if (string.IsNullOrWhiteSpace(contributionPurposeName))
+            {
+                var purpose = await purposeService.GetPurpose(membershipToAdd.ContributionPurposeId);
+                if (purpose == null)
+                {
+                    logger.LogWarning($"No contribution purpose found with id: {membershipToAdd.ContributionPurposeId}");
+                    return BadRequest("Invalid contribution purpose id.");
+                }
+                contributionPurposeName = purpose.PurposeName;
+            }
+
+            var contributorName = $"{member.FirstName} {member.LastName} for {contributionPurposeName} on {membershipToAdd.DateOfContribution}";
 
             var membership = new MembershipContribution
             {
-                ContributionName = membershipToAdd.ContributionName,
+                ContributionPurposeId = membershipToAdd.ContributionPurposeId,
                 MemberId = member.Id,
                 Amount = membershipToAdd.Amount,
                 Currency = membershipToAdd.Currency,
@@ -100,9 +124,9 @@ public class MembershipController(
                 PaymentStatus = PaymentStatus.Pending
             };
 
-            await memberService.CreateMembership(membership);
+            await membershipService.CreateMembership(membership);
 
-            logger.LogInformation($"Membership contribution is created successfully for member id: {member.Id}.");
+            logger.LogInformation("Membership contribution is created successfully for member id: {MemberId}.", member.Id);
 
             var successUrl = $"https://localhost:7031/payment-success/{membership.Id}";
             var cancelUrl = "https://localhost:7031/payment-failure?status=failure";
@@ -121,21 +145,9 @@ public class MembershipController(
                 return BadRequest("Payment could not be processed.");
             }
 
-            logger.LogInformation($"Payment session with id: {paymentSession.Id} created successfully.");
+            logger.LogInformation("Payment session with id: {PaymentSessionId} created successfully.", paymentSession.Id);
 
-            var membershipDto = new MembershipContributionReadDto
-            {
-                Id = membership.Id,
-                MemberId = member.Id,
-                ContributionName = membership.ContributionName,
-                Amount = membership.Amount,
-                Currency = membership.Currency,
-                DateOfContribution = membership.DateOfContribution,
-                PaymentUrl = paymentSession.Url,
-                PaymentStatus = membership.PaymentStatus,
-            };
-
-            return CreatedAtAction("GetMembershipById", new { id = membership.Id }, membershipDto);
+            return CreatedAtAction(nameof(GetMembershipById), new { id = membership.Id }, membership);
         }
         catch (Exception ex)
         {
@@ -154,10 +166,9 @@ public class MembershipController(
     {
         logger.LogInformation("Request received to get all membership contributions.");
 
-        List<MembershipContributionReadDto> membershipsRead = [];
         try
         {
-            var memberships = await memberService.GetContributionsAsync();
+            var memberships = await membershipService.GetContributionsAsync();
 
             if (!memberships.Any())
             {
@@ -165,11 +176,10 @@ public class MembershipController(
                 return NotFound();
             }
             var membershipsDtos = mapper.Map<IEnumerable<MembershipContributionReadDto>>(memberships);
-            membershipsRead = [.. membershipsDtos];
 
-            logger.LogInformation($"{membershipsRead.Count} memberships found.");
+            logger.LogInformation($"{membershipsDtos.Count()} memberships found.");
 
-            return Ok(membershipsRead);
+            return Ok(membershipsDtos.ToList());
         }
         catch (Exception ex)
         {
@@ -219,7 +229,7 @@ public class MembershipController(
         {
             logger.LogInformation($"Processing contribution ID: {contributionToUpdate.Id} to complete the payment.");
 
-            await memberService.MarkContributionAsPaidAsync(contributionToUpdate.Id);
+            await membershipService.MarkContributionAsPaidAsync(contributionToUpdate.Id);
 
             logger.LogInformation($"Contribution ID: {contributionToUpdate.Id} marked as paid.");
         }

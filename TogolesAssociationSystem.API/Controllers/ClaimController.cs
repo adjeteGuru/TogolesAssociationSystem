@@ -1,5 +1,4 @@
 ﻿using Asp.Versioning;
-using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.API.Extensions;
@@ -12,7 +11,10 @@ namespace TogoleseSolidarity.API.Controllers;
 [Authorize]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/claims")]
-public class ClaimController(IMemberService memberService, IMapper mapper, ILogger<ClaimController> logger) : ControllerBase
+public class ClaimController(
+    IMemberService memberService,
+    IClaimService claimService,
+    ILogger<ClaimController> logger) : ControllerBase
 {
     [Authorize]
     [HttpPost("create-claim")]
@@ -40,13 +42,13 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
                 return NotFound();
             }
 
-            logger.LogInformation($"Member with id {member.Id} found.");
+            logger.LogInformation("Member with id {MemberId} found.", member.Id);
 
             var claim = claimToAdd.ConvertToDto(member);
 
-            await memberService.CreateClaimAsync(claim);
+            await claimService.CreateClaimAsync(claim);
 
-            logger.LogInformation($"Claim created successfully with id: {claim.Id}");
+            logger.LogInformation("Claim created successfully with id: {ClaimId}", claim.Id);
 
             return Ok(claim);
         }
@@ -64,22 +66,22 @@ public class ClaimController(IMemberService memberService, IMapper mapper, ILogg
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetClaimByIdAsync(Guid id)
     {
-        logger.LogInformation($"Request received to get claim with id: {id}");
+        logger.LogInformation("Request received to get claim with id: {ClaimId}", id);
         try
         {
-            var claim = await memberService.GetClaimByIdAsync(id);
+            var claim = await claimService.GetClaimByIdAsync(id);
             if (claim == null)
             {
                 logger.LogInformation("No claim found");
                 return NotFound();
             }
 
-            logger.LogInformation($"Claim with id: {id} found.");
+            logger.LogInformation("Claim with id: {ClaimId} found.", id);
             return Ok(claim);
         }
         catch (Exception ex)
         {
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened. Error: {Error}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

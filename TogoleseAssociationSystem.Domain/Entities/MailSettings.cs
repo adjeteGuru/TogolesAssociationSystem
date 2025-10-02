@@ -1,4 +1,4 @@
-﻿namespace TogoleseSolidarity.Application.Configurations;
+﻿namespace TogoleseSolidarity.Domain.Entities;
 
 public class MailSettings
 {

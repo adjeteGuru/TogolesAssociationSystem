@@ -1,6 +1,6 @@
 ﻿using Stripe.Checkout;
 
-namespace TogoleseSolidarity.Application.Services;
+namespace TogoleseSolidarity.Domain.Interfaces;
 
 public interface IStripePaymentService
 {

@@ -76,6 +76,11 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
         }
     }
 
+    public Task<IEnumerable<MembershipContributionReadDto>> GetContributionsPaidAsync()
+    {
+        throw new NotImplementedException();
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
