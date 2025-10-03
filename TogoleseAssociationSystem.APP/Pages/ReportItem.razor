@@ -1,0 +1,35 @@
+﻿@inherits ReportItemComponent
+
+<tr>
+    <td>@RowNumber</td>
+    <td>@Member.FirstName</td>
+    <td>@Member.LastName</td>
+    <td>@Member.Telephone</td>
+    <td>
+        @if (Member.Memberships != null && Member.Memberships.Any())
+        {
+            @foreach (var membership in Member.Memberships)
+            {
+                <div>@membership?.Amount</div>
+            }
+        }
+    </td>
+    <td>
+        @if (Member.Memberships != null && Member.Memberships.Any())
+        {
+            @foreach (var membership in Member.Memberships)
+            {
+                <div>@membership?.PaymentStatus.ToString()</div>
+            }
+        }
+    </td>
+    <td>
+        @if (Member.Memberships != null && Member.Memberships.Any())
+        {
+            @foreach (var membership in Member.Memberships)
+            {
+                <div>@(membership?.DateOfContribution?.ToString("dd-MMM-yyyy"))</div>
+            }
+        }
+    </td>
+</tr>

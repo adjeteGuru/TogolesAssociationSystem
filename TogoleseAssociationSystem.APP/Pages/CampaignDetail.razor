@@ -1,0 +1,81 @@
+﻿@page "/campaigndetail/{id:guid}/edit"
+@inherits CampaignDetailComponent
+
+<div class="scrollable-content">
+    <div class="grid-container">
+        <div>
+            <h4 class="nav-link">Members who have completed payment for Campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
+            <table class="table table-bordered table-hover">
+                <thead class="thead-light">
+                    <tr class="table-primary">
+                        <th>Row number</th>
+                        <th>FirstName</th>
+                        <th>LastName</th>
+                        <th>Telephone</th>
+                        <th>Amount</th>
+                        <th>Payment Status</th>
+                        <th>Date of contribution</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (PaidMemberReads != null)
+                    {
+                        var rowNumber = 1;
+                        foreach (var memberPaid in PaidMemberReads)
+                        {
+                            if (memberPaid == null)
+                            {
+                                <Spinner />
+                            }
+                            else
+                            {
+                                <ReportItem Member="@memberPaid" RowNumber="@rowNumber" />
+                                rowNumber++;
+                            }
+                        }
+                    }
+                </tbody>
+            </table>
+            <span class="redTextOverride nav-link"><b>Total Paid:@TotalCount</b></span>
+            
+        </div>
+
+        <hr />
+
+        <div>
+            <h4 class="nav-link">Members who have not completed payment for Campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
+            <table class="table table-bordered table-hover">
+                <thead class="thead-light">
+                    <tr class="table-danger">
+                        <th>Row number</th>
+                        <th>FirstName</th>
+                        <th>LastName</th>
+                        <th>Telephone</th>                        
+                        <th>Amount</th>
+                        <th>Payment Status</th>
+                        <th>Date of contribution</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (UnpaidMemberReads != null)
+                    {
+                        var rowNumber = 1;
+                        foreach (var memberUnpaid in UnpaidMemberReads)
+                        {
+                            if (memberUnpaid == null)
+                            {
+                                <Spinner />
+                            }
+                            else
+                            {
+                                <ReportItem Member="@memberUnpaid" RowNumber="@rowNumber" />
+                                rowNumber++;
+                            }
+                        }
+                    }
+                </tbody>
+            </table>            
+        </div>
+    </div>
+</div>
+

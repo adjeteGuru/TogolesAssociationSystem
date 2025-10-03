@@ -9,4 +9,5 @@ public interface IMemberService
     Task<MemberRead?> GetMemberByIdAsync(Guid id);
     Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd);
     Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member);
+    Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync();
 }

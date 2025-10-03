@@ -48,7 +48,7 @@ public class ReportComponent : ComponentBase
 
     public void EditPurpose(Guid id)
     {
-        // Logic to edit the contribution purpose
+        Navigation.NavigateTo($"/campaigndetail/{id}/edit");
     }
 
     private void CalculateTotalContributionByMember()

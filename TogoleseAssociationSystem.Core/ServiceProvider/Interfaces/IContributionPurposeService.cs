@@ -5,8 +5,9 @@ namespace TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 public interface IContributionPurposeService
 {
     Task<IEnumerable<ContributionPurposeReadDto>> GetAllAsync();
-    //Task<ContributionPurposeDto?> GetByIdAsync(Guid id);
+    Task<ContributionPurposeReadDto> GetByIdAsync(Guid id);
     Task<ContributionPurposeReadDto> CreateAsync(ContributionPurposeToAddDto dto);
+    //Task<ContributionPurposeReadDto> GetContributionPurposeById(Guid id);
     //Task CloseAsync(Guid id);
     //Task OpenAsync(Guid id);
 }

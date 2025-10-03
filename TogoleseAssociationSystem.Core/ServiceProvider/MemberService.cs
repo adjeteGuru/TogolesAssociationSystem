@@ -218,6 +218,44 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         }
     }
 
+    public async Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync()
+    {
+        try
+        {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+
+            var httpResponse = await httpClient.GetAsync($"{MemberUri}/all-members");
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                return Enumerable.Empty<MemberRead>();
+            }
+
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var members = JsonConvert.DeserializeObject<IEnumerable<MemberRead>>(stringContent);
+
+            if (members is null || !members.Any())
+            {
+                logger.LogWarning("No members found.");
+                return Enumerable.Empty<MemberRead>();
+            }
+
+            logger.LogInformation("Successfully retrieved all members.");
+            return members;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting all members.");
+            alertService.ShowAlert(ex.Message);
+            return Enumerable.Empty<MemberRead>();
+        }
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)

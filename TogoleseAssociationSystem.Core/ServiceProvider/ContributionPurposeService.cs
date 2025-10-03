@@ -34,6 +34,7 @@ public class ContributionPurposeService(HttpClient httpClient, ILogger<Contribut
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
+                logger.LogWarning("Failed to create campain. Status Code: {StatusCode}", httpResponse.StatusCode);
                 return default;
             }
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
@@ -56,16 +57,52 @@ public class ContributionPurposeService(HttpClient httpClient, ILogger<Contribut
 
     public async Task<IEnumerable<ContributionPurposeReadDto>> GetAllAsync()
     {
+        var token = tokenProvider.RequestAccessToken();
+        if (token.IsCompletedSuccessfully && token.Result.TryGetToken(out var accessToken))
+        {
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+        }
         var httpResponse = await httpClient.GetAsync(PurposeUri);
+
         if (!httpResponse.IsSuccessStatusCode)
         {
             logger.LogInformation("no contribution purpose found.");
+            HandleErrorResponse(httpResponse);
             return Enumerable.Empty<ContributionPurposeReadDto>();
         }
+       
         var stringContent = await httpResponse.Content.ReadAsStringAsync();
         var data = JsonConvert.DeserializeObject<IEnumerable<ContributionPurposeReadDto>>(stringContent);
         logger.LogInformation("contribution purposes successfully found");
         return data ?? Enumerable.Empty<ContributionPurposeReadDto>();
+    }
+
+    public async Task<ContributionPurposeReadDto> GetByIdAsync(Guid id)
+    {
+        var token = tokenProvider.RequestAccessToken();
+        if (token.IsCompletedSuccessfully && token.Result.TryGetToken(out var accessToken))
+        {
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+        }
+        var httpResponse = await httpClient.GetAsync($"{PurposeUri}/{id}");
+
+        if (!httpResponse.IsSuccessStatusCode)
+        {
+            HandleErrorResponse(httpResponse);
+            logger.LogWarning("Failed to retrieve campain with ID: {Id}. Status Code: {StatusCode}", id.ToString(), httpResponse.StatusCode);
+            return null;
+        }
+
+        var stringContent = await httpResponse.Content.ReadAsStringAsync();
+        var purposeReadDto = JsonConvert.DeserializeObject<ContributionPurposeReadDto>(stringContent);
+
+        if (purposeReadDto == null)
+        {
+            alertService.ShowAlert("No campain found");
+            return null;
+        }
+        logger.LogInformation("Successfully found campain with ID: {Id}", purposeReadDto.Id.ToString());
+        return purposeReadDto;
     }
 
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
