@@ -121,7 +121,7 @@ public class MembershipController(
                 Amount = membershipToAdd.Amount,
                 Currency = membershipToAdd.Currency,
                 DateOfContribution = membershipToAdd.DateOfContribution ?? DateTime.UtcNow,
-                PaymentStatus = PaymentStatus.Pending
+                PaymentStatus = membershipToAdd.PaymentStatus
             };
 
             await membershipService.CreateMembership(membership);

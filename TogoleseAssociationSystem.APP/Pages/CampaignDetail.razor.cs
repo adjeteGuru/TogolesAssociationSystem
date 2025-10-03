@@ -35,7 +35,8 @@ public class CampaignDetailComponent : ComponentBase
     public List<MemberRead>? UnpaidMemberReads { get; set; }
 
     protected decimal TotalCount { get; private set; }
-    protected override async Task OnInitializedAsync()
+
+    protected override void OnInitialized()
     {
         Member = new MemberRead();
         PaidMemberReads = new List<MemberRead>();
@@ -44,65 +45,58 @@ public class CampaignDetailComponent : ComponentBase
 
        // ContributionPurposes = (await ContributionPurposeService.GetAllAsync()).ToList();
     }
-    //protected override void OnInitialized()
-    //{
-    //    Member = new MemberRead();
-    //    PaidMemberReads = new List<MemberRead>();
-    //    UnpaidMemberReads = new List<MemberRead>();
-    //}
 
     protected override async Task OnParametersSetAsync()
     {
         Member = await MemberService.GetMemberByIdAsync(Id);
+      
 
         ContributionPurpose = await ContributionPurposeService.GetByIdAsync(Id);
 
         PaidMemberReads = await GetMembersPaidContributionByCampaignId(Id);
 
         UnpaidMemberReads = await GetMembersUnpaidContributionByCampaignId(Id);
-
-        if (Member is not null)
-        {
-            TotalCount = CalculateTotalContribution();
-        }
-        else
-        {
-            //AlertMessage = DisplayAlert();
-            ////Navigation.NavigateTo("/accessdenied");
-        }
     }
 
     private async Task<List<MemberRead>> GetMembersPaidContributionByCampaignId(Guid campaignId)
     {
+        TotalCount = 0;
+
         var allMembers = await MemberService.GetAllExistingMembersAsync();
-        return allMembers
+        var paidMembers = allMembers
             .Where(m => m.Memberships != null &&
-                        m.Memberships.Any(c => c.ContributionPurposeId == campaignId && c.PaymentStatus == PaymentStatus.Completed))
+                        m.Memberships.Any(c => c.ContributionPurposeId == campaignId && c.PaymentStatus == PaymentStatus.Completed && c.Amount != 0))
             .ToList();
+
+        foreach (var member in paidMembers)
+        {
+            member.Memberships = member.Memberships?
+                .Where(x => x != null && x.Amount != 0 && x.PaymentStatus == PaymentStatus.Completed && x.ContributionPurposeId == campaignId)
+                .ToList() ?? new List<MembershipContributionReadDto>();
+
+            TotalCount += member.Memberships.Sum(m => m?.Amount ?? 0);
+        }
+
+        return paidMembers;
     }
 
     private async Task<List<MemberRead>> GetMembersUnpaidContributionByCampaignId(Guid campaignId)
     {
         var allMembers = await MemberService.GetAllExistingMembersAsync();
-        return allMembers
+        var unpaidMembers = allMembers
             .Where(m => m.Memberships != null &&
-                        !m.Memberships.Any(c => c.ContributionPurposeId == campaignId && c.PaymentStatus == PaymentStatus.Unpaid))
+                        m.Memberships.Any(c => c.ContributionPurposeId == campaignId && c.PaymentStatus == PaymentStatus.Unpaid && c.Amount != 0))
             .ToList();
+
+        foreach (var member in unpaidMembers)
+        {
+            member.Memberships = member.Memberships?
+                .Where(x => x != null && x.Amount != 0 && x.PaymentStatus == PaymentStatus.Unpaid && x.ContributionPurposeId == campaignId)
+                .ToList() ?? new List<MembershipContributionReadDto>();
+        }
+
+        return unpaidMembers;
     }
 
     protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
-
-    public decimal CalculateTotalContribution()
-    {
-        if (Member?.Memberships != null)
-        {
-            return Member.Memberships
-                .Where(m => m != null && m.ContributionPurposeId == Id && m.PaymentStatus == PaymentStatus.Completed)
-                .Sum(m => m?.Amount ?? 0);
-        }
-        else
-        {
-            return 0;
-        }
-    }
 }

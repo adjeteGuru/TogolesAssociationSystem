@@ -57,12 +57,18 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     protected override async Task OnParametersSetAsync()
     {
         Member = await MemberService.GetMemberByIdAsync(Id);
+
         if (Member is not null)
         {
+            // Filter memberships where Amount != 0 and not null
+            Member.Memberships = Member.Memberships?
+                .Where(x => x != null && x.Amount != 0)
+                .ToList() ?? new List<MembershipContributionReadDto?>();
+
             CalculateTotalContributionByMember();
         }
         else
-        {           
+        {
             AlertMessage = DisplayAlert();
             ////Navigation.NavigateTo("/accessdenied");
         }

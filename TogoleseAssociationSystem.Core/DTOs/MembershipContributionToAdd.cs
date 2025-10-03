@@ -24,5 +24,5 @@ public class MembershipContributionToAdd
     [Required(ErrorMessage = "Member last name is required.")]
     public string? MemberLastName { get; set; }
 
-    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending;
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 }
