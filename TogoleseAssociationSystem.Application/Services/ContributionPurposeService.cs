@@ -73,4 +73,9 @@ public class ContributionPurposeService(IContributionPurposeRepository purposeRe
     {
         return await purposeRepository.GetPurpose(purposeId);
     }
+
+    public async Task UpdateStatusAsync(ContributionPurpose purpose)
+    {
+       await purposeRepository.UpdateStatusAsync(purpose);
+    }
 }

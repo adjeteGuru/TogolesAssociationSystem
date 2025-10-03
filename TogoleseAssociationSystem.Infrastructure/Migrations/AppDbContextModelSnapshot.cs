@@ -86,24 +86,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ContributionPurposes");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("2daa3132-bc7b-44af-9793-31d85e9af319"),
-                            Description = "for John Illness test desc",
-                            PurposeName = "John Illness",
-                            StartDate = new DateTime(2025, 10, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Status = 0
-                        },
-                        new
-                        {
-                            Id = new Guid("0b1373d6-a9b2-4fe0-b3b1-d2f7216da1de"),
-                            Description = "for Smith ilness desc",
-                            PurposeName = "Smith ilness",
-                            StartDate = new DateTime(2025, 9, 13, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            Status = 0
-                        });
                 });
 
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Member", b =>
@@ -193,7 +175,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 10, 2, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 3, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -214,7 +196,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 10, 2, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 3, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -235,7 +217,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 10, 2, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 3, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
@@ -277,35 +259,29 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.HasIndex("MemberId");
 
                     b.ToTable("MembershipContributions");
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("0d32dd18-4be0-4a8d-9187-741f6e98ade7"),
-                            Amount = 0L,
-                            ContributionPurposeId = new Guid("2daa3132-bc7b-44af-9793-31d85e9af319"),
-                            DateOfContribution = new DateTime(2023, 1, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"),
-                            PaymentStatus = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("d61ff624-9498-4d9c-a008-8863e1fe540b"),
-                            Amount = 5L,
-                            ContributionPurposeId = new Guid("0b1373d6-a9b2-4fe0-b3b1-d2f7216da1de"),
-                            DateOfContribution = new DateTime(2024, 12, 12, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"),
-                            PaymentStatus = 2
-                        },
-                        new
-                        {
-                            Id = new Guid("c38aae83-415a-4817-a364-a0af9491a5dd"),
-                            Amount = 10L,
-                            ContributionPurposeId = new Guid("0b1373d6-a9b2-4fe0-b3b1-d2f7216da1de"),
-                            DateOfContribution = new DateTime(2025, 6, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("d050288a-90f0-4066-a266-aff20730d1c9"),
-                            PaymentStatus = 2
-                        });
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.UnpaidContributionLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ContributionPurposeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("LoggedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UnpaidContributionLogs");
                 });
 
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Claim", b =>

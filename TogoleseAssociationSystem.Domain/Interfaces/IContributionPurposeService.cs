@@ -12,4 +12,6 @@ public interface IContributionPurposeService
     Task RecordMemberPayment(Guid purposeId, Guid memberId, long amount, string currency, DateTime date);
     Task RegisterMember(Guid memberId);
     Task<ContributionPurpose> GetPurpose(Guid purposeId);
+
+    Task UpdateStatusAsync(ContributionPurpose purpose);
 }

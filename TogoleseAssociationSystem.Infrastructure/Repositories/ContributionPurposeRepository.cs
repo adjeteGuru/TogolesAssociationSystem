@@ -9,19 +9,34 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
 {
     public async Task<bool> CanClosePurpose(Guid purposeId)
     {
-        var canClose = await dbContext.ContributionPurposes
-             .AnyAsync(p => p.Id == purposeId && p.Status == Status.Opened && p.Contributions.All(c => c.PaymentStatus == PaymentStatus.Completed));
-        return canClose;
-    }
-
-    public async Task ClosePurpose(Guid purposeId)
-    {
         var purpose = await dbContext.ContributionPurposes
-            .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened) ?? throw new InvalidOperationException("Purpose not found or not open.");
-        purpose.Status = Status.Closed;
-        purpose.EndDate = DateTime.UtcNow;
+            .Include(p => p.Contributions)
+            .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened);
 
-        await SaveChangesAsync();
+        if (purpose == null)
+            return false;
+
+        var unpaidContributions = purpose.Contributions
+            .Where(c => c.PaymentStatus != PaymentStatus.Completed)
+            .ToList();
+
+        if (unpaidContributions.Count != 0)
+        {
+            foreach (var unpaid in unpaidContributions)
+            {
+                var log = new UnpaidContributionLog
+                {
+                    Id = Guid.NewGuid(),
+                    MemberId = unpaid.MemberId,
+                    ContributionPurposeId = purposeId
+                };
+
+                await dbContext.UnpaidContributionLogs.AddAsync(log);
+            }
+            await dbContext.SaveChangesAsync();
+        }
+
+        return true;
     }
 
     public async Task OpenNewPurpose(ContributionPurpose contributionPurpose)
@@ -64,6 +79,7 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
     public async Task<IEnumerable<ContributionPurpose>> GetAllContributionPurposes()
     {
         var purposes = await dbContext.ContributionPurposes
+            .Where(x => x.Status != Status.Closed)
             .Include(p => p.Contributions)
             .AsNoTracking()
             .ToListAsync();
@@ -100,5 +116,31 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
             .Include(p => p.Contributions)
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == purposeId) ?? throw new InvalidOperationException("Purpose not found.");
+    }
+
+    public async Task ClosePurpose(Guid purposeId)
+    {
+        var purpose = await dbContext.ContributionPurposes
+            .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened) ?? throw new InvalidOperationException("Purpose not found or not open.");
+        purpose.Status = Status.Closed;
+        purpose.EndDate = DateTime.UtcNow;
+
+        await SaveChangesAsync();
+    }
+
+    //deprecated
+    public async Task UpdateStatusAsync(ContributionPurpose purpose)
+    {
+        var existingPurpose = await dbContext.ContributionPurposes
+            .FirstOrDefaultAsync(p => p.Id == purpose.Id)
+            ?? throw new InvalidOperationException("Purpose not found.");
+
+        existingPurpose.PurposeName = purpose.PurposeName;
+        existingPurpose.Description = purpose.Description;
+        existingPurpose.Status = purpose.Status;
+        existingPurpose.StartDate = purpose.StartDate;
+        existingPurpose.EndDate = purpose.EndDate;
+
+        await SaveChangesAsync();
     }
 }

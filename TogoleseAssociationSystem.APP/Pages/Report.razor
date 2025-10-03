@@ -29,10 +29,10 @@
                         <div class="contribution-row border rounded p-3 mb-3">
                             <ContributionPurposeItem ContributionPurpose=@purpose />
                             <div class="d-flex justify-content-end">
-                                <button class="btn btn-sm btn-primary me-2" @onclick="() => EditPurpose(purpose.Id)">
+                            <button class="btn btn-sm btn-primary me-2" @onclick="() => ViewPurpose(purpose.Id)">
                                     View
                                 </button>
-                                <button class="btn btn-sm btn-danger" @onclick="() => EditPurpose(purpose.Id)">
+                                <button class="btn btn-sm btn-danger" @onclick="@(()=> ClosePurpose(purpose.Id))">
                                     Close
                                 </button>
                             </div>

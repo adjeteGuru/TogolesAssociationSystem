@@ -1,0 +1,13 @@
+﻿using TogoleseSolidarity.Core.Models;
+
+namespace TogoleseSolidarity.Core.DTOs;
+
+public class ContributionPurposeToUpdateDto
+{
+    public Guid Id { get; set; }
+    public string? PurposeName { get; set; }
+    public DateTime? StartDate { get; set; }
+    public string? Description { get; set; }
+    public DateTime? EndDate { get; set; }
+    public Status? Status { get; set; }
+}

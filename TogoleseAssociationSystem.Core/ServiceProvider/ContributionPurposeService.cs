@@ -4,6 +4,7 @@ using Newtonsoft.Json;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -12,6 +13,15 @@ namespace TogoleseSolidarity.Core.ServiceProvider;
 public class ContributionPurposeService(HttpClient httpClient, ILogger<ContributionPurposeService> logger, IAccessTokenProvider tokenProvider, IAlertService alertService) : IContributionPurposeService
 {
     private readonly string PurposeUri = "api/v1/contributionpurposes";
+
+    //public Task ClosePurposeAsync(Guid id)
+    //{
+    //    var purposeToUpdate = new ContributionPurposeToUpdateDto
+    //    {
+    //        Id = id,
+    //        IsOpen = false
+    //    };
+    //}
 
     public async Task<ContributionPurposeReadDto> CreateAsync(ContributionPurposeToAddDto dto)
     {
@@ -105,6 +115,37 @@ public class ContributionPurposeService(HttpClient httpClient, ILogger<Contribut
         return purposeReadDto;
     }
 
+    public async Task ClosePurposeAsync(ContributionPurposeToUpdateDto purpose)
+    {
+        var json = JsonConvert.SerializeObject(purpose);
+        var content = new StringContent(json, Encoding.UTF8, "application/json");
+        var newRequestUri = $"{PurposeUri}/" + purpose.Id;
+        try
+        {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            //var httpResponse = await httpClient.PutAsJsonAsync($"{PurposeUri}/close-purpose/{purpose.Id}", purpose);
+            var httpResponse = await httpClient.PutAsync(newRequestUri, content);
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                logger.LogWarning("Failed to update status for campain with ID: {Id}. Status Code: {StatusCode}", purpose.Id.ToString(), httpResponse.StatusCode);
+            }
+            else
+            {
+                logger.LogInformation("Successfully updated status for campain with ID: {Id}", purpose.Id.ToString());
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError("Error updating status for campain with ID: {Id}", purpose.Id.ToString());
+            alertService.ShowAlert(ex.Message);            
+        }  
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
@@ -132,72 +173,4 @@ public class ContributionPurposeService(HttpClient httpClient, ILogger<Contribut
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
     }
-
-    //public Task<IEnumerable<ContributionPurposeDto>> GetAllAsync()
-    //{
-    //    return Task.FromResult(_purposes.Select(p => new ContributionPurposeDto
-    //    {
-    //        Id = p.Id,
-    //        PurposeName = p.Name,
-    //        StartDate = p.StartDate,
-    //        EndDate = p.EndDate,
-    //        IsOpen = p.IsOpen
-    //    }));
-    //}
-
-    //public Task<ContributionPurposeDto?> GetByIdAsync(Guid id)
-    //{
-    //    return Task.FromResult(_purposes
-    //            .Where(p => p.Id == id)
-    //            .Select(p => new ContributionPurposeDto
-    //            {
-    //                Id = p.Id,
-    //                PurposeName = p.Name,
-    //                StartDate = p.StartDate,
-    //                EndDate = p.EndDate,
-    //                IsOpen = p.IsOpen
-    //            })
-    //            .FirstOrDefault());
-    //}
-
-    //public Task<ContributionPurposeDto> CreateAsync(ContributionPurposeDto dto)
-    //{
-    //    var entity = new ContributionPurpose
-    //    {
-    //        Id = Guid.NewGuid(),
-    //        StartDate = DateTime.UtcNow,
-    //        IsOpen = true
-    //    };
-    //    _purposes.Add(entity);
-    //    return Task.FromResult(new ContributionPurposeDto
-    //    {
-    //        Id = entity.Id,
-    //        PurposeName = entity.Name,
-    //        StartDate = entity.StartDate,
-    //        IsOpen = entity.IsOpen
-    //    });
-    //}
-
-    //public Task CloseAsync(Guid id)
-    //{
-    //    var entity = _purposes.FirstOrDefault(p => p.Id == id);
-    //    if (entity != null)
-    //    {
-    //        entity.IsOpen = false;
-    //        entity.EndDate = DateTime.UtcNow;
-    //    }
-    //    return Task.CompletedTask;
-    //}
-
-    //public Task OpenAsync(Guid id)
-    //{
-    //    var entity = _purposes.FirstOrDefault(p => p.Id == id);
-    //    if (entity != null)
-    //    {
-    //        entity.IsOpen = true;
-    //        entity.StartDate = DateTime.UtcNow;
-    //        entity.EndDate = null;
-    //    }
-    //    return Task.CompletedTask;
-    //}
 }

@@ -13,4 +13,5 @@ public interface IContributionPurposeRepository
     Task RegisterMember(Guid memberId);
     Task<ContributionPurpose> GetPurpose(Guid purposeId);
     Task<bool> SaveChangesAsync();
+    Task UpdateStatusAsync(ContributionPurpose purpose);
 }

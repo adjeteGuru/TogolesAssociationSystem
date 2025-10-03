@@ -79,7 +79,29 @@ public class ContributionPuposeController(IContributionPurposeService purposeSer
         {
             logger.LogError("Error retrieving campaign with ID: {Id}", id);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request."); throw;
+        }       
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> ClosePurpose(Guid id, ContributionPurposeToUpdateDto purposeToUpdateDto)
+    {
+        logger.LogInformation("Request received to close campaign with ID: {Id}", purposeToUpdateDto.Id);
+        try
+        {
+            var canClose = await purposeService.CanClosePurpose(purposeToUpdateDto.Id);
+            if (!canClose)
+            {
+                logger.LogWarning("Cannot close campaign with ID: {Id} because it does not exists.", purposeToUpdateDto.Id);
+                return BadRequest();
+            }
+            await purposeService.ClosePurpose(purposeToUpdateDto.Id);
+            logger.LogInformation("Successfully closed campaign with ID: {Id}", purposeToUpdateDto.Id);
+            return Ok();
         }
-       
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error closing campaign with ID: {Id}", purposeToUpdateDto.Id);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
     }
 }

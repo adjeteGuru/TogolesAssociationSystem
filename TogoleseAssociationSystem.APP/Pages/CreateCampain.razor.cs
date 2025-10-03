@@ -14,7 +14,7 @@ public class CreateCampainComponent : ComponentBase
     public IAlertService AlertService { get; set; } = default!;
 
     [Inject]
-    public IContributionPurposeService  ContributionPurposeService { get; set; }
+    public IContributionPurposeService ContributionPurposeService { get; set; } = default!;
 
     [Inject]
     public IJSRuntime? JSRuntime { get; set; }
@@ -22,48 +22,37 @@ public class CreateCampainComponent : ComponentBase
     [Parameter]
     public bool Edit { get; set; }
 
-    public ContributionPurposeToAddDto ContributionPurposeToAdd { get; set; }
+    public ContributionPurposeToAddDto ContributionPurposeToAdd { get; set; } = new();
 
     protected bool isSubmitting = false;
 
     protected override void OnInitialized()
     {
-        ContributionPurposeToAdd = new ContributionPurposeToAddDto();
+        Reset();
     }
-
-    //protected override async Task OnParametersSetAsync()
-    //{
-    //    Edit = SetEditMode();
-
-    //    //if (Edit)
-    //    //{
-    //    //    await LoadClaimAndMemberDataAsync();
-    //    //}
-    //    //else
-    //    //{
-    //    //    InitializeNewClaimAndMember();
-    //    //}
-    //}
 
     protected async Task Submit()
     {
         isSubmitting = true;
-
-        var purposeDto = await ContributionPurposeService.CreateAsync(ContributionPurposeToAdd);
-        Reset();
-
-        Navigation?.NavigateTo("/contributionreport");
+        try
+        {
+            await ContributionPurposeService.CreateAsync(ContributionPurposeToAdd);
+            Reset();
+            Navigation.NavigateTo("/contributionreport");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
     }
 
     protected async Task NavigateToHome()
     {
-        await JSRuntime!.InvokeVoidAsync("history.back");
+        if (JSRuntime is not null)
+        {
+            await JSRuntime.InvokeVoidAsync("history.back");
+        }
     }
-    //private bool SetEditMode()
-    //{
-    //    Edit = Id != Guid.Empty;
-    //    return Edit;
-    //}
 
     private void Reset()
     {

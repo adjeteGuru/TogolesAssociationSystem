@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<MembershipContribution> MembershipContributions { get; set; }
     public DbSet<Claim> Claims { get; set; }
     public DbSet<ContributionPurpose> ContributionPurposes { get; set; }
+    public DbSet<UnpaidContributionLog> UnpaidContributionLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
