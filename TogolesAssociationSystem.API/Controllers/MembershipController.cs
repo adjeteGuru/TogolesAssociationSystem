@@ -46,7 +46,7 @@ public class MembershipController(
                 return NotFound();
             }
 
-            var purpose = await purposeService.GetPurpose(membership.ContributionPurposeId);
+            var purpose = await purposeService.GetCampaignByIdAsync(membership.ContributionPurposeId);
 
             var membershipDto = new MembershipContributionReadDto
             {
@@ -103,7 +103,7 @@ public class MembershipController(
             string contributionPurposeName = membershipToAdd.ContributionPurposeName;
             if (string.IsNullOrWhiteSpace(contributionPurposeName))
             {
-                var purpose = await purposeService.GetPurpose(membershipToAdd.ContributionPurposeId);
+                var purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.ContributionPurposeId);
                 if (purpose == null)
                 {
                     logger.LogWarning($"No contribution purpose found with id: {membershipToAdd.ContributionPurposeId}");

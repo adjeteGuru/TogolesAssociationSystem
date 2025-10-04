@@ -4,10 +4,10 @@
 <div class="scrollable-content">
     <div class="grid-container">
         <div>
-            <h4 class="nav-link">Members who have completed payment for Campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
+            <h4 class="nav-link">List of members who have completed their payment for this campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
             <table class="table table-bordered table-hover">
                 <thead class="thead-light">
-                    <tr class="table-primary">
+                    <tr class="table-info">
                         <th>Row number</th>
                         <th>FirstName</th>
                         <th>LastName</th>
@@ -36,14 +36,14 @@
                     }
                 </tbody>
             </table>
-            <span class="redTextOverride nav-link"><b>Total Paid:@TotalCount</b></span>
+            <span class="redTextOverride nav-link"><b>Grand total paid for this campaign: £@TotalCount</b></span>
             
         </div>
 
         <hr />
 
         <div>
-            <h4 class="nav-link">Members who have not completed payment for Campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
+            <h4 class="nav-link" style="color: red;">List of members who have unpaid for this campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
             <table class="table table-bordered table-hover">
                 <thead class="thead-light">
                     <tr class="table-danger">

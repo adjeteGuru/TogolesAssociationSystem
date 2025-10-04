@@ -1,15 +1,11 @@
 ﻿using Microsoft.AspNetCore.Components;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
 public class ReportComponent : ComponentBase
 {
-    [Inject]
-    public IMemberService MemberService { get; set; }
-
     [Inject]
     public NavigationManager Navigation { get; set; }
 
@@ -23,7 +19,7 @@ public class ReportComponent : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        ContributionPurposes = await ContributionPurposeService.GetAllAsync();
+        ContributionPurposes = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
     }
 
     public async Task ClosePurpose(Guid id)
@@ -40,8 +36,8 @@ public class ReportComponent : ComponentBase
             Status = purpose.Status
         };
 
-        await ContributionPurposeService.ClosePurposeAsync(dto);
-        ContributionPurposes = await ContributionPurposeService.GetAllAsync();
+        await ContributionPurposeService.CloseCampaignAsync(dto);
+        ContributionPurposes = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
         StateHasChanged();
     }
 
@@ -50,7 +46,6 @@ public class ReportComponent : ComponentBase
         Navigation.NavigateTo($"/campaigndetail/{id}/edit");
     }
 
-    // Example: Calculate total contributions for all purposes
     protected void CalculateTotalContribution()
     {
         TotalCount = ContributionPurposes
@@ -62,5 +57,10 @@ public class ReportComponent : ComponentBase
     protected void NavigateToAddContributionPurpose()
     {
         Navigation.NavigateTo("/campaincreate");
+    }
+
+    protected void NavigateToUnpaidCampaignHistory()
+    {
+        Navigation.NavigateTo("/unpaid-campaign-history");
     }
 }

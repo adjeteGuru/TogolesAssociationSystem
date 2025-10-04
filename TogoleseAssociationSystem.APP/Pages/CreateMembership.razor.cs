@@ -55,7 +55,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     protected async override Task OnInitializedAsync()
     {
         ContributionToAdd = new MembershipContributionToAdd();
-        ContributionPurposes = [.. (await ContributionPurposeService.GetAllAsync())];
+        ContributionPurposes = [.. (await ContributionPurposeService.GetAllOpenedCampaignsAsync())];
     }
 
     protected override async Task OnParametersSetAsync()

@@ -1,0 +1,21 @@
+﻿@page "/unpaid-campaign-history"
+@inherits UnpaidCampaignHistoryComponent
+
+@if (!Members.Any())
+{
+    <Spinner></Spinner>
+}
+else
+{
+    <h3 class="nav-link">Unpaid Members by campaign history</h3>
+    @foreach (var memberGrp in GetGroupedMembersByUnpaidContributionPurpose())
+    {
+        <h4 class="nav-link">@GetContributionPurposeName(memberGrp)</h4>
+
+        <div class="row mt-1"> 
+         <UnpaidMemberList Members="@memberGrp"/>
+        </div>
+        <hr class="mb-1"/>
+    }  
+
+}   

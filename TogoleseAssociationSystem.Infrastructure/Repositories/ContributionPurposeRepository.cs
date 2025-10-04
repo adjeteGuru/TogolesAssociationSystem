@@ -7,7 +7,7 @@ namespace TogoleseSolidarity.Infrastructure.Repositories;
 
 public class ContributionPurposeRepository(AppDbContext dbContext) : IContributionPurposeRepository
 {
-    public async Task<bool> CanClosePurpose(Guid purposeId)
+    public async Task<bool> CanCloseCampaignAsync(Guid purposeId)
     {
         var purpose = await dbContext.ContributionPurposes
             .Include(p => p.Contributions)
@@ -16,7 +16,7 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
         if (purpose == null)
             return false;
 
-        var unpaidContributions = purpose.Contributions
+        var unpaidContributions = (purpose.Contributions ?? Enumerable.Empty<MembershipContribution>())
             .Where(c => c.PaymentStatus != PaymentStatus.Completed)
             .ToList();
 
@@ -39,9 +39,9 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
         return true;
     }
 
-    public async Task OpenNewPurpose(ContributionPurpose contributionPurpose)
+    public async Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose)
     {
-        if (await PurposeNewEntryExistsCheck(contributionPurpose.PurposeName))
+        if (await CampaignExistsCheck(contributionPurpose.PurposeName))
             throw new InvalidOperationException("A purpose with the same name is already open.");
 
         var memberIds = await GetAllMembersIds();
@@ -52,43 +52,38 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
             Description = contributionPurpose.Description,
             StartDate = contributionPurpose.StartDate,
             Status = Status.Opened,
-            Contributions = memberIds.Select(memberId => new MembershipContribution
+            Contributions = [.. memberIds.Select(memberId => new MembershipContribution
             {
                 ContributionPurposeId = contributionPurpose.Id,
                 DateOfContribution = null,
                 Amount = 0,
                 MemberId = memberId,
                 PaymentStatus = PaymentStatus.Unpaid
-            }).ToList()
+            })]
         };
 
         await dbContext.ContributionPurposes.AddAsync(newContributionPurpose);
         await SaveChangesAsync();
     }
 
-    public Task RecordMemberPayment(Guid purposeId, Guid memberId, long amount, string currency, DateTime date)
+    public async Task<IEnumerable<ContributionPurpose>> GetAllClosedCampaignsAsync()
     {
-        throw new NotImplementedException();
-    }
-
-    public Task RegisterMember(Guid memberId)
-    {
-        throw new NotImplementedException();
-    }
-
-    public async Task<IEnumerable<ContributionPurpose>> GetAllContributionPurposes()
-    {
-        var purposes = await dbContext.ContributionPurposes
-            .Where(x => x.Status != Status.Closed)
+        var closedCampaigns = await dbContext.ContributionPurposes
+            .Where(x => x.Status == Status.Closed)
             .Include(p => p.Contributions)
             .AsNoTracking()
             .ToListAsync();
-        return purposes;
+        return closedCampaigns;
     }
 
-    public Task<IEnumerable<MembershipContribution>> GetMemberContributionHistory(Guid memberId)
+    public async Task<IEnumerable<ContributionPurpose>> GetAllOpenedCampaignsAsync()
     {
-        throw new NotImplementedException();
+        var openedCampaigns = await dbContext.ContributionPurposes
+            .Where(x => x.Status == Status.Opened)
+            .Include(p => p.Contributions)
+            .AsNoTracking()
+            .ToListAsync();
+        return openedCampaigns;
     }
 
     public async Task<bool> SaveChangesAsync()
@@ -96,12 +91,11 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
         return await dbContext.SaveChangesAsync() >= 0;
     }
 
-    private async Task<bool> PurposeNewEntryExistsCheck(string purposeName)
+    private async Task<bool> CampaignExistsCheck(string purposeName)
     {
         return await dbContext.ContributionPurposes
             .AnyAsync(p => p.Status == Status.Opened && p.PurposeName == purposeName);
     }
-
 
     private async Task<List<Guid>> GetAllMembersIds()
     {
@@ -110,7 +104,7 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
             .ToListAsync();
     }
 
-    public async Task<ContributionPurpose> GetPurpose(Guid purposeId)
+    public async Task<ContributionPurpose> GetCampaignByIdAsync(Guid purposeId)
     {
         return await dbContext.ContributionPurposes
             .Include(p => p.Contributions)
@@ -118,29 +112,24 @@ public class ContributionPurposeRepository(AppDbContext dbContext) : IContributi
             .FirstOrDefaultAsync(p => p.Id == purposeId) ?? throw new InvalidOperationException("Purpose not found.");
     }
 
-    public async Task ClosePurpose(Guid purposeId)
+    public async Task CloseCampaignByIdAsync(Guid purposeId)
     {
         var purpose = await dbContext.ContributionPurposes
-            .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened) ?? throw new InvalidOperationException("Purpose not found or not open.");
+            .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened);
+        if (purpose == null)
+            throw new InvalidOperationException("Purpose not found or not open.");
+
         purpose.Status = Status.Closed;
         purpose.EndDate = DateTime.UtcNow;
 
         await SaveChangesAsync();
     }
 
-    //deprecated
-    public async Task UpdateStatusAsync(ContributionPurpose purpose)
+    public async Task<IEnumerable<UnpaidContributionLog>> FetchUnpaidContributionLogs()
     {
-        var existingPurpose = await dbContext.ContributionPurposes
-            .FirstOrDefaultAsync(p => p.Id == purpose.Id)
-            ?? throw new InvalidOperationException("Purpose not found.");
-
-        existingPurpose.PurposeName = purpose.PurposeName;
-        existingPurpose.Description = purpose.Description;
-        existingPurpose.Status = purpose.Status;
-        existingPurpose.StartDate = purpose.StartDate;
-        existingPurpose.EndDate = purpose.EndDate;
-
-        await SaveChangesAsync();
+        var logs = await dbContext.UnpaidContributionLogs
+             .AsNoTracking()
+             .ToListAsync();
+        return logs;
     }
 }

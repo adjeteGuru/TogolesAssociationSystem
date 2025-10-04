@@ -6,76 +6,46 @@ namespace TogoleseSolidarity.Application.Services;
 public class ContributionPurposeService(IContributionPurposeRepository purposeRepository) : IContributionPurposeService
 {
 
-    public async Task<IEnumerable<ContributionPurpose>> GetAllPurposes()
+    public async Task<IEnumerable<ContributionPurpose>> GetAllClosedCampaignsAsync()
     {
-        return await purposeRepository.GetAllContributionPurposes();
+        return await purposeRepository.GetAllClosedCampaignsAsync();
     }
 
-    public Task RegisterMember(Guid memberId)
+    public async Task<IEnumerable<ContributionPurpose>> GetAllOpenedCampaignsAsync()
     {
-        throw new NotImplementedException();
+        return await purposeRepository.GetAllOpenedCampaignsAsync();
     }
 
-    public async Task OpenNewPurpose(ContributionPurpose contributionPurpose)
+    public async Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose)
     {
-        await purposeRepository.OpenNewPurpose(contributionPurpose);
+        await purposeRepository.OpenNewCampaignAsync(contributionPurpose);
     }
 
-    public async Task RecordMemberPayment(Guid purposeId, Guid memberId, long amount, string currency, DateTime date)
+    public async Task<bool> CanCloseCampaignAsync(Guid purposeId)
     {
-        //var purpose = purposes.FirstOrDefault(p => p.Id == purposeId && p.IsOpen);
-        //if (purpose == null)
-        //    throw new InvalidOperationException("Purpose not found or not open.");
-
-        //var contribution = purpose.Contributions.FirstOrDefault(c => c.MemberId == memberId);
-        //if (contribution == null)
-        //    throw new InvalidOperationException("Member not found in this purpose.");
-
-        //contribution.Amount = amount;
-        //contribution.Currency = currency;
-        //contribution.DateOfContribution = date;
-        //contribution.PaymentStatus = PaymentStatus.Paid;
-        throw new NotImplementedException();
+        return await purposeRepository.CanCloseCampaignAsync(purposeId);
     }
 
-    public async Task<bool> CanClosePurpose(Guid purposeId)
+    public async Task CloseCampaignAsync(Guid purposeId)
     {
-        return await purposeRepository.CanClosePurpose(purposeId);
-    }
-
-    public async Task ClosePurpose(Guid purposeId)
-    {
-        if (!await CanClosePurpose(purposeId))
+        if (!await CanCloseCampaignAsync(purposeId))
             throw new InvalidOperationException("Not all members have paid.");
 
-        await purposeRepository.ClosePurpose(purposeId);
+        await purposeRepository.CloseCampaignByIdAsync(purposeId);
     }
 
-    public async Task<IEnumerable<MembershipContribution>> GetMemberContributionHistory(Guid memberId)
+    public async Task<ContributionPurpose> GetCampaignByIdAsync(Guid purposeId)
     {
-        //return _purposes
-        //    .SelectMany(p => p.Contributions
-        //        .Where(c => c.MemberId == memberId)
-        //        .Select(c =>
-        //        {
-        //            c.ContributionName = p.PurposeName;
-        //            return c;
-        //        }));
-        throw new NotImplementedException();
+        return await purposeRepository.GetCampaignByIdAsync(purposeId);
     }
 
-    public async Task<IEnumerable<ContributionPurpose>> GetAllContributionPurposes()
+    public async Task<IEnumerable<UnpaidContributionLog>> FetchUnpaidContributionLogs()
     {
-        return await purposeRepository.GetAllContributionPurposes();
+       return await purposeRepository.FetchUnpaidContributionLogs();
     }
 
-    public async Task<ContributionPurpose> GetPurpose(Guid purposeId)
+    public async Task CloseCampaignByIdAsync(Guid purposeId)
     {
-        return await purposeRepository.GetPurpose(purposeId);
-    }
-
-    public async Task UpdateStatusAsync(ContributionPurpose purpose)
-    {
-       await purposeRepository.UpdateStatusAsync(purpose);
+        await purposeRepository.CloseCampaignByIdAsync(purposeId);
     }
 }

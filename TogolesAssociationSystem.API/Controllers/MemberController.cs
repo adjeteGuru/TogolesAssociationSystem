@@ -61,7 +61,7 @@ public class MemberController(
             }
 
             var contributions = await membershipService.GetContributionsAsync();
-            var purposes = await contributionPurposeService.GetAllContributionPurposes();
+            var purposes = await contributionPurposeService.GetAllClosedCampaignsAsync();
             var claims = await claimService.GetClaimsAsync();
 
             if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)

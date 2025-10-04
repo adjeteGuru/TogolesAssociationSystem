@@ -30,7 +30,7 @@ public class MembershipItemComponent : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        ContributionPurposes = (await ContributionPurposeService.GetAllAsync()).ToList();
+        ContributionPurposes = (await ContributionPurposeService.GetAllOpenedCampaignsAsync()).ToList();
     }
 
     //protected string? SelectedContributionPurposeName
