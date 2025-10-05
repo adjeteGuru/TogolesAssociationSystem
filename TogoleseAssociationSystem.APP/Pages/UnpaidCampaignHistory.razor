@@ -12,10 +12,15 @@ else
     {
         <h4 class="nav-link">@GetContributionPurposeName(memberGrp)</h4>
 
-        <div class="row mt-1"> 
-         <UnpaidMemberList Members="@memberGrp"/>
-        </div>
+        <table class="table table-striped mt-1">
+            <tbody>
+                <tr>
+                    <td colspan="100%">
+                        <UnpaidMemberList Members="@memberGrp"/>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
         <hr class="mb-1"/>
     }  
-
-}   
+}

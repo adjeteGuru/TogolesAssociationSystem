@@ -2,7 +2,7 @@
 
 namespace TogoleseSolidarity.Domain.Interfaces;
 
-public interface IContributionPurposeService
+public interface ICampaignService
 {
     Task<bool> CanCloseCampaignAsync(Guid purposeId);
     Task CloseCampaignByIdAsync(Guid purposeId);

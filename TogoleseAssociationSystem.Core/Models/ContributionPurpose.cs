@@ -6,7 +6,7 @@ public class ContributionPurpose : BaseEntity
     public string? Description { get; set; }
     public DateTime StartDate { get; set; }
     public DateTime? EndDate { get; set; }
-    public bool IsOpen { get; set; }
+    public Status Status { get; set; }
 
     public ICollection<MembershipContribution>? Contributions { get; set; } = [];
 }

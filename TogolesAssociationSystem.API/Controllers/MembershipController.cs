@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Stripe;
-using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
@@ -19,7 +18,7 @@ namespace TogoleseSolidarity.API.Controllers;
 public class MembershipController(
     IMemberService memberService,
     IMembershipService membershipService,
-    IContributionPurposeService purposeService,
+    ICampaignService purposeService,
     IMapper mapper,
     ILogger<MembershipController> logger,
     IStripePaymentService paymentService,
@@ -33,9 +32,9 @@ public class MembershipController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetMembershipById(Guid id)
+    public async Task<ActionResult<MembershipContribution>> GetMembershipById(Guid id)
     {
-        logger.LogInformation($"Request received to get membership contribution with id: {id}");
+        logger.LogInformation("Request received to get membership contribution with id: {ID}", id);
         try
         {
             var membership = await membershipService.GetMembershipByIdAsync(id);
@@ -46,21 +45,21 @@ public class MembershipController(
                 return NotFound();
             }
 
-            var purpose = await purposeService.GetCampaignByIdAsync(membership.ContributionPurposeId);
+           // var campaign = await purposeService.GetCampaignByIdAsync(membership.ContributionPurposeId);
 
-            var membershipDto = new MembershipContributionReadDto
-            {
-                ContributionPurposeId = membership.ContributionPurposeId,
-                ContributionPurposeName = purpose?.PurposeName,
-                Amount = membership.Amount,
-                Currency = membership.Currency,
-                DateOfContribution = membership.DateOfContribution,
-                PaymentStatus = membership.PaymentStatus
-            };
+            //var membershipDto = new MembershipContributionReadDto
+            //{
+            //    ContributionPurposeId = membership.ContributionPurposeId,
+            //    ContributionPurposeName = campaign.PurposeName,
+            //    Amount = membership.Amount,
+            //    Currency = membership.Currency,
+            //    DateOfContribution = membership.DateOfContribution,
+            //    PaymentStatus = membership.PaymentStatus
+            //};
 
-            logger.LogInformation($"Membership with id: {id} found.");
+            logger.LogInformation("Membership with id: {ID} found.", id);
 
-            return Ok(membershipDto);
+            return Ok(membership);
         }
         catch (Exception ex)
         {
@@ -75,7 +74,7 @@ public class MembershipController(
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
+    public async Task<ActionResult<MembershipContribution>> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
     {
         logger.LogInformation("Request received to create a new membership contribution.");
 
@@ -100,19 +99,19 @@ public class MembershipController(
 
             logger.LogInformation($"Member with id {member.Id} found.");
 
-            string contributionPurposeName = membershipToAdd.ContributionPurposeName;
-            if (string.IsNullOrWhiteSpace(contributionPurposeName))
+            string campaignName = membershipToAdd.ContributionPurposeName;
+            if (string.IsNullOrWhiteSpace(campaignName))
             {
                 var purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.ContributionPurposeId);
                 if (purpose == null)
                 {
-                    logger.LogWarning($"No contribution purpose found with id: {membershipToAdd.ContributionPurposeId}");
-                    return BadRequest("Invalid contribution purpose id.");
+                    logger.LogWarning("No contribution purpose found with id: {CampaignId}", membershipToAdd.ContributionPurposeId);
+                    return BadRequest();
                 }
-                contributionPurposeName = purpose.PurposeName;
+                campaignName = purpose.PurposeName;
             }
 
-            var contributorName = $"{member.FirstName} {member.LastName} for {contributionPurposeName} on {membershipToAdd.DateOfContribution}";
+            var contributorName = $"{member.FirstName} {member.LastName} for {campaignName} on {membershipToAdd.DateOfContribution}";
 
             var membership = new MembershipContribution
             {
@@ -162,7 +161,7 @@ public class MembershipController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetAllMembershipsAsync()
+    public async Task<ActionResult<IEnumerable<MembershipContribution>>> GetAllMembershipsAsync()
     {
         logger.LogInformation("Request received to get all membership contributions.");
 
@@ -175,11 +174,11 @@ public class MembershipController(
                 logger.LogInformation("No memberships found");
                 return NotFound();
             }
-            var membershipsDtos = mapper.Map<IEnumerable<MembershipContributionReadDto>>(memberships);
+            //var membershipsDtos = mapper.Map<IEnumerable<MembershipContributionReadDto>>(memberships);
 
-            logger.LogInformation($"{membershipsDtos.Count()} memberships found.");
+            logger.LogInformation("{MembershipCount} memberships found.", memberships.Count());
 
-            return Ok(membershipsDtos.ToList());
+            return Ok(memberships);
         }
         catch (Exception ex)
         {

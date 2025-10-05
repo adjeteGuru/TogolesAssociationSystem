@@ -5,18 +5,18 @@ using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.Infrastructure.Repositories;
 
-public class ContributionPurposeRepository(AppDbContext dbContext) : IContributionPurposeRepository
+public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 {
     public async Task<bool> CanCloseCampaignAsync(Guid purposeId)
     {
-        var purpose = await dbContext.ContributionPurposes
+        var campaign = await dbContext.ContributionPurposes
             .Include(p => p.Contributions)
             .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened);
 
-        if (purpose == null)
+        if (campaign == null)
             return false;
 
-        var unpaidContributions = (purpose.Contributions ?? Enumerable.Empty<MembershipContribution>())
+        var unpaidContributions = (campaign.Contributions ?? Enumerable.Empty<MembershipContribution>())
             .Where(c => c.PaymentStatus != PaymentStatus.Completed)
             .ToList();
 

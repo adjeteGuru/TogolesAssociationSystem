@@ -3,7 +3,7 @@ using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.Application.Services;
 
-public class ContributionPurposeService(IContributionPurposeRepository purposeRepository) : IContributionPurposeService
+public class CampaignService(ICampaignRepository purposeRepository) : ICampaignService
 {
 
     public async Task<IEnumerable<ContributionPurpose>> GetAllClosedCampaignsAsync()

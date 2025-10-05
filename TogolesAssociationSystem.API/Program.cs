@@ -125,11 +125,11 @@ builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
-builder.Services.AddScoped<IContributionPurposeService, ContributionPurposeService>();
+builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
 builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
-builder.Services.AddScoped<IContributionPurposeRepository, ContributionPurposeRepository>();
+builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
 
 
 builder.Services.AddMemoryCache();

@@ -14,28 +14,36 @@ public class MembershipItemComponent : ComponentBase
 
     public List<ContributionPurposeReadDto> ContributionPurposes { get; set; } = new();
 
-    protected override void OnParametersSet()
+    protected override async Task OnInitializedAsync()
+    {
+        ContributionPurposes = (await ContributionPurposeService.GetAllOpenedCampaignsAsync()).ToList();
+        await SetContributionPurposeNameAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await SetContributionPurposeNameAsync();
+    }
+
+    private async Task SetContributionPurposeNameAsync()
     {
         if (string.IsNullOrEmpty(Membership.ContributionPurposeName) &&
-            Membership.ContributionPurposeId != Guid.Empty &&
-            ContributionPurposes is { Count: > 0 })
+            Membership.ContributionPurposeId != Guid.Empty)
         {
             var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.ContributionPurposeId);
             if (purpose?.PurposeName is not null)
             {
                 Membership.ContributionPurposeName = purpose.PurposeName;
+                return;
+            }
+
+            var closedCampaigns = await ContributionPurposeService.GetAllClosedCampaignsAsync();
+            var selectedClosedCampaign = closedCampaigns.FirstOrDefault(cp => cp.Id == Membership.ContributionPurposeId);
+            if (selectedClosedCampaign?.PurposeName is not null)
+            {
+                Membership.ContributionPurposeName = selectedClosedCampaign.PurposeName;
+                ContributionPurposes.Add(selectedClosedCampaign); // Optionally cache for future lookups
             }
         }
     }
-
-    protected override async Task OnInitializedAsync()
-    {
-        ContributionPurposes = (await ContributionPurposeService.GetAllOpenedCampaignsAsync()).ToList();
-    }
-
-    //protected string? SelectedContributionPurposeName
-    //{
-    //    get => Membership.ContributionPurposeName;
-    //    set => Membership.ContributionPurposeName = value ?? string.Empty;
-    //}
 }

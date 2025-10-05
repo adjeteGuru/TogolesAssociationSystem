@@ -13,7 +13,7 @@ namespace TogoleseSolidarity.API.Controllers;
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/campaigns")]
 
-public class CampaignController(IContributionPurposeService purposeService, IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
+public class CampaignController(ICampaignService purposeService, IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
 {
     [HttpPost("create-campaign")]
     public async Task<IActionResult> Post(ContributionPurposeToAddDto contributionPurposeToAdd)
