@@ -1,14 +1,11 @@
 ﻿@inherits UnpaidMemberItemComponent
 
-<div class="card h-100">
-    <div class="card-body d-flex flex-column">
-        <h5 class="card-title"><strong>@Member.FirstName @Member.LastName</strong></h5>
-        <p class="card-text mb-1"><strong>Email:</strong> @Member.Email</p>
-        <p class="card-text mb-1"><strong>Phone:</strong> @Member.Telephone</p>
-@*         <p class="card-text mb-1"><strong>Unpaid Amount:</strong> @Member</p> *@
-      @*   <p class="card-text mb-1"><strong>Last Unpaid Date:</strong> @(Member.Memberships.?.ToString("d") ?? "N/A")</p> *@
-        <div class="mt-auto">
-            <button class="btn btn-danger" @onclick="() => MarkedAsPaid(Member.Id)">Marked as Paid</button>
-        </div>
-    </div>
-</div>
+<thead>
+    <tr>
+        <th scope="col">#</th>
+        <th scope="col">@Member.FirstName</th>
+        <th scope="col">@Member.LastName</th>
+        <th scope="col"> @Member.Email</th>
+        <th scope="col"> @Member.Telephone</th>
+    </tr>
+</thead>

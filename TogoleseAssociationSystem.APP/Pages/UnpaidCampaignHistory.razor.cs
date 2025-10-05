@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using TogoleseSolidarity.Core.DTOs;
+using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -53,5 +54,42 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
             .OrderBy(g => g.Key);
 
         return grouped;
+    }
+
+    public async Task MarkContributionAsPaidAsync(MemberRead member, Guid compaignId)
+    {
+        // 1. Update the member's MembershipContributionReadDto for the given purpose to PaymentStatus.Completed
+        var membership = member.Memberships?
+            .FirstOrDefault(mc => mc.ContributionPurposeId == compaignId);
+
+        if (membership != null && membership.PaymentStatus != PaymentStatus.Completed)
+        {
+            membership.PaymentStatus = PaymentStatus.Completed;
+            // Optionally, persist this change if you have an update method in your service
+            await MemberService.UpdateMemberDetails(new MemberUpdateDto
+            {
+                Id = member.Id,
+                // Map other required fields as needed
+                //Memberships = member.Memberships?.ToList()
+            });
+        }
+
+        // 2. Remove the unpaid log entry for this member and purpose
+        var unpaidLog = UnpaidContributionLogDtos
+            .FirstOrDefault(u => u.MemberId == member.Id && u.ContributionPurposeId == compaignId);
+
+        if (unpaidLog != null)
+        {
+            // If you have a service method to remove the log, call it here
+            // await ContributionPurposeService.RemoveUnpaidContributionLogAsync(unpaidLog.Id);
+
+            // Remove from the local collection
+            UnpaidContributionLogDtos = UnpaidContributionLogDtos
+                .Where(u => !(u.MemberId == member.Id && u.ContributionPurposeId == compaignId))
+                .ToList();
+        }
+
+        // 3. Optionally, refresh the UI
+        StateHasChanged();
     }
 }

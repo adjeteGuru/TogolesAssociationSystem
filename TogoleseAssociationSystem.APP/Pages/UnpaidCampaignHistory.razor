@@ -10,17 +10,50 @@ else
     <h3 class="nav-link">Unpaid Members by campaign history</h3>
     @foreach (var memberGrp in GetGroupedMembersByUnpaidContributionPurpose())
     {
-        <h4 class="nav-link">@GetContributionPurposeName(memberGrp)</h4>
-
-        <table class="table table-striped mt-1">
-            <tbody>
+        <table class="table table-striped">
+            <thead class="thead-light">
                 <tr>
-                    <td colspan="100%">
-                        <UnpaidMemberList Members="@memberGrp"/>
-                    </td>
+                    <th colspan="4" class="nav-link">
+                        @GetContributionPurposeName(memberGrp)
+                    </th>
                 </tr>
+                <tr>
+                    <th>Row No</th>
+                    <th>Member FirstName</th>
+                    <th>Member LastName</th>
+                    <th>Member Email</th>
+                    <th>Member contact</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (memberGrp != null && memberGrp.Any())
+                {
+                    int index = 1;
+                    foreach (var member in memberGrp)
+                    {
+                        <tr>
+                            <td>@index</td>
+                            <td>@member.FirstName</td>
+                            <td>@member.LastName</td>
+                            <td>@member.Email</td>
+                            <td>@member.Telephone</td>
+                            <td>
+                                <button class="btn btn-sm btn-danger" @onclick="() => MarkContributionAsPaidAsync(member, memberGrp.Key)">
+                                 ✓Paid
+                                </button>
+                            </td>
+                        </tr>
+                        index++;
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="4">No unpaid members for this campaign.</td>
+                    </tr>
+                }
             </tbody>
         </table>
-        <hr class="mb-1"/>
-    }  
+    }
+    @*  <UnpaidMemberList Members="@memberGrp" /> *@
 }
