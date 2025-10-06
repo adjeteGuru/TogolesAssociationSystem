@@ -21,6 +21,14 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     [Inject]
     public IAlertService? AlertService { get; set; }
+    [Parameter]
+    public string AlertMessage { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsAlertVisible { get; set; }
+
+    [Parameter]
+    public bool IsVisible { get; set; }
 
     [Parameter]
     public Guid Id { get; set; }
@@ -35,12 +43,6 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     [Parameter]
     public bool Edit { get; set; }
-
-    [Parameter]
-    public string AlertMessage { get; set; } = string.Empty;
-
-    [Parameter]
-    public bool IsAlertVisible { get; set; }
 
     protected bool isSubmitting = false;
 

@@ -8,6 +8,7 @@ using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
+
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
@@ -230,13 +231,13 @@ public class MemberController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<Member>> PatchMemberAsync(Guid id, [FromBody] JsonPatchDocument<MemberUpdateDto> patchDoc)
+    public async Task<ActionResult> PatchMemberAsync(Guid id, [FromBody] MemberUpdateDto memberUpdateDto)
     {
         logger.LogInformation("Request received to patch a member");
 
-        if (patchDoc == null)
+        if (memberUpdateDto == null || memberUpdateDto.Id != id)
         {
-            logger.LogWarning("Patch document is null.");
+            logger.LogWarning("Invalid patch data provided.");
             return BadRequest();
         }
 
@@ -249,16 +250,7 @@ public class MemberController(
                 return NotFound();
             }
 
-            var memberToPatch = mapper.Map<MemberUpdateDto>(existingMember);
-            patchDoc.ApplyTo(memberToPatch);
-
-            if (!ModelState.IsValid)
-            {
-                logger.LogWarning("Validation failed for patched member.");
-                return BadRequest(ModelState);
-            }
-
-            mapper.Map(memberToPatch, existingMember);
+            mapper.Map(memberUpdateDto, existingMember);
 
             try
             {

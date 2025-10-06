@@ -106,12 +106,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
             Postcode = member.Postcode,
             Email = member.Email,
             City = member.City,
-            DateOfBirth = member.DateOfBirth,
             IsActive = member.IsActive,
-            IsAdmin = member.IsAdmin,
-            IsEligibleToClaim = member.IsEligibleToClaim,
-            TotalClaimRemain = member.TotalClaimRemain,
-            MembershipDate = member.MembershipDate,
             NextOfKin = member.NextOfKin,
             NextOfKinContact = member.NextOfKinContact,
             Relationship = member.Relationship

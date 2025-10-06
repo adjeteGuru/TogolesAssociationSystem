@@ -173,23 +173,11 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         }
     }
 
-    public async Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member)
+    public async Task UpdateMemberDetails(MemberUpdateDto member)
     {
         logger.LogInformation("Request received to patch member details: {MemberId}", member.Id);
 
-        // Build a JsonPatchDocument from the provided member (only non-null properties)
-        var patchDoc = new JsonPatchDocument<MemberUpdateDto>();
-        if (member.Title != null) patchDoc.Replace(m => m.Title, member.Title);
-        if (member.FirstName != null) patchDoc.Replace(m => m.FirstName, member.FirstName);
-        if (member.LastName != null) patchDoc.Replace(m => m.LastName, member.LastName);
-        if (member.Telephone != null) patchDoc.Replace(m => m.Telephone, member.Telephone);
-        if (member.Address != null) patchDoc.Replace(m => m.Address, member.Address);
-        if (member.Postcode != null) patchDoc.Replace(m => m.Postcode, member.Postcode);
-        if (member.City != null) patchDoc.Replace(m => m.City, member.City);
-        if (member.Email != null) patchDoc.Replace(m => m.Email, member.Email);
-        if (member.Relationship != null) patchDoc.Replace(m => m.Relationship, member.Relationship);
-
-        var json = JsonConvert.SerializeObject(patchDoc);
+        var json = JsonConvert.SerializeObject(member);
         var content = new StringContent(json, Encoding.UTF8, "application/json-patch+json");
         var requestUri = $"api/v1/members/{member.Id}/update-member";
 
@@ -205,7 +193,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return new MemberRead();
+                return;
             }
             var responseContent = await httpResponse.Content.ReadAsStringAsync();
             var memberUpdated = JsonConvert.DeserializeObject<MemberRead>(responseContent);
@@ -215,13 +203,13 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
                 alertService.ShowAlert("No member found");
             }
             logger.LogInformation("Successfully patched member with ID: {Id}", member.Id.ToString());
-            return memberUpdated;
+            return;
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error patching member details: {MemberId}", member.Id);
             alertService.ShowAlert(e.Message);
-            return new MemberRead();
+            return;
         }
     }
 

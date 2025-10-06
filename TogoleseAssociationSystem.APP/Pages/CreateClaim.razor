@@ -3,6 +3,13 @@
 @attribute [Authorize]
 @inherits CreateClaimComponent
 
+@if (IsAlertVisible)
+{
+    <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
+        @AlertMessage
+    </div>
+}
+
 <div class="my-3 d-flex flex-wrap justify-content-between">
     <h3 class="nav-link">Start a claim</h3>
 </div>

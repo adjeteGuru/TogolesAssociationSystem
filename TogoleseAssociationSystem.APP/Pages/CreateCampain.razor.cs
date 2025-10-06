@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using Abp.Web.Mvc.Alerts;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -12,6 +13,15 @@ public class CreateCampainComponent : ComponentBase
 
     [Inject]
     public IAlertService AlertService { get; set; } = default!;
+
+    [Parameter]
+    public string AlertMessage { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsAlertVisible { get; set; }
+
+    [Parameter]
+    public bool IsVisible { get; set; }
 
     [Inject]
     public IContributionPurposeService ContributionPurposeService { get; set; } = default!;
@@ -37,6 +47,10 @@ public class CreateCampainComponent : ComponentBase
         try
         {
             await ContributionPurposeService.CreateAsync(ContributionPurposeToAdd);
+
+            AlertMessage = $"{ContributionPurposeToAdd.PurposeName} has been added successfully.";
+            AlertService!.ShowAlert(AlertMessage);
+            
             Reset();
             Navigation.NavigateTo("/contributionreport");
         }

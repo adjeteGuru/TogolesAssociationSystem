@@ -1,25 +1,44 @@
-﻿namespace TogoleseSolidarity.Application.DTOs;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace TogoleseSolidarity.Application.DTOs;
 
 public class MemberUpdateDto
 {
     public Guid Id { get; set; }
+
+    [MaxLength(5)]
     public string? Title { get; set; }
-    public string FirstName { get; set; } = string.Empty;
-    public string LastName { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(50)]
+    public string? FirstName { get; set; }
+
+    [Required]
+    [MaxLength(50)]
+    public string? LastName { get; set; }
+
+    [MaxLength(20)]
     public string? Telephone { get; set; }
+
+    [MaxLength(100)]
     public string? Address { get; set; }
+
+    [MaxLength(20)]
     public string? Postcode { get; set; }
+
+    [MaxLength(50)]
     public string? City { get; set; }
-    public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
-    public bool IsAdmin { get; set; } = false;
-    public bool IsEligibleToClaim { get; set; }
-    public DateTime? MembershipDate { get; set; }
+
+    [MaxLength(100)]
     public string? NextOfKin { get; set; }
+
+    [MaxLength(100)]
     public string? Email { get; set; }
-    public string? Relationship { get; set; }
+
+    [MaxLength(50)]
     public string? NextOfKinContact { get; set; }
-    public int? TotalClaimRemain { get; set; }
-    public ICollection<MembershipContributionToUpdate>? Memberships { get; set; } = [];
-    public ICollection<ClaimToUpdate>? Claims { get; set; } = [];
+
+    [MaxLength(20)]
+    public string? Relationship { get; set; }
 }

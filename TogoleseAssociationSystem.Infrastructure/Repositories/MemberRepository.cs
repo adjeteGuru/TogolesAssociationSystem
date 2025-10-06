@@ -101,20 +101,18 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
         try
         {
-            dbContext.Members.Update(member);
+            // Remove this line: dbContext.Members.Update(member);
 
             await SaveChangesAsync();
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            // Optionally, log the exception or handle as needed
             var entry = ex.Entries.SingleOrDefault();
             if (entry != null)
             {
-                // Refresh the original values to reflect current database values
                 await entry.ReloadAsync();
             }
-            throw; // Rethrow or handle as appropriate for your application
+            throw;
         }
     }
 

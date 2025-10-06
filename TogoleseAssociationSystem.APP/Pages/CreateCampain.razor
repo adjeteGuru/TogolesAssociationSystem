@@ -1,6 +1,13 @@
 ﻿@inherits CreateCampainComponent
 @page "/campaincreate"
 
+@if (IsAlertVisible)
+{
+    <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
+        @AlertMessage
+    </div>
+}
+
 <div class="my-3 d-flex flex-wrap justify-content-between">
     <h3 class="nav-link">Create new Contribution Campain</h3>
 </div>
