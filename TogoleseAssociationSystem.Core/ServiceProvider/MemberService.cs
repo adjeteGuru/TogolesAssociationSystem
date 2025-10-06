@@ -267,7 +267,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
                 return;
             }
 
-            logger.LogInformation("Successfully updated member contribution status with ID: {Id}", memberUpdated.Id.ToString());
+            logger.LogInformation("Successfully updated member contribution status");
         }
         catch (Exception e)
         {
