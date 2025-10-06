@@ -33,7 +33,7 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
     [HttpGet("opened-campaigns")]
     public async Task<IActionResult> GetAllOpenedCampaignsAsync()
     {
-       logger.LogInformation("Request received to retrieve all campaigns.");
+        logger.LogInformation("Request received to retrieve all campaigns.");
         try
         {
             var openedCampaigns = await purposeService.GetAllOpenedCampaignsAsync();
@@ -46,10 +46,10 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
             logger.LogInformation("Successfully retrieved all campaigns.");
             return Ok(openedCampaigns);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            logger.LogError("Error retrieving campaigns.");
-            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request."); throw;
+            logger.LogError(ex, "Error retrieving campaigns.");
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
    

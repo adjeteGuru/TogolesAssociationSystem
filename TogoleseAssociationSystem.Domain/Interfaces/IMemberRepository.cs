@@ -13,6 +13,6 @@ namespace TogoleseSolidarity.Domain.Interfaces
         Task UpdateMember(Member member);
         Task<IEnumerable<Member>> GetAllExisitingMembersAsync();
         Task<bool> SaveChangesAsync();
-        Task<Member> UpdateContributionStatusAsync(MembershipContribution contribution);
+        Task UpdateContributionStatusAsync(MembershipContribution contribution);
     }
 }

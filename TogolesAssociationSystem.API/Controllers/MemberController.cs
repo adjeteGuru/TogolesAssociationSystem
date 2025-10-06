@@ -1,9 +1,9 @@
 using Asp.Versioning;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
@@ -51,7 +51,7 @@ public class MemberController(
             if (pageNumber <= 0)
             {
                 pageNumber = DefaultPageNumber;
-            }            
+            }
 
             if (!members.Any())
             {
@@ -75,7 +75,7 @@ public class MemberController(
                 //var contributionsDto = contributions!.ConvertToDto(openedCampaigns);
                 //var claimsReadDto = claims!.ConvertToDto();
                 //membersDto = members!.ConvertToDto(contributionsDto, claimsReadDto);
-               
+
                 members = members.Select(member =>
                 {
                     member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<MembershipContribution?>();
@@ -162,7 +162,7 @@ public class MemberController(
     public async Task<ActionResult<Member>> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
     {
         logger.LogInformation("Request received to create a member");
-        
+
         if (memberToAdd is null)
         {
             logger.LogWarning("Member to add is null.");
@@ -223,20 +223,20 @@ public class MemberController(
     }
 
     [Authorize]
-    [HttpPut("{id}")]
+    [HttpPatch("{id}/update-member")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<Member>> UpdateMemberAsync(Guid id, MemberUpdateDto memberUpdate)
+    public async Task<ActionResult<Member>> PatchMemberAsync(Guid id, [FromBody] JsonPatchDocument<MemberUpdateDto> patchDoc)
     {
-        logger.LogInformation("Request received to update a member");
+        logger.LogInformation("Request received to patch a member");
 
-        if (memberUpdate == null || id != memberUpdate.Id)
+        if (patchDoc == null)
         {
-            logger.LogWarning("Mismatch between route ID: {RouteId} and member ID: {MemberId}", id, memberUpdate?.Id);
+            logger.LogWarning("Patch document is null.");
             return BadRequest();
         }
 
@@ -249,9 +249,16 @@ public class MemberController(
                 return NotFound();
             }
 
-            logger.LogInformation("Member with ID: {Id} found. Proceeding with update.", id);
+            var memberToPatch = mapper.Map<MemberUpdateDto>(existingMember);
+            patchDoc.ApplyTo(memberToPatch);
 
-            mapper.Map(memberUpdate, existingMember);
+            if (!ModelState.IsValid)
+            {
+                logger.LogWarning("Validation failed for patched member.");
+                return BadRequest(ModelState);
+            }
+
+            mapper.Map(memberToPatch, existingMember);
 
             try
             {
@@ -259,16 +266,55 @@ public class MemberController(
             }
             catch (DbUpdateConcurrencyException)
             {
-                logger.LogWarning("Concurrency conflict when updating member with ID: {Id}", id);
+                logger.LogWarning("Concurrency conflict when patching member with ID: {Id}", id);
                 return Conflict("The member was updated by another user. Please reload and try again.");
             }
 
-            logger.LogInformation("Member with ID: {Id} updated successfully", id);
+            logger.LogInformation("Member with ID: {Id} patched successfully", id);
             return NoContent();
         }
         catch (Exception ex)
         {
-            logger.LogWarning("Error updating member by ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
+            logger.LogWarning("Error patching member by ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [HttpPatch("update-status")]
+    public async Task<ActionResult<Member>> UpdateContributionStatus(UpdateUnpaidMemberContributionStatusDto dto)
+    {
+        logger.LogInformation("Request received to update contribution status.");
+        try
+        {
+            if (dto == null || dto.MembershipContributionId == Guid.Empty)
+            {
+                logger.LogWarning("Invalid data provided for updating contribution status.");
+                return BadRequest();
+            }
+            var contribution = await membershipService.GetMembershipByIdAsync(dto.MembershipContributionId);
+            if (contribution == null)
+            {
+                logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.MembershipContributionId);
+                return NotFound();
+            }
+            contribution.PaymentStatus = dto.PaymentStatus;
+            if (dto.Amount.HasValue)
+            {
+                contribution.Amount = dto.Amount.Value;
+            }
+
+            await memberService.UpdateContributionStatusAsync(contribution);
+            //if (member == null)
+            //{
+            //    logger.LogWarning("Failed to update contribution status for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
+            //    return NotFound();
+            //}
+            logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error updating contribution status.");
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

@@ -1,4 +1,5 @@
-﻿using TogoleseSolidarity.Core.DTOs;
+﻿using Microsoft.AspNetCore.JsonPatch;
+using TogoleseSolidarity.Core.DTOs;
 
 namespace TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -9,7 +10,7 @@ public interface IMemberService
     Task<MemberRead?> GetMemberByIdAsync(Guid id);
     Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd);
     Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member);
+    // Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member, JsonPatchDocument<MemberUpdateDto> patchDoc);
     Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync();
-    //Task UpdateUnpaidMemberDetails(MemberRead unpaidMember);
     Task UpdateContributionStatusAsync(UpdateUnpaidMemberContributionStatusDto updateUnpaidMemberContributionStatusDto);
 }

@@ -2,10 +2,6 @@
 
 namespace TogoleseSolidarity.Application.DTOs;
 
-//    Paid,
-//    Unpaid,
-//    Pending
-
 public class UpdateUnpaidMemberContributionStatusDto
 {
     public Guid MembershipContributionId { get; set; }

@@ -50,7 +50,7 @@ public class MembershipRepository(AppDbContext dbContext) : IMembershipRepositor
     {
         await dbContext.MembershipContributions
             .Where(c => c.Id == contributionId)
-            .ExecuteUpdateAsync(c => c.SetProperty(p => p.PaymentStatus, PaymentStatus.Completed));
+            .ExecuteUpdateAsync(c => c.SetProperty(p => p.PaymentStatus, PaymentStatus.Paid));
     }
 
     public async Task<bool> SaveChangesAsync()

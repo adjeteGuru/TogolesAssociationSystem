@@ -17,7 +17,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             return false;
 
         var unpaidContributions = (campaign.Contributions ?? Enumerable.Empty<MembershipContribution>())
-            .Where(c => c.PaymentStatus != PaymentStatus.Completed)
+            .Where(c => c.PaymentStatus != PaymentStatus.Paid)
             .ToList();
 
         if (unpaidContributions.Count != 0)

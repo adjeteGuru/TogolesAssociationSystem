@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -56,31 +55,30 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
         return grouped;
     }
 
-    //
-    public async Task MarkContributionAsPaidAsync(MemberRead member, Guid compaignId, decimal amount)
+    public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
     {
         var membership = member.Memberships?
-            .FirstOrDefault(mc => mc.ContributionPurposeId == compaignId);
+            .FirstOrDefault(mc => mc.ContributionPurposeId == campaignId);
 
-        if (membership != null && membership.PaymentStatus != PaymentStatus.Completed)
+        if (membership != null && membership.PaymentStatus != PaymentStatus.Paid)
         {
-            membership.PaymentStatus = PaymentStatus.Completed;
-            membership.Amount = (long)(amount * 100); // Convert decimal to long by multiplying (e.g., for cents)
+            membership.PaymentStatus = PaymentStatus.Paid;
+            membership.Amount = (long)(amount * 100);
             await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
             {
                 MembershipContributionId = membership.Id,
-                PaymentStatus = PaymentStatus.Completed,
-                Amount = membership.Amount // if changed
+                PaymentStatus = membership.PaymentStatus,
+                Amount = membership.Amount
             });
         }
 
         var unpaidLog = UnpaidContributionLogDtos
-            .FirstOrDefault(u => u.MemberId == member.Id && u.ContributionPurposeId == compaignId);
+            .FirstOrDefault(u => u.MemberId == member.Id && u.ContributionPurposeId == campaignId);
 
         if (unpaidLog != null)
         {
             UnpaidContributionLogDtos = UnpaidContributionLogDtos
-                .Where(u => !(u.MemberId == member.Id && u.ContributionPurposeId == compaignId))
+                .Where(u => !(u.MemberId == member.Id && u.ContributionPurposeId == campaignId))
                 .ToList();
         }
 
@@ -97,6 +95,9 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
         amountInput = 0;
     }
 
+    // Add a field to hold the validation message
+    protected string? validationMessage;
+
     protected async Task ConfirmPaidAsync(MemberRead member, Guid campaignKey)
     {
         if (amountInput > 0)
@@ -104,33 +105,17 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
             await MarkContributionAsPaidAsync(member, campaignKey, amountInput);
             showAmountInputFor = null;
             amountInput = 0;
+            validationMessage = null;
         }
-        // else: Optionally show validation error
+        else
+        {
+            validationMessage = "Amount must be greater than zero.";
+        }
     }
-
-    //private void CancelAmountInput()
-    //{
-    //    showAmountInputFor = null;
-    //    amountInput = 0;
-    //}
-
-    //protected void ShowAmountInput(MemberRead member, Guid campaignKey)
-    //{
-    //    showAmountInputFor = (member, campaignKey);
-    //    amountInput = 0;
-    //}
 
     protected void CancelAmountInput()
     {
         showAmountInputFor = null;
         amountInput = 0;
     }
-
-    //protected async Task ConfirmPaidAsync(MemberRead member, Guid campaignKey)
-    //{
-    //    // Your logic here
-    //    showAmountInputFor = null;
-    //    amountInput = 0;
-    //    await Task.CompletedTask;
-    //}
 }

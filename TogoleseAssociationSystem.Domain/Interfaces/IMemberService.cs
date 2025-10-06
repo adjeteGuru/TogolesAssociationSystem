@@ -12,5 +12,5 @@ public interface IMemberService
     Task CreateMember(Member member);
     Task<Guid?> CheckExistMemberByDetailsAsync(string? firstname = null, string? lastname = null, string? email = null);
     Task<Member?> GetMemberByEmail(string email);
-    Task<Member> UpdateContributionStatusAsync(MembershipContribution contribution);
+    Task UpdateContributionStatusAsync(MembershipContribution contribution);
 }

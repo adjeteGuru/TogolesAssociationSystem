@@ -1,11 +1,10 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using TogoleseSolidarity.Core.Models;
 
 namespace TogoleseSolidarity.Core.DTOs;
 
 public class ContributionPurposeToAddDto
 {
-    [Required(ErrorMessage ="Name is required")]
+    [Required(ErrorMessage = "Name is required")]
     public string? PurposeName { get; set; }
 
     [Required(ErrorMessage = "Start date is required")]

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
@@ -152,7 +153,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return default;
+                return new MemberRead();
             }
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
             var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
@@ -168,16 +169,29 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         {
             logger.LogError(e, "Error creating member: {MemberToAdd}", memberToAdd);
             alertService.ShowAlert(e.Message);
-            return default;
+            return new MemberRead();
         }
     }
 
     public async Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member)
     {
-        logger.LogInformation("Request received to update member details: {Member}", member);
-        var json = JsonConvert.SerializeObject(member);
-        var content = new StringContent(json, Encoding.UTF8, "application/json");
-        var newRequestUri = $"{MemberUri}/" + member.Id;
+        logger.LogInformation("Request received to patch member details: {MemberId}", member.Id);
+
+        // Build a JsonPatchDocument from the provided member (only non-null properties)
+        var patchDoc = new JsonPatchDocument<MemberUpdateDto>();
+        if (member.Title != null) patchDoc.Replace(m => m.Title, member.Title);
+        if (member.FirstName != null) patchDoc.Replace(m => m.FirstName, member.FirstName);
+        if (member.LastName != null) patchDoc.Replace(m => m.LastName, member.LastName);
+        if (member.Telephone != null) patchDoc.Replace(m => m.Telephone, member.Telephone);
+        if (member.Address != null) patchDoc.Replace(m => m.Address, member.Address);
+        if (member.Postcode != null) patchDoc.Replace(m => m.Postcode, member.Postcode);
+        if (member.City != null) patchDoc.Replace(m => m.City, member.City);
+        if (member.Email != null) patchDoc.Replace(m => m.Email, member.Email);
+        if (member.Relationship != null) patchDoc.Replace(m => m.Relationship, member.Relationship);
+
+        var json = JsonConvert.SerializeObject(patchDoc);
+        var content = new StringContent(json, Encoding.UTF8, "application/json-patch+json");
+        var requestUri = $"api/v1/members/{member.Id}/update-member";
 
         try
         {
@@ -186,11 +200,12 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             {
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
-            var httpResponse = await httpClient.PutAsync(newRequestUri, content);
+            var httpResponse = await httpClient.PatchAsync(requestUri, content);
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return default;
+                return new MemberRead();
             }
             var responseContent = await httpResponse.Content.ReadAsStringAsync();
             var memberUpdated = JsonConvert.DeserializeObject<MemberRead>(responseContent);
@@ -199,22 +214,14 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             {
                 alertService.ShowAlert("No member found");
             }
-            logger.LogInformation("Successfully updated member with ID: {Id}", memberUpdated.Id.ToString());
+            logger.LogInformation("Successfully patched member with ID: {Id}", member.Id.ToString());
             return memberUpdated;
-
-            //var errorContent = await httpResponse.Content.ReadAsStringAsync();
-            //var failureResponse = JsonConvert.DeserializeObject<FailureResponseModel>(errorContent)?.Detail;
-
-            //if (failureResponse != null)
-            //{
-            //    alertService.ShowAlert(failureResponse);
-            //}
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Error updating member details: {Member}", member);
+            logger.LogError(e, "Error patching member details: {MemberId}", member.Id);
             alertService.ShowAlert(e.Message);
-            return default;
+            return new MemberRead();
         }
     }
 
@@ -256,6 +263,45 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         }
     }
 
+    public async Task UpdateContributionStatusAsync(UpdateUnpaidMemberContributionStatusDto updateUnpaidMemberContributionStatusDto)
+    {
+        logger.LogInformation("Request received to update member contribution status");
+        try
+        {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+
+            var httpResponse = await httpClient.PatchAsync(
+                $"{MemberUri}/update-status",
+                new StringContent(JsonConvert.SerializeObject(updateUnpaidMemberContributionStatusDto), Encoding.UTF8, "application/json")
+            );
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                return;
+            }
+
+            var responseContent = await httpResponse.Content.ReadAsStringAsync();
+            var memberUpdated = JsonConvert.DeserializeObject<MemberRead>(responseContent);
+            if (memberUpdated == null)
+            {
+                logger.LogWarning("No member found after updating contribution status.");
+                return;
+            }
+            logger.LogInformation("Successfully updated member contribution status with ID: {Id}", memberUpdated.Id.ToString());
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error updating member contribution status: {UpdateUnpaidMemberContributionStatusDto}", updateUnpaidMemberContributionStatusDto);
+            alertService.ShowAlert(e.Message);
+            return;
+        }
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
@@ -282,15 +328,5 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         {
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
-    }
-
-    //public Task UpdateUnpaidMemberDetails(MemberRead unpaidMember)
-    //{
-    //    throw new NotImplementedException();
-    //}
-
-    public Task UpdateContributionStatusAsync(UpdateUnpaidMemberContributionStatusDto updateUnpaidMemberContributionStatusDto)
-    {
-        throw new NotImplementedException();
     }
 }

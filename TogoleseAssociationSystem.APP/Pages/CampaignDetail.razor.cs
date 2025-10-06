@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -30,7 +29,6 @@ public class CampaignDetailComponent : ComponentBase
 
     protected override void OnInitialized()
     {
-        //Member = new MemberRead();
         PaidMemberReads = new List<MemberRead>();
         UnpaidMemberReads = new List<MemberRead>();
         ContributionPurpose = new ContributionPurposeReadDto();
@@ -38,15 +36,14 @@ public class CampaignDetailComponent : ComponentBase
 
     protected override async Task OnParametersSetAsync()
     {
-        //Member = await MemberService.GetMemberByIdAsync(Id);
         ContributionPurpose = await ContributionPurposeService.GetCampaignByIdAsync(Id);
-        PaidMemberReads = await GetMembersByContributionStatusAsync(Id, PaymentStatus.Completed);
+        PaidMemberReads = await GetMembersByContributionStatusAsync(Id, PaymentStatus.Paid);
         UnpaidMemberReads = await GetUnpaidMembersAsync(Id);
     }
 
     private async Task<List<MemberRead>> GetMembersByContributionStatusAsync(Guid campaignId, PaymentStatus status)
     {
-        if (status == PaymentStatus.Completed)
+        if (status == PaymentStatus.Paid)
             TotalCount = 0;
 
         var allMembers = (await MemberService.GetAllExistingMembersAsync()).Where(m => m != null).ToList();
@@ -62,7 +59,7 @@ public class CampaignDetailComponent : ComponentBase
                 .Where(x => x != null && x.Amount != 0 && x.PaymentStatus == status && x.ContributionPurposeId == campaignId)
                 .ToList() ?? [];
 
-            if (status == PaymentStatus.Completed)
+            if (status == PaymentStatus.Paid)
                 TotalCount += member.Memberships.Sum(m => m?.Amount ?? 0);
         }
 
@@ -75,7 +72,7 @@ public class CampaignDetailComponent : ComponentBase
 
         var unpaidMembers = allMembers
             .Where(m => m.Memberships != null &&
-                        !m.Memberships.Any(c => c.ContributionPurposeId == campaignId && c.PaymentStatus == PaymentStatus.Completed) &&
+                        !m.Memberships.Any(c => c.ContributionPurposeId == campaignId && c.PaymentStatus == PaymentStatus.Paid) &&
                         m.Memberships.Any(c => c.ContributionPurposeId == campaignId && c.Amount == 0))
             .ToList();
 

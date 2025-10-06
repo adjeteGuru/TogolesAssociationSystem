@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using TogoleseSolidarity.Core.Models;
 
 namespace TogoleseSolidarity.Core.DTOs;
 

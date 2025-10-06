@@ -2,10 +2,9 @@
 
 public enum PaymentStatus
 {
-    Unknown,
+    Unpaid,
     Pending,
-    Completed,
+    Paid,
     Failed,
-    Cancelled,
-    Unpaid
+    Cancelled
 }

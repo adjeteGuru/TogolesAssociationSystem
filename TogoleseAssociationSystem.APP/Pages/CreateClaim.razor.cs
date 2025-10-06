@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -65,7 +64,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
             InitializeNewClaimAndMember();
         }
     }
-   
+
     private async Task LoadClaimAndMemberDataAsync()
     {
         ClaimReadDto = await ClaimService!.GetClaimByIdAsync(Id);
@@ -103,7 +102,7 @@ public class CreateClaimComponent : ComponentBase, IDisposable
         }
         var claimReadDto = await ClaimService!.CreateClaimAsync(Claim);
         Member ??= new MemberRead();
-       
+
         Member.Claims.Add(claimReadDto);
 
         AlertMessage = $"{claimReadDto.Name} has been added successfully.";
