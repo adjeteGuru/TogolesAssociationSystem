@@ -8,6 +8,7 @@ using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
+using TogoleseSolidarity.Infrastructure.Repositories;
 
 namespace TogoleseSolidarity.API.Controllers;
 
@@ -234,5 +235,38 @@ public class MembershipController(
         }
 
         return Ok();
+    }
+
+    // Add this PATCH endpoint to your MemberController
+
+    [HttpPatch("contribution-status")]
+    public async Task<IActionResult> UpdateContributionStatus([FromBody] UpdateUnpaidMemberContributionStatusDto dto)
+    {
+        logger.LogInformation("Request received to update contribution status.");
+        if (dto == null || dto.MembershipContributionId == Guid.Empty)
+        {
+            logger.LogWarning("Invalid data provided for updating contribution status.");
+            return BadRequest();
+        }
+        var contribution = await membershipService.GetMembershipByIdAsync(dto.MembershipContributionId);
+        if (contribution == null)
+        {
+            logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.MembershipContributionId);
+            return NotFound();
+        }
+        contribution.PaymentStatus = dto.PaymentStatus;
+        if (dto.Amount.HasValue)
+        {
+            contribution.Amount = dto.Amount.Value;
+        }
+
+        var member = await memberService.UpdateContributionStatusAsync(contribution);
+        if (member == null)
+        {
+            logger.LogWarning("Failed to update contribution status for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
+            return NotFound();
+        }
+        logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
+        return Ok(member);
     }
 }

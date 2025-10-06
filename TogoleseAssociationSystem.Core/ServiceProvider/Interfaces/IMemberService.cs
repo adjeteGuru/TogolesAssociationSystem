@@ -10,4 +10,6 @@ public interface IMemberService
     Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd);
     Task<MemberRead> UpdateMemberDetails(MemberUpdateDto member);
     Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync();
+    //Task UpdateUnpaidMemberDetails(MemberRead unpaidMember);
+    Task UpdateContributionStatusAsync(UpdateUnpaidMemberContributionStatusDto updateUnpaidMemberContributionStatusDto);
 }

@@ -13,7 +13,7 @@ else
         <table class="table table-striped">
             <thead class="thead-light">
                 <tr>
-                    <th colspan="4" class="nav-link">
+                    <th colspan="5" class="nav-link">
                         @GetContributionPurposeName(memberGrp)
                     </th>
                 </tr>
@@ -23,6 +23,7 @@ else
                     <th>Member LastName</th>
                     <th>Member Email</th>
                     <th>Member contact</th>
+                    <th>Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -38,9 +39,19 @@ else
                             <td>@member.Email</td>
                             <td>@member.Telephone</td>
                             <td>
-                                <button class="btn btn-sm btn-danger" @onclick="() => MarkContributionAsPaidAsync(member, memberGrp.Key)">
-                                 ✓Paid
-                                </button>
+                                @if (showAmountInputFor?.member == member && showAmountInputFor?.campaignKey == memberGrp.Key)
+                                {
+                                    <input type="number" class="form-control form-control-sm d-inline w-auto"
+                                           @bind="amountInput" placeholder="Amount" min="0" step="0.01" />
+                                    <button class="btn btn-sm btn-success ms-1" @onclick="() => ConfirmPaidAsync(member, memberGrp.Key)">OK</button>
+                                    <button class="btn btn-sm btn-secondary ms-1" @onclick="CancelAmountInput">Cancel</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-danger" @onclick="() => ShowAmountInput(member, memberGrp.Key)">
+                                        ✓Paid
+                                    </button>
+                                }
                             </td>
                         </tr>
                         index++;
@@ -49,11 +60,10 @@ else
                 else
                 {
                     <tr>
-                        <td colspan="4">No unpaid members for this campaign.</td>
+                        <td colspan="6">No unpaid members for this campaign.</td>
                     </tr>
                 }
             </tbody>
         </table>
     }
-    @*  <UnpaidMemberList Members="@memberGrp" /> *@
 }

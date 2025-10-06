@@ -56,40 +56,81 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
         return grouped;
     }
 
-    public async Task MarkContributionAsPaidAsync(MemberRead member, Guid compaignId)
+    //
+    public async Task MarkContributionAsPaidAsync(MemberRead member, Guid compaignId, decimal amount)
     {
-        // 1. Update the member's MembershipContributionReadDto for the given purpose to PaymentStatus.Completed
         var membership = member.Memberships?
             .FirstOrDefault(mc => mc.ContributionPurposeId == compaignId);
 
         if (membership != null && membership.PaymentStatus != PaymentStatus.Completed)
         {
             membership.PaymentStatus = PaymentStatus.Completed;
-            // Optionally, persist this change if you have an update method in your service
-            await MemberService.UpdateMemberDetails(new MemberUpdateDto
+            membership.Amount = (long)(amount * 100); // Convert decimal to long by multiplying (e.g., for cents)
+            await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
             {
-                Id = member.Id,
-                // Map other required fields as needed
-                //Memberships = member.Memberships?.ToList()
+                MembershipContributionId = membership.Id,
+                PaymentStatus = PaymentStatus.Completed,
+                Amount = membership.Amount // if changed
             });
         }
 
-        // 2. Remove the unpaid log entry for this member and purpose
         var unpaidLog = UnpaidContributionLogDtos
             .FirstOrDefault(u => u.MemberId == member.Id && u.ContributionPurposeId == compaignId);
 
         if (unpaidLog != null)
         {
-            // If you have a service method to remove the log, call it here
-            // await ContributionPurposeService.RemoveUnpaidContributionLogAsync(unpaidLog.Id);
-
-            // Remove from the local collection
             UnpaidContributionLogDtos = UnpaidContributionLogDtos
                 .Where(u => !(u.MemberId == member.Id && u.ContributionPurposeId == compaignId))
                 .ToList();
         }
 
-        // 3. Optionally, refresh the UI
         StateHasChanged();
     }
+
+    // Track which member's input is visible and the entered amount
+    protected (MemberRead member, Guid campaignKey)? showAmountInputFor;
+    protected decimal amountInput = 0;
+
+    protected void ShowAmountInput(MemberRead member, Guid campaignKey)
+    {
+        showAmountInputFor = (member, campaignKey);
+        amountInput = 0;
+    }
+
+    protected async Task ConfirmPaidAsync(MemberRead member, Guid campaignKey)
+    {
+        if (amountInput > 0)
+        {
+            await MarkContributionAsPaidAsync(member, campaignKey, amountInput);
+            showAmountInputFor = null;
+            amountInput = 0;
+        }
+        // else: Optionally show validation error
+    }
+
+    //private void CancelAmountInput()
+    //{
+    //    showAmountInputFor = null;
+    //    amountInput = 0;
+    //}
+
+    //protected void ShowAmountInput(MemberRead member, Guid campaignKey)
+    //{
+    //    showAmountInputFor = (member, campaignKey);
+    //    amountInput = 0;
+    //}
+
+    protected void CancelAmountInput()
+    {
+        showAmountInputFor = null;
+        amountInput = 0;
+    }
+
+    //protected async Task ConfirmPaidAsync(MemberRead member, Guid campaignKey)
+    //{
+    //    // Your logic here
+    //    showAmountInputFor = null;
+    //    amountInput = 0;
+    //    await Task.CompletedTask;
+    //}
 }

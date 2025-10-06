@@ -166,4 +166,34 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
     {
         return dbContext.Members.Any(x => x.Id == member.Id && x.IsEligibleToClaim);
     }
+
+    public async Task<Member> UpdateContributionStatusAsync(MembershipContribution contribution)
+    {
+        if (contribution == null || contribution.Id == Guid.Empty)
+        {
+            return new Member();
+        }
+
+        var member = await dbContext.Members
+            .Include(m => m.Memberships)
+            .FirstOrDefaultAsync(m => m.Id == contribution.MemberId);
+
+        if (member?.Memberships == null)
+        {
+            return new Member();
+        }
+
+        var membershipContribution = member.Memberships.FirstOrDefault(mc => mc != null && mc.Id == contribution.Id);
+        if (membershipContribution == null)
+        {
+            return new Member();
+        }
+
+        membershipContribution.PaymentStatus = contribution.PaymentStatus;
+        membershipContribution.Amount = contribution.Amount;
+
+        await UpdateMember(member);
+
+        return member;
+    }
 }

@@ -283,4 +283,14 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
     }
+
+    //public Task UpdateUnpaidMemberDetails(MemberRead unpaidMember)
+    //{
+    //    throw new NotImplementedException();
+    //}
+
+    public Task UpdateContributionStatusAsync(UpdateUnpaidMemberContributionStatusDto updateUnpaidMemberContributionStatusDto)
+    {
+        throw new NotImplementedException();
+    }
 }
