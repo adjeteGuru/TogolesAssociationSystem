@@ -37,7 +37,6 @@ public class MemberController(
     {
         logger.LogInformation("Request received to retrieve all members with filter: {Filter}", filter);
 
-        //List<MemberRead> membersDto = [];
         IEnumerable<Member?> members = [];
         try
         {
@@ -63,20 +62,15 @@ public class MemberController(
             members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
 
             var contributions = await membershipService.GetContributionsAsync();
-            //var openedCampaigns = await contributionPurposeService.GetAllOpenedCampaignsAsync();
+     
             var claims = await claimService.GetClaimsAsync();
 
             if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)
             {
-                //membersDto = members!.ConvertToDto();
                 return Ok(members);
             }
             else
             {
-                //var contributionsDto = contributions!.ConvertToDto(openedCampaigns);
-                //var claimsReadDto = claims!.ConvertToDto();
-                //membersDto = members!.ConvertToDto(contributionsDto, claimsReadDto);
-
                 members = members.Select(member =>
                 {
                     member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<MembershipContribution?>();
@@ -142,7 +136,7 @@ public class MemberController(
                 logger.LogInformation("No member found with ID: {Id}", id);
                 return NotFound();
             }
-            //var memberDto = mapper.Map<MemberRead>(member);
+
             logger.LogInformation("Member with ID: {Id} successfully found", id);
             return Ok(member);
         }
@@ -296,11 +290,7 @@ public class MemberController(
             }
 
             await memberService.UpdateContributionStatusAsync(contribution);
-            //if (member == null)
-            //{
-            //    logger.LogWarning("Failed to update contribution status for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
-            //    return NotFound();
-            //}
+          
             logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
             return NoContent();
         }

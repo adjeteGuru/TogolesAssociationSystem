@@ -56,7 +56,7 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return default;
+                return new MembershipContributionReadDto();
             }
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
             var membership = JsonConvert.DeserializeObject<MembershipContributionReadDto>(stringContent);
@@ -72,13 +72,8 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
         {
             logger.LogError(e, "Error creating membership contribution: {ContributionToAdd}", contributionToAdd);
             alertService.ShowAlert(e.Message);
-            return default;
+            return new MembershipContributionReadDto();
         }
-    }
-
-    public Task<IEnumerable<MembershipContributionReadDto>> GetContributionsPaidAsync()
-    {
-        throw new NotImplementedException();
     }
 
     private void HandleErrorResponse(HttpResponseMessage httpResponse)

@@ -101,8 +101,6 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
         try
         {
-            // Remove this line: dbContext.Members.Update(member);
-
             await SaveChangesAsync();
         }
         catch (DbUpdateConcurrencyException ex)

@@ -9,11 +9,11 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Core.ServiceProvider;
 
-public class ContributionPurposeService(
+public class CampaignService(
     HttpClient httpClient,
-    ILogger<ContributionPurposeService> logger,
+    ILogger<CampaignService> logger,
     IAccessTokenProvider tokenProvider,
-    IAlertService alertService) : IContributionPurposeService
+    IAlertService alertService) : ICampaignService
 {
     private readonly string PurposeUri = "api/v1/campaigns";
 
@@ -144,14 +144,13 @@ public class ContributionPurposeService(
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
 
-            //removed the /close-campaign endpoint to align with the controller
             var requestUri = $"{PurposeUri}/{purpose.Id}";
             var httpResponse = await httpClient.PutAsJsonAsync(requestUri, purpose);
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-                HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to update status for campaign with ID: {Id}. Status Code: {StatusCode}", purpose.Id, httpResponse.StatusCode);
+                HandleErrorResponse(httpResponse);               
             }
             else
             {
@@ -179,8 +178,8 @@ public class ContributionPurposeService(
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-                HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to retrieve unpaid contribution logs. Status Code: {StatusCode}", httpResponse.StatusCode);
+                HandleErrorResponse(httpResponse);
                 return Enumerable.Empty<UnpaidContributionLogDto>();
             }
 
@@ -210,8 +209,8 @@ public class ContributionPurposeService(
             var httpResponse = await httpClient.GetAsync($"{PurposeUri}/closed-campaigns");
             if (!httpResponse.IsSuccessStatusCode)
             {
-                HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to retrieve closed campaigns. Status Code: {StatusCode}", httpResponse.StatusCode);
+                HandleErrorResponse(httpResponse);
                 return Enumerable.Empty<ContributionPurposeReadDto>();
             }
 

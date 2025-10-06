@@ -17,7 +17,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     public IMemberService MemberService { get; set; } = default!;
 
     [Inject]
-    public IContributionPurposeService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService ContributionPurposeService { get; set; } = default!;
 
     [Inject]
     public IJSRuntime JSRuntime { get; set; } = default!;

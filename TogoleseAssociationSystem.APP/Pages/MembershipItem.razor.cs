@@ -7,7 +7,7 @@ namespace TogoleseSolidarity.APP.Pages;
 public class MembershipItemComponent : ComponentBase
 {
     [Inject]
-    public IContributionPurposeService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService ContributionPurposeService { get; set; } = default!;
 
     [Parameter]
     public MembershipContributionReadDto Membership { get; set; } = new();

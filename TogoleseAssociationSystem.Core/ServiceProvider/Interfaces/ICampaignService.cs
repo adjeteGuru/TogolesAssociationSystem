@@ -2,7 +2,7 @@
 
 namespace TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
-public interface IContributionPurposeService
+public interface ICampaignService
 {
     Task<IEnumerable<ContributionPurposeReadDto>> GetAllOpenedCampaignsAsync();
     Task<ContributionPurposeReadDto> GetCampaignByIdAsync(Guid id);

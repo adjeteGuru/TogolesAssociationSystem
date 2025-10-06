@@ -195,13 +195,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
                 HandleErrorResponse(httpResponse);
                 return;
             }
-            var responseContent = await httpResponse.Content.ReadAsStringAsync();
-            var memberUpdated = JsonConvert.DeserializeObject<MemberRead>(responseContent);
-
-            if (memberUpdated == null)
-            {
-                alertService.ShowAlert("No member found");
-            }
+        
             logger.LogInformation("Successfully patched member with ID: {Id}", member.Id.ToString());
             return;
         }
@@ -273,13 +267,6 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
                 return;
             }
 
-            var responseContent = await httpResponse.Content.ReadAsStringAsync();
-            var memberUpdated = JsonConvert.DeserializeObject<MemberRead>(responseContent);
-            if (memberUpdated == null)
-            {
-                logger.LogWarning("No member found after updating contribution status.");
-                return;
-            }
             logger.LogInformation("Successfully updated member contribution status with ID: {Id}", memberUpdated.Id.ToString());
         }
         catch (Exception e)

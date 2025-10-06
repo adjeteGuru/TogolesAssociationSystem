@@ -7,7 +7,7 @@ namespace TogoleseSolidarity.APP.Pages;
 public class UnpaidCampaignHistoryComponent : ComponentBase
 {
     [Inject]
-    public IContributionPurposeService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService ContributionPurposeService { get; set; } = default!;
 
     [Inject]
     public IMemberService MemberService { get; set; } = default!;

@@ -10,7 +10,7 @@ public class ReportComponent : ComponentBase
     public NavigationManager Navigation { get; set; }
 
     [Inject]
-    public IContributionPurposeService ContributionPurposeService { get; set; }
+    public ICampaignService ContributionPurposeService { get; set; }
 
     public IEnumerable<ContributionPurposeReadDto> ContributionPurposes { get; set; } = Enumerable.Empty<ContributionPurposeReadDto>();
     public ContributionPurposeReadDto? ActiveContributionPurpose { get; set; }

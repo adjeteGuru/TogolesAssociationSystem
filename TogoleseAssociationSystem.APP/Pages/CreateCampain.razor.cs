@@ -24,7 +24,7 @@ public class CreateCampainComponent : ComponentBase
     public bool IsVisible { get; set; }
 
     [Inject]
-    public IContributionPurposeService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService ContributionPurposeService { get; set; } = default!;
 
     [Inject]
     public IJSRuntime? JSRuntime { get; set; }
