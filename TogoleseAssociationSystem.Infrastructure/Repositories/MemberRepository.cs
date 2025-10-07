@@ -101,6 +101,13 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
         try
         {
+            var trackedEntity = dbContext.Members.Local.FirstOrDefault(e => e.Id == member.Id);
+            if (trackedEntity != null)
+            {
+                dbContext.Entry(trackedEntity).State = EntityState.Detached;
+            }
+
+            dbContext.Members.Update(member);
             await SaveChangesAsync();
         }
         catch (DbUpdateConcurrencyException ex)
