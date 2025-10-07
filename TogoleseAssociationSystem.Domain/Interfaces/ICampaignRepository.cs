@@ -12,4 +12,5 @@ public interface ICampaignRepository
     Task<ContributionPurpose> GetCampaignByIdAsync(Guid purposeId);
     Task<bool> SaveChangesAsync();
     Task<IEnumerable<UnpaidContributionLog>> FetchUnpaidContributionLogs();
+    Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId);
 }

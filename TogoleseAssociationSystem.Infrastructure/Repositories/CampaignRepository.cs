@@ -132,4 +132,18 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
              .ToListAsync();
         return logs;
     }
+
+    public async Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId)
+    {
+        // Find the unpaid contribution log
+        var log = await dbContext.UnpaidContributionLogs
+            .FirstOrDefaultAsync(u => u.MemberId == memberId && u.ContributionPurposeId == contributionPurposeId);
+
+        if (log != null)
+        {
+            dbContext.UnpaidContributionLogs.Remove(log);
+
+            await SaveChangesAsync();
+        }
+    }
 }

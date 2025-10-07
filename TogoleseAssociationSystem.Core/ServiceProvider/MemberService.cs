@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
@@ -195,7 +194,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
                 HandleErrorResponse(httpResponse);
                 return;
             }
-        
+
             logger.LogInformation("Successfully patched member with ID: {Id}", member.Id.ToString());
             return;
         }

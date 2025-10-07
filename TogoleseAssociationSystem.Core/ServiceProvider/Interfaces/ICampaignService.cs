@@ -10,4 +10,8 @@ public interface ICampaignService
     Task CloseCampaignAsync(ContributionPurposeToUpdateDto purpose);
     Task<IEnumerable<UnpaidContributionLogDto>> FetchUnpaidContributionLogsAsync();
     Task<IEnumerable<ContributionPurposeReadDto>> GetAllClosedCampaignsAsync();
+    /// <summary>
+    /// Removes an unpaid contribution log for a specific member and campaign.
+    /// </summary>
+    Task RemoveUnpaidContributionLogAsync(UnpaidToRemoveDto unpaidToRemove);
 }

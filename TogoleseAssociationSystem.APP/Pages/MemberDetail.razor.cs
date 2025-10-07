@@ -6,6 +6,12 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
+// Pseudocode plan:
+// 1. The issue is that OnParametersSetAsync is not called when navigating back (browser back button) to this component, so the latest data is not fetched.
+// 2. To ensure the latest data is always loaded, override OnAfterRenderAsync and check if it's the first render or if the component is visible again.
+// 3. Use a flag to avoid unnecessary reloads, and always fetch the latest member data when the component becomes visible or after navigation.
+// 4. Optionally, use NavigationManager.LocationChanged to detect navigation events and reload data accordingly.
+
 public class MemberDetailComponent : ComponentBase, IDisposable
 {
     [Inject]
@@ -38,10 +44,13 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected bool isSubmitting = false;
 
+    private bool _hasLoaded = false;
+
     protected override void OnInitialized()
     {
         InitializeMember();
         SubscribeToAlertService();
+        Navigation.LocationChanged += OnLocationChanged;
     }
 
     private void InitializeMember()
@@ -55,6 +64,11 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     }
 
     protected override async Task OnParametersSetAsync()
+    {
+        await LoadMemberAsync();
+    }
+
+    private async Task LoadMemberAsync()
     {
         Member = await MemberService.GetMemberByIdAsync(Id);
 
@@ -72,6 +86,22 @@ public class MemberDetailComponent : ComponentBase, IDisposable
             AlertMessage = DisplayAlert();
             ////Navigation.NavigateTo("/accessdenied");
         }
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_hasLoaded)
+        {
+            _hasLoaded = true;
+            await LoadMemberAsync();
+        }
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        // Always reload member data when navigation occurs
+        await LoadMemberAsync();
     }
 
     protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
@@ -92,6 +122,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
         if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
         {
+            isSubmitting = false;
             return;
         }
 
@@ -151,6 +182,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     public void Dispose()
     {
         AlertService.OnAlert -= HandleAlert;
+        Navigation.LocationChanged -= OnLocationChanged;
         GC.SuppressFinalize(this);
     }
 }

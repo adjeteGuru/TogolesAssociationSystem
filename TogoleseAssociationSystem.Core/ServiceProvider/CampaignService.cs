@@ -254,4 +254,26 @@ public class CampaignService(
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
     }
+
+    public async Task RemoveUnpaidContributionLogAsync(UnpaidToRemoveDto unpaidToRemove)
+    {
+       var token = await tokenProvider.RequestAccessToken();
+         if (token.TryGetToken(out var accessToken))
+         {
+              httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+        }
+         var requestUri = $"{PurposeUri}/remove-unpaid-log";
+            var httpResponse = await httpClient.PostAsJsonAsync(requestUri, unpaidToRemove);
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Failed to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}. Status Code: {StatusCode}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId, httpResponse.StatusCode);
+                HandleErrorResponse(httpResponse);
+            }
+            else
+            {
+                logger.LogInformation("Successfully removed unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+        }
+
+
+    }
 }

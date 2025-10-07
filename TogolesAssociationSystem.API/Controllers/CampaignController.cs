@@ -52,7 +52,7 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
-   
+
     [HttpGet("closed-campaigns")]
     public async Task<IActionResult> GetAllClosedCampaignsAsync()
     {
@@ -96,7 +96,7 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
         {
             logger.LogError("Error retrieving campaign with ID: {Id}", id);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request."); throw;
-        }       
+        }
     }
 
     [HttpPut("{id}")]
@@ -144,6 +144,27 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
         {
             logger.LogError(ex, "Error retrieving unpaid contribution logs.");
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request."); throw;
+        }
+    }
+
+    [HttpDelete("remove-unpaid-log")]
+    public async Task<IActionResult> RemoveUnpaidContributionLog(UnpaidToRemoveDto unpaidToRemove)
+    {
+        logger.LogInformation("Request received to remove unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+        if (unpaidToRemove == null || unpaidToRemove.MemberId == Guid.Empty || unpaidToRemove.ContributionPurposeId == Guid.Empty)
+        {
+            return BadRequest("Invalid data provided.");
+        }
+        try
+        {
+            await purposeService.RemoveUnpaidContributionLogAsync(unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+            logger.LogInformation("Successfully removed unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error removing unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
 }

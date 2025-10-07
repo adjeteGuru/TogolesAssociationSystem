@@ -11,4 +11,8 @@ public interface ICampaignService
     Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose);
     Task<ContributionPurpose> GetCampaignByIdAsync(Guid purposeId);
     Task<IEnumerable<UnpaidContributionLog>> FetchUnpaidContributionLogs();
+    /// <summary>
+    /// Removes an unpaid contribution log for a specific member and campaign.
+    /// </summary>
+    Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId);
 }

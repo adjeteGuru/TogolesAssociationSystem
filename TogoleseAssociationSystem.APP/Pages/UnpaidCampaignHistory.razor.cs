@@ -55,35 +55,95 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
         return grouped;
     }
 
+    //public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
+    //{
+    //    var membership = member.Memberships?
+    //        .FirstOrDefault(mc => mc.ContributionPurposeId == campaignId);
+
+    //    if (membership != null && membership.PaymentStatus != PaymentStatus.Paid)
+    //    {
+    //        membership.PaymentStatus = PaymentStatus.Paid;
+    //        membership.Amount = (long)amount;
+    //        await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
+    //        {
+    //            MembershipContributionId = membership.Id,
+    //            PaymentStatus = membership.PaymentStatus,
+    //            Amount = membership.Amount,
+    //            Currency = membership.Currency,
+    //            DateOfContribution = membership.DateOfContribution ?? DateTime.Today
+    //        });
+    //    }
+
+    //    var unpaidLog = UnpaidContributionLogDtos
+    //        .FirstOrDefault(u => u.MemberId == member.Id && u.ContributionPurposeId == campaignId);
+
+    //    if (unpaidLog != null)
+    //    {
+    //        UnpaidContributionLogDtos = UnpaidContributionLogDtos
+    //            .Where(u => !(u.MemberId == member.Id && u.ContributionPurposeId == campaignId))
+    //            .ToList();
+    //    }
+
+    //    //UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
+    //    StateHasChanged();
+    //}
+
     public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
     {
+        // Find or create the membership for the campaign
         var membership = member.Memberships?
             .FirstOrDefault(mc => mc.ContributionPurposeId == campaignId);
 
-        if (membership != null && membership.PaymentStatus != PaymentStatus.Paid)
+        if (membership == null)
+        {
+            // If not found, create a new MembershipContributionReadDto and add to the member's list
+            membership = new MembershipContributionReadDto
+            {
+                Id = Guid.NewGuid(),
+                ContributionPurposeId = campaignId,
+                MemberId = member.Id,
+                Amount = (long)amount,
+                PaymentStatus = PaymentStatus.Paid,
+                DateOfContribution = DateTime.Today
+            };
+
+            // Ensure Memberships is initialized
+            if (member.Memberships == null)
+            {
+                member.Memberships = new List<MembershipContributionReadDto>();
+            }
+            member.Memberships.Add(membership);
+        }
+        else if (membership.PaymentStatus != PaymentStatus.Paid)
         {
             membership.PaymentStatus = PaymentStatus.Paid;
-            membership.Amount = (long)(amount * 100);
-            await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
-            {
-                MembershipContributionId = membership.Id,
-                PaymentStatus = membership.PaymentStatus,
-                Amount = membership.Amount
-            });
+            membership.Amount = (long)amount;
+            membership.DateOfContribution = DateTime.Today;
         }
 
-        var unpaidLog = UnpaidContributionLogDtos
-            .FirstOrDefault(u => u.MemberId == member.Id && u.ContributionPurposeId == campaignId);
-
-        if (unpaidLog != null)
+        // Update backend
+        await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
         {
-            UnpaidContributionLogDtos = UnpaidContributionLogDtos
-                .Where(u => !(u.MemberId == member.Id && u.ContributionPurposeId == campaignId))
-                .ToList();
-        }
+            MembershipContributionId = membership.Id,
+            PaymentStatus = membership.PaymentStatus,
+            Amount = membership.Amount,
+            DateOfContribution = membership.DateOfContribution ?? DateTime.Today
+        });
 
+        // Remove unpaid log in backend
+        await ContributionPurposeService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
+        {
+            MemberId = member.Id,
+            ContributionPurposeId = campaignId
+        });
+
+        // Refresh local list from backend
+        UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
+
+        // Remove the unpaid log from the UI list if present (defensive, in case backend is slow)
         StateHasChanged();
     }
+
 
     // Track which member's input is visible and the entered amount
     protected (MemberRead member, Guid campaignKey)? showAmountInputFor;

@@ -284,6 +284,8 @@ public class MemberController(
                 return NotFound();
             }
             contribution.PaymentStatus = dto.PaymentStatus;
+            contribution.DateOfContribution = dto.DateOfContribution;
+            contribution.Currency = dto.Currency;
             if (dto.Amount.HasValue)
             {
                 contribution.Amount = dto.Amount.Value;

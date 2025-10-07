@@ -48,4 +48,9 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
     {
         await purposeRepository.CloseCampaignByIdAsync(purposeId);
     }
+
+    public async Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId)
+    {
+        await purposeRepository.RemoveUnpaidContributionLogAsync(memberId, contributionPurposeId);
+    }
 }

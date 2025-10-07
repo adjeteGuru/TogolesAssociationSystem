@@ -19,7 +19,6 @@ public class CampaignDetailComponent : ComponentBase
     [Parameter]
     public Guid Id { get; set; }
 
-    //public MemberRead? Member { get; set; }
     public ContributionPurposeReadDto ContributionPurpose { get; set; } = new();
 
     public List<MemberRead> PaidMemberReads { get; set; } = new();
