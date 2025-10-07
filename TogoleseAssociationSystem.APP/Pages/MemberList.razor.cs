@@ -1,12 +1,11 @@
-﻿using Abp.Web.Mvc.Alerts;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class MemberListComponent : ComponentBase
+public class MemberListComponent : ComponentBase, IDisposable
 {
 
     [Inject]
@@ -65,6 +64,7 @@ public class MemberListComponent : ComponentBase
     //        NavigationManager.NavigateTo("/accessdenied");
     //    }
     //}
+
     protected override async Task OnInitializedAsync()
     {
         Members = [];
@@ -183,8 +183,9 @@ public class MemberListComponent : ComponentBase
         Navigation.NavigateTo("/membercreate");
     }
 
-    private void Unsuscribe()
+    public void Dispose()
     {
         AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
     }
 }

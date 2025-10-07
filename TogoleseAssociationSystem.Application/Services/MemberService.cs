@@ -11,39 +11,9 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         await memberRepository.CreateMember(member);
     }
 
-    public async Task CreateMembership(MembershipContribution membership)
-    {
-        await memberRepository.CreateMembership(membership);           
-    }
-
-    public async Task<IEnumerable<MembershipContribution?>> GetContributionsAsync()
-    {
-        return await memberRepository.GetContributionsAsync();
-    }
-
     public async Task<Member?> GetMemberByIdAsync(Guid id)
     {
-        var cacheKey = $"member_{id}";
-        var member = memoryCache.GetCache<Member>(cacheKey);
-
-        if (member is null)
-        {
-            member = await memberRepository.GetMemberByIdAsync(id);
-            if (member is not null)
-            {
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
-        }
-        else
-        {
-            var latestMember = await memberRepository.GetMemberByIdAsync(id);
-            if (latestMember is not null &&
-                (latestMember.Memberships.Count != member.Memberships.Count || latestMember.Claims.Count != member.Claims.Count))
-            {
-                member = latestMember;
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
-        }
+        var member = await memberRepository.GetMemberByIdAsync(id);
         return member;
     }
 
@@ -68,39 +38,14 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         return await memberRepository.GetMembersAsync(filter, pageNumber, pageSize);
     }
 
-    public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)
-    {
-        return await memberRepository.GetMembershipByIdAsync(id);
-    }
-
     public async Task UpdateMember(Member member)
     {
         await memberRepository.UpdateMember(member);
     }
 
-    public async Task<IEnumerable<Member?>> GetAllExisitingMembersAsync()
+    public async Task<IEnumerable<Member?>> GetAllExistingMembersAsync()
     {
         return await memberRepository.GetAllExisitingMembersAsync();
-    }
-
-    public async Task<Claim?> GetClaimByIdAsync(Guid id)
-    {
-        return await memberRepository.GetClaimByIdAsync(id);
-    }
-
-    public async Task<IEnumerable<Claim?>> GetClaimsAsync()
-    {
-        return await memberRepository.GetClaimsAsync();
-    }
-
-    public Task CreateClaimAsync(Claim claim)
-    {
-        return memberRepository.CreateClaimAsync(claim);
-    }
-
-    public async Task<IEnumerable<Claim?>> GetClaimsByMemberIdAsync(Guid id)
-    {
-        return await memberRepository.GetClaimsByMemberIdAsync(id);
     }
 
     public async Task<Guid?> CheckExistMemberByDetailsAsync(string? firstname = null, string? lastname = null, string? email = null)
@@ -131,5 +76,10 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
             }
         }
         return member;
+    }
+
+    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
+    {
+        await memberRepository.UpdateContributionStatusAsync(contribution);
     }
 }

@@ -61,15 +61,44 @@ public static class MemberExtensions
         }).ToList();
     }
 
-    public static List<MembershipContributionReadDto> ConvertToDto(this IEnumerable<MembershipContribution> memberships)
+    public static MembershipContributionReadDto ConvertToDto(this MembershipContribution membership, ContributionPurpose contributionPurpose)
     {
-        return memberships.Select(item => new MembershipContributionReadDto
+        return new MembershipContributionReadDto
         {
-            Id = item.Id,
-            ContributionName = item.ContributionName,
-            Amount = item.Amount,
-            DateOfContribution = item.DateOfContribution,
-            MemberId = item.MemberId
+            Id = membership.Id,
+            ContributionPurposeId = contributionPurpose.Id,
+            ContributionPurposeName = contributionPurpose.PurposeName,
+            Amount = membership.Amount,
+            DateOfContribution = membership.DateOfContribution,
+            MemberId = membership.MemberId,
+            PaymentStatus = membership.PaymentStatus
+        };
+    }
+
+    //public static MembershipContribution ConvertToDto(this MembershipContributionToAdd contributionToAdd, ContributionPurpose contributionPurpose)
+    //{
+    //    var result = from contribution in contributionToAdd
+    //                 select new MembershipContribution
+    //                 {
+    //                     Amount = contribution.a
+    //                 }
+    //}
+
+    public static List<MembershipContributionReadDto> ConvertToDto(this IEnumerable<MembershipContribution> memberships, IEnumerable<ContributionPurpose> contributionPurposes)
+    {
+        return memberships.Select(item =>
+        {
+            var contributionPurpose = contributionPurposes.FirstOrDefault(p => p.Id == item.ContributionPurposeId);
+            return new MembershipContributionReadDto
+            {
+                Id = item.Id,
+                ContributionPurposeId = item.ContributionPurposeId,
+                ContributionPurposeName = contributionPurpose?.PurposeName ?? string.Empty,
+                Amount = item.Amount,
+                DateOfContribution = item.DateOfContribution,
+                MemberId = item.MemberId,
+                PaymentStatus = item.PaymentStatus
+            };
         }).ToList();
     }
 

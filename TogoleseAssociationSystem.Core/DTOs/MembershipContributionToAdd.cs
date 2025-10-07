@@ -6,11 +6,11 @@ public class MembershipContributionToAdd
 {
 
     [Required(ErrorMessage = "Contribution name is required.")]
-    public string? ContributionName { get; set; }
+    public Guid ContributionPurposeId { get; set; }
+    public string ContributionPurposeName { get; set; }
 
     [Required(ErrorMessage = "Amount is required.")]
     public long? Amount { get; set; }
-
     public string? Currency { get; set; } = "GBP";
 
     [Required(ErrorMessage = "Date of Contribution is required.")]
@@ -22,4 +22,6 @@ public class MembershipContributionToAdd
 
     [Required(ErrorMessage = "Member last name is required.")]
     public string? MemberLastName { get; set; }
+
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
 }

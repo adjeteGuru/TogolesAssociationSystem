@@ -12,6 +12,8 @@ public class AppDbContext : DbContext
     public DbSet<Member> Members { get; set; }
     public DbSet<MembershipContribution> MembershipContributions { get; set; }
     public DbSet<Claim> Claims { get; set; }
+    public DbSet<ContributionPurpose> ContributionPurposes { get; set; }
+    public DbSet<UnpaidContributionLog> UnpaidContributionLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -79,36 +81,59 @@ public class AppDbContext : DbContext
                 Telephone = "07894432123"
             });
 
-        builder.Entity<MembershipContribution>()
-            .Property(mc => mc.Amount)
-            .HasColumnType("bigint");
+        //builder.Entity<ContributionPurpose>()
+        //       .HasData(
+        //           new ContributionPurpose
+        //           {
+        //               Id = Guid.Parse("2daa3132-bc7b-44af-9793-31d85e9af319"),
+        //               PurposeName = "John Illness",
+        //               Description = "for John Illness test desc",
+        //               StartDate = new DateTime(2025, 10, 01),
+        //               Status = Status.Opened,
+        //               Contributions = []
+        //           },
+        //           new ContributionPurpose
+        //           {
+        //               Id = Guid.Parse("0b1373d6-a9b2-4fe0-b3b1-d2f7216da1de"),
+        //               PurposeName = "Smith ilness",
+        //               Description = "for Smith ilness desc",
+        //               StartDate = new DateTime(2025, 09, 13),
+        //               Status = Status.Opened,
+        //               Contributions = []
+        //           });
 
-        builder.Entity<MembershipContribution>()
-           .HasData(
-                new MembershipContribution()
-                {
-                    Id = Guid.Parse("0d32dd18-4be0-4a8d-9187-741f6e98ade7"),
-                    ContributionName = "Mr Brown funeral",
-                    Amount = 500,
-                    DateOfContribution = new DateTime(2023, 01, 15),
-                    MemberId = Guid.Parse("f854fea5-35bd-4db4-9dc7-175b92e0cdc8")
-                },
-                new MembershipContribution()
-                {
-                    Id = Guid.Parse("d61ff624-9498-4d9c-a008-8863e1fe540b"),
-                    ContributionName = "Bartelemy Stroke",
-                    Amount = 500,
-                    DateOfContribution = new DateTime(2024, 12, 12),
-                    MemberId = Guid.Parse("6451870a-f428-48b4-a839-1635b8cfd98a")
-                },
-                new MembershipContribution()
-                {
-                    Id = Guid.Parse("c38aae83-415a-4817-a364-a0af9491a5dd"),
-                    ContributionName = "John Illness",
-                    Amount = 1000,
-                    DateOfContribution = new DateTime(2025, 06, 25),
-                    MemberId = Guid.Parse("d050288a-90f0-4066-a266-aff20730d1c9")
-                });
+        //builder.Entity<MembershipContribution>()
+        //    .Property(mc => mc.Amount)
+        //    .HasColumnType("bigint");
+
+        //builder.Entity<MembershipContribution>()
+        //   .HasData(
+        //        new MembershipContribution()
+        //        {
+        //            Id = Guid.Parse("0d32dd18-4be0-4a8d-9187-741f6e98ade7"),
+        //            ContributionPurposeId = Guid.Parse("2daa3132-bc7b-44af-9793-31d85e9af319"),
+        //            DateOfContribution = new DateTime(2023, 01, 15),
+        //            MemberId = Guid.Parse("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"),
+        //            PaymentStatus = PaymentStatus.Completed
+        //        },
+        //        new MembershipContribution()
+        //        {
+        //            Id = Guid.Parse("d61ff624-9498-4d9c-a008-8863e1fe540b"),
+        //            ContributionPurposeId = Guid.Parse("0b1373d6-a9b2-4fe0-b3b1-d2f7216da1de"),
+        //            Amount = 5,
+        //            DateOfContribution = new DateTime(2024, 12, 12),
+        //            MemberId = Guid.Parse("6451870a-f428-48b4-a839-1635b8cfd98a"),
+        //            PaymentStatus = PaymentStatus.Completed
+        //        },
+        //        new MembershipContribution()
+        //        {
+        //            Id = Guid.Parse("c38aae83-415a-4817-a364-a0af9491a5dd"),
+        //            ContributionPurposeId = Guid.Parse("0b1373d6-a9b2-4fe0-b3b1-d2f7216da1de"),
+        //            Amount = 10,
+        //            DateOfContribution = new DateTime(2025, 06, 25),
+        //            MemberId = Guid.Parse("d050288a-90f0-4066-a266-aff20730d1c9"),
+        //            PaymentStatus = PaymentStatus.Completed
+        //        });
 
        base.OnModelCreating(builder);        
     }

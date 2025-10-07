@@ -1,9 +1,7 @@
-﻿using TogoleseSolidarity.Core.Models;
-
-namespace TogoleseSolidarity.Core.DTOs;
+﻿namespace TogoleseSolidarity.Core.DTOs;
 
 public class ClaimToUpdate
-{        
+{
     public Guid Id { get; set; }
     public string? Name { get; set; }
     public string? Description { get; set; }

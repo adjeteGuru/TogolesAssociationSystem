@@ -1,17 +1,26 @@
+using Asp.Versioning;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using TogoleseSolidarity.API.Extensions;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
+
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-[Route("api/members")]
-public class MemberController(IMemberService memberService, IMapper mapper, ILogger<MemberController> logger) : ControllerBase
+[ApiVersion(1)]
+[Route("api/v{version:apiVersion}/members")]
+public class MemberController(
+    IMemberService memberService,
+    IMembershipService membershipService,
+    ICampaignService contributionPurposeService,
+    IClaimService claimService,
+    IMapper mapper,
+    ILogger<MemberController> logger) : ControllerBase
 {
     private const int MaxPageSize = 50;
     private const int DefaultPageSize = 30;
@@ -24,11 +33,11 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetAllMembersAsync(string? filter, int pageNumber, int pageSize)
+    public async Task<ActionResult<IEnumerable<Member>>> GetAllMembersAsync(string? filter, int pageNumber, int pageSize)
     {
         logger.LogInformation("Request received to retrieve all members with filter: {Filter}", filter);
 
-        List<MemberRead> membersDto = [];
+        IEnumerable<Member?> members = [];
         try
         {
             if (pageSize > MaxPageSize)
@@ -44,35 +53,67 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 pageNumber = DefaultPageNumber;
             }
 
-            var members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
-
             if (!members.Any())
             {
                 logger.LogInformation("No members found for filter: {Filter}", filter);
-                return Ok(membersDto);
+                return Ok(members);
             }
 
-            var contributions = await memberService.GetContributionsAsync();
-            var claims = await memberService.GetClaimsAsync();
+            members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
+
+            var contributions = await membershipService.GetContributionsAsync();
+     
+            var claims = await claimService.GetClaimsAsync();
 
             if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)
             {
-                membersDto = members!.ConvertToDto();
+                return Ok(members);
             }
             else
             {
-                var contributionsDto = contributions!.ConvertToDto();
-                var claimsReadDto = claims!.ConvertToDto();
-                membersDto = members!.ConvertToDto(contributionsDto, claimsReadDto);
+                members = members.Select(member =>
+                {
+                    member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<MembershipContribution?>();
+                    member.Claims = claims?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Claim?>();
+                    return member;
+                }).ToList();
             }
 
-            logger.LogInformation("Members total count: {Count} successfully found for filter: {Filter}", membersDto.Count, filter);
+            logger.LogInformation("Members total count: {Count} successfully found for filter: {Filter}", members.Count(), filter);
 
-            return Ok(membersDto);
+            return Ok(members);
         }
         catch (Exception ex)
         {
             logger.LogWarning("Error retrieving members. Error: {ErrorMessage}", ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [HttpGet("all-members")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IEnumerable<Member>>> GetAll()
+    {
+        logger.LogInformation("Request received to retrieve all existing members");
+        try
+        {
+            var members = await memberService.GetAllExistingMembersAsync();
+            if (!members.Any())
+            {
+                logger.LogInformation("No members found in the system");
+                return Ok(members);
+            }
+            logger.LogInformation("Members total count: {Count} successfully found", members.Count());
+
+            return Ok(members);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("Error retrieving all members. Error: {ErrorMessage}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
@@ -83,7 +124,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetMemberById(Guid id)
+    public async Task<ActionResult<Member>> GetMemberById(Guid id)
     {
         logger.LogInformation("Request received to retrieve a member");
 
@@ -95,9 +136,9 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 logger.LogInformation("No member found with ID: {Id}", id);
                 return NotFound();
             }
-            var memberDto = mapper.Map<MemberRead>(member);
+
             logger.LogInformation("Member with ID: {Id} successfully found", id);
-            return Ok(memberDto);
+            return Ok(member);
         }
         catch (Exception ex)
         {
@@ -107,19 +148,20 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     }
 
     [Authorize]
-    [HttpPost]
+    [HttpPost("create-member")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
+    public async Task<ActionResult<Member>> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
     {
         logger.LogInformation("Request received to create a member");
+
         if (memberToAdd is null)
         {
-            logger.LogWarning("MemberToAdd is null.");
-            return BadRequest("Member data is required.");
+            logger.LogWarning("Member to add is null.");
+            return BadRequest();
         }
         try
         {
@@ -152,16 +194,16 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> CheckExistMemberByName(string firstname, string lastname, string? email = null)
+    public async Task<ActionResult<Member>> CheckExistMemberByName(string firstname, string lastname, string? email = null)
     {
-        logger.LogInformation("Request received to check a member");
+        logger.LogInformation("Request received to lookup member by name");
         try
         {
             Guid? memberId = await memberService.CheckExistMemberByDetailsAsync(firstname, lastname, email);
 
             if (memberId is null || memberId == Guid.Empty)
             {
-                logger.LogInformation("No member found with name: {FirstName} {LastName} and email: {Email}", firstname, lastname, email);
+                logger.LogInformation("No member found with the provided details.");
                 return NotFound();
             }
 
@@ -176,20 +218,20 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
     }
 
     [Authorize]
-    [HttpPut("{id}")]
+    [HttpPatch("{id}/update-member")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> UpdateMemberAsync(Guid id, MemberUpdateDto memberUpdate)
+    public async Task<ActionResult> PatchMemberAsync(Guid id, [FromBody] MemberUpdateDto memberUpdateDto)
     {
-        logger.LogInformation("Request received to update a member");
+        logger.LogInformation("Request received to patch a member");
 
-        if (memberUpdate == null || id != memberUpdate.Id)
+        if (memberUpdateDto == null || memberUpdateDto.Id != id)
         {
-            logger.LogWarning("Mismatch between route ID: {RouteId} and member ID: {MemberId}", id, memberUpdate?.Id);
+            logger.LogWarning("Invalid patch data provided.");
             return BadRequest();
         }
 
@@ -202,9 +244,7 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
                 return NotFound();
             }
 
-            logger.LogInformation("Member with ID: {Id} found. Proceeding with update.", id);
-
-            mapper.Map(memberUpdate, existingMember);
+            mapper.Map(memberUpdateDto, existingMember);
 
             try
             {
@@ -212,16 +252,53 @@ public class MemberController(IMemberService memberService, IMapper mapper, ILog
             }
             catch (DbUpdateConcurrencyException)
             {
-                logger.LogWarning("Concurrency conflict when updating member with ID: {Id}", id);
+                logger.LogWarning("Concurrency conflict when patching member with ID: {Id}", id);
                 return Conflict("The member was updated by another user. Please reload and try again.");
             }
 
-            logger.LogInformation("Member with ID: {Id} updated successfully", id);
+            logger.LogInformation("Member with ID: {Id} patched successfully", id);
             return NoContent();
         }
         catch (Exception ex)
         {
-            logger.LogWarning("Error updating member by ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
+            logger.LogWarning("Error patching member by ID: {Id}. Error: {ErrorMessage}", id, ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [HttpPatch("update-status")]
+    public async Task<ActionResult<Member>> UpdateContributionStatus(UpdateUnpaidMemberContributionStatusDto dto)
+    {
+        logger.LogInformation("Request received to update contribution status.");
+        try
+        {
+            if (dto == null || dto.MembershipContributionId == Guid.Empty)
+            {
+                logger.LogWarning("Invalid data provided for updating contribution status.");
+                return BadRequest();
+            }
+            var contribution = await membershipService.GetMembershipByIdAsync(dto.MembershipContributionId);
+            if (contribution == null)
+            {
+                logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.MembershipContributionId);
+                return NotFound();
+            }
+            contribution.PaymentStatus = dto.PaymentStatus;
+            contribution.DateOfContribution = dto.DateOfContribution;
+            contribution.Currency = dto.Currency;
+            if (dto.Amount.HasValue)
+            {
+                contribution.Amount = dto.Amount.Value;
+            }
+
+            await memberService.UpdateContributionStatusAsync(contribution);
+          
+            logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error updating contribution status.");
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

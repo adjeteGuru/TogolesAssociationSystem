@@ -1,12 +1,13 @@
 ﻿using Abp.Web.Mvc.Alerts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class MemberDetailComponent : ComponentBase
+public class MemberDetailComponent : ComponentBase, IDisposable
 {
     [Inject]
     public IMemberService MemberService { get; set; }
@@ -38,10 +39,13 @@ public class MemberDetailComponent : ComponentBase
 
     protected bool isSubmitting = false;
 
+    private bool _hasLoaded = false;
+
     protected override void OnInitialized()
     {
         InitializeMember();
         SubscribeToAlertService();
+        Navigation.LocationChanged += OnLocationChanged;
     }
 
     private void InitializeMember()
@@ -56,16 +60,43 @@ public class MemberDetailComponent : ComponentBase
 
     protected override async Task OnParametersSetAsync()
     {
+        await LoadMemberAsync();
+    }
+
+    private async Task LoadMemberAsync()
+    {
         Member = await MemberService.GetMemberByIdAsync(Id);
+
         if (Member is not null)
         {
+            // Filter memberships where Amount != 0 and not null
+            Member.Memberships = Member.Memberships?
+                .Where(x => x != null && x.Amount != 0)
+                .ToList() ?? new List<MembershipContributionReadDto?>();
+
             CalculateTotalContributionByMember();
         }
         else
-        {           
+        {
             AlertMessage = DisplayAlert();
             ////Navigation.NavigateTo("/accessdenied");
         }
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_hasLoaded)
+        {
+            _hasLoaded = true;
+            await LoadMemberAsync();
+        }
+    }
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        // Always reload member data when navigation occurs
+        await LoadMemberAsync();
     }
 
     protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
@@ -86,6 +117,7 @@ public class MemberDetailComponent : ComponentBase
 
         if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
         {
+            isSubmitting = false;
             return;
         }
 
@@ -100,12 +132,7 @@ public class MemberDetailComponent : ComponentBase
             Postcode = member.Postcode,
             Email = member.Email,
             City = member.City,
-            DateOfBirth = member.DateOfBirth,
             IsActive = member.IsActive,
-            IsAdmin = member.IsAdmin,
-            IsEligibleToClaim = member.IsEligibleToClaim,
-            TotalClaimRemain = member.TotalClaimRemain,
-            MembershipDate = member.MembershipDate,
             NextOfKin = member.NextOfKin,
             NextOfKinContact = member.NextOfKinContact,
             Relationship = member.Relationship
@@ -147,8 +174,10 @@ public class MemberDetailComponent : ComponentBase
         TotalCount = Member.Memberships.Sum(m => m.Amount);
     }
 
-    public void UnsubscribeAlert()
+    public void Dispose()
     {
         AlertService.OnAlert -= HandleAlert;
+        Navigation.LocationChanged -= OnLocationChanged;
+        GC.SuppressFinalize(this);
     }
 }

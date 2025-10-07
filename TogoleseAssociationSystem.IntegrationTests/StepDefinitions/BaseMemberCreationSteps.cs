@@ -24,7 +24,7 @@ namespace TogoleseSolidarity.IntegrationTests.StepDefinitions
         {
             foreach (var membership in member.Memberships)
             {
-                memberCreationSidebar.ContributionNameInput.SendKeys(membership.ContributionName);
+                //memberCreationSidebar.ContributionNameInput.SendKeys(membership.ContributionName);
                 memberCreationSidebar.ContributionNameInput.Click();
                 WaitForSelectableMembershipContribution();
             }

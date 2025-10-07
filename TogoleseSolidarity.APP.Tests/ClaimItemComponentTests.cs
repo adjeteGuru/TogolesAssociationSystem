@@ -1,6 +1,5 @@
 using TogoleseSolidarity.APP.Pages;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.Models;
 
 namespace TogoleseSolidarity.APP.Tests
 {

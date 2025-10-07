@@ -1,13 +1,15 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.Models;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
 public class CreateClaimComponent : ComponentBase, IDisposable
 {
+    [Inject]
+    public IClaimService? ClaimService { get; set; }
+
     [Inject]
     public IMemberService? MemberService { get; set; }
 
@@ -19,6 +21,14 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     [Inject]
     public IAlertService? AlertService { get; set; }
+    [Parameter]
+    public string AlertMessage { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsAlertVisible { get; set; }
+
+    [Parameter]
+    public bool IsVisible { get; set; }
 
     [Parameter]
     public Guid Id { get; set; }
@@ -33,12 +43,6 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     [Parameter]
     public bool Edit { get; set; }
-
-    [Parameter]
-    public string AlertMessage { get; set; } = string.Empty;
-
-    [Parameter]
-    public bool IsAlertVisible { get; set; }
 
     protected bool isSubmitting = false;
 
@@ -62,10 +66,10 @@ public class CreateClaimComponent : ComponentBase, IDisposable
             InitializeNewClaimAndMember();
         }
     }
-   
+
     private async Task LoadClaimAndMemberDataAsync()
     {
-        ClaimReadDto = await MemberService!.GetClaimByIdAsync(Id);
+        ClaimReadDto = await ClaimService!.GetClaimByIdAsync(Id);
         Member = await MemberService.GetMemberByIdAsync(Id) ?? new MemberRead();
         SetCurrentMemberToClaimDetails();
     }
@@ -98,9 +102,9 @@ public class CreateClaimComponent : ComponentBase, IDisposable
         {
             return;
         }
-        var claimReadDto = await MemberService!.CreateClaimAsync(Claim);
+        var claimReadDto = await ClaimService!.CreateClaimAsync(Claim);
         Member ??= new MemberRead();
-       
+
         Member.Claims.Add(claimReadDto);
 
         AlertMessage = $"{claimReadDto.Name} has been added successfully.";

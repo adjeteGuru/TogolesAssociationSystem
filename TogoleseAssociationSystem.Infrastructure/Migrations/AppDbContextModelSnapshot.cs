@@ -61,6 +61,33 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.ToTable("Claims");
                 });
 
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.ContributionPurpose", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PurposeName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ContributionPurposes");
+                });
+
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -148,7 +175,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 6, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -169,7 +196,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 6, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -190,7 +217,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 9, 21, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 6, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
@@ -210,13 +237,8 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<long>("Amount")
                         .HasColumnType("bigint");
 
-                    b.Property<string>("ClientSecret")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ContributionName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<Guid>("ContributionPurposeId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Currency")
                         .HasColumnType("nvarchar(max)");
@@ -227,37 +249,39 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<Guid>("MemberId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("PaymentStatus")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ContributionPurposeId");
 
                     b.HasIndex("MemberId");
 
                     b.ToTable("MembershipContributions");
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("0d32dd18-4be0-4a8d-9187-741f6e98ade7"),
-                            Amount = 500L,
-                            ContributionName = "Mr Brown funeral",
-                            DateOfContribution = new DateTime(2023, 1, 15, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8")
-                        },
-                        new
-                        {
-                            Id = new Guid("d61ff624-9498-4d9c-a008-8863e1fe540b"),
-                            Amount = 500L,
-                            ContributionName = "Bartelemy Stroke",
-                            DateOfContribution = new DateTime(2024, 12, 12, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("6451870a-f428-48b4-a839-1635b8cfd98a")
-                        },
-                        new
-                        {
-                            Id = new Guid("c38aae83-415a-4817-a364-a0af9491a5dd"),
-                            Amount = 1000L,
-                            ContributionName = "John Illness",
-                            DateOfContribution = new DateTime(2025, 6, 25, 0, 0, 0, 0, DateTimeKind.Unspecified),
-                            MemberId = new Guid("d050288a-90f0-4066-a266-aff20730d1c9")
-                        });
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.UnpaidContributionLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ContributionPurposeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("LoggedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("UnpaidContributionLogs");
                 });
 
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Claim", b =>
@@ -271,11 +295,24 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.MembershipContribution", b =>
                 {
+                    b.HasOne("TogoleseSolidarity.Domain.Entities.ContributionPurpose", "ContributionPurpose")
+                        .WithMany("Contributions")
+                        .HasForeignKey("ContributionPurposeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("TogoleseSolidarity.Domain.Entities.Member", null)
                         .WithMany("Memberships")
                         .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ContributionPurpose");
+                });
+
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.ContributionPurpose", b =>
+                {
+                    b.Navigation("Contributions");
                 });
 
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Member", b =>

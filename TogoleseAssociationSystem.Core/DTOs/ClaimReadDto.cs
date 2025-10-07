@@ -1,6 +1,4 @@
-﻿using TogoleseSolidarity.Core.Models;
-
-namespace TogoleseSolidarity.Core.DTOs;
+﻿namespace TogoleseSolidarity.Core.DTOs;
 
 public class ClaimReadDto
 {

@@ -1,6 +1,21 @@
-﻿@inherits MembershipItemComponent
-<tr>
-    <td>@Membership.ContributionName</td>
+﻿@using TogoleseSolidarity.Core.DTOs
+@inherits MembershipItemComponent
+<tr class="info">
+    <td>@Membership.ContributionPurposeName</td>
+    <td>
+        @{
+            var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.ContributionPurposeId);
+            if (purpose is not null)
+            {
+                @purpose.Status.ToString()
+            }
+            else
+            {
+                <span class="text-muted">Unknown</span>
+            }
+        }
+    </td>
     <td>@Membership.Amount</td>
+    <td>@Membership.PaymentStatus.ToString()</td>
     <td>@(Membership.DateOfContribution.HasValue ? Membership.DateOfContribution.Value.ToString("dd-MMM-yyyy") : "N/A")</td>
 </tr>

@@ -5,34 +5,40 @@ namespace TogoleseSolidarity.Core.DTOs;
 public class MemberUpdateDto
 {
     public Guid Id { get; set; }
-    [Required(ErrorMessage = "Title is required")]
+
+    [MaxLength(5)]
     public string? Title { get; set; }
-    [Required(ErrorMessage = "First name is required")]
+
+    [Required]
+    [MaxLength(50)]
     public string? FirstName { get; set; }
-    [Required(ErrorMessage = "Last name is required")]
+
+    [Required]
+    [MaxLength(50)]
     public string? LastName { get; set; }
-    [Required(ErrorMessage = "Telephone number is required")]
+
+    [MaxLength(20)]
     public string? Telephone { get; set; }
-    [Required(ErrorMessage = "Address is required")]
+
+    [MaxLength(100)]
     public string? Address { get; set; }
-    [Required(ErrorMessage = "Postcode is required")]
+
+    [MaxLength(20)]
     public string? Postcode { get; set; }
-    [Required(ErrorMessage = "City is required")]
+
+    [MaxLength(50)]
     public string? City { get; set; }
-    [Required(ErrorMessage = "Date of birth is required")]
-    public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
-    public bool IsAdmin { get; set; } = false;
-    public string? Email { get; set; }
-    public bool IsEligibleToClaim { get; set; }
-    public int? TotalClaimRemain { get; set; }
-    public DateTime? MembershipDate { get; set; }
-    [Required(ErrorMessage = "Next of kin is required")]
+
+    [MaxLength(100)]
     public string? NextOfKin { get; set; }
-    [Required(ErrorMessage = "Next of kin contact is required")]
+
+    [MaxLength(100)]
+    public string? Email { get; set; }
+
+    [MaxLength(50)]
     public string? NextOfKinContact { get; set; }
-    [Required(ErrorMessage = "Relationship is required")]
+
+    [MaxLength(20)]
     public string? Relationship { get; set; }
-    public List<MembershipContributionToUpdate>? Memberships { get; set; }
-    public List<ClaimToUpdate>? ClaimToUpdates { get; set; }
 }
