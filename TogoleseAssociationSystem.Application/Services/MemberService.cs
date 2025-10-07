@@ -13,27 +13,7 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
 
     public async Task<Member?> GetMemberByIdAsync(Guid id)
     {
-        var cacheKey = $"member_{id}";
-        var member = memoryCache.GetCache<Member>(cacheKey);
-
-        if (member is null)
-        {
-            member = await memberRepository.GetMemberByIdAsync(id);
-            if (member is not null)
-            {
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
-        }
-        else
-        {
-            var latestMember = await memberRepository.GetMemberByIdAsync(id);
-            if (latestMember is not null &&
-                (latestMember.Memberships.Count != member.Memberships.Count || latestMember.Claims.Count != member.Claims.Count))
-            {
-                member = latestMember;
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
-        }
+        var member = await memberRepository.GetMemberByIdAsync(id);
         return member;
     }
 

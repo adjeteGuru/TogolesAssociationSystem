@@ -18,6 +18,10 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
     public ContributionPurposeReadDto ContributionPurposeReadDto { get; set; } = new ContributionPurposeReadDto();
     public IEnumerable<ContributionPurposeReadDto> ContributionPurposes { get; set; } = new List<ContributionPurposeReadDto>();
 
+    protected bool showConfirmModal = false;
+    protected MemberRead? confirmModalMember;
+    protected Guid? confirmModalCampaignKey;
+    protected decimal TotalCount { get; private set; }
     protected override async Task OnInitializedAsync()
     {
         ContributionPurposes = await ContributionPurposeService.GetAllClosedCampaignsAsync();
@@ -27,14 +31,14 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
 
     protected string GetContributionPurposeName(IGrouping<Guid, MemberRead> groupedMember)
     {
-        // Find the ContributionPurposeReadDto with the matching key (purposeId)
+        // Find the CampaignDto with the matching key (purposeId)
         var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == groupedMember.Key);
         return purpose?.PurposeName ?? "Unknown";
     }
 
     protected IOrderedEnumerable<IGrouping<Guid, MemberRead>> GetGroupedMembersByUnpaidContributionPurpose()
     {
-        // Get all unpaid ContributionPurposeIds
+        // Get all unpaid CampaignIds
         var unpaidPurposeIds = UnpaidContributionLogDtos.Select(u => u.ContributionPurposeId).Distinct();
 
         // For each unpaid purpose, find members who have not contributed to it
@@ -55,48 +59,38 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
         return grouped;
     }
 
-    //public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
-    //{
-    //    var membership = member.Memberships?
-    //        .FirstOrDefault(mc => mc.ContributionPurposeId == campaignId);
+    protected void CloseConfirmModal()
+    {
+        showConfirmModal = false;
+        confirmModalMember = null;
+        confirmModalCampaignKey = null;
+    }
 
-    //    if (membership != null && membership.PaymentStatus != PaymentStatus.Paid)
-    //    {
-    //        membership.PaymentStatus = PaymentStatus.Paid;
-    //        membership.Amount = (long)amount;
-    //        await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
-    //        {
-    //            MembershipContributionId = membership.Id,
-    //            PaymentStatus = membership.PaymentStatus,
-    //            Amount = membership.Amount,
-    //            Currency = membership.Currency,
-    //            DateOfContribution = membership.DateOfContribution ?? DateTime.Today
-    //        });
-    //    }
+    protected void ShowConfirmModal(MemberRead member, Guid campaignKey)
+    {
+        confirmModalMember = member;
+        confirmModalCampaignKey = campaignKey;
+        showConfirmModal = true;
+    }
 
-    //    var unpaidLog = UnpaidContributionLogDtos
-    //        .FirstOrDefault(u => u.MemberId == member.Id && u.ContributionPurposeId == campaignId);
-
-    //    if (unpaidLog != null)
-    //    {
-    //        UnpaidContributionLogDtos = UnpaidContributionLogDtos
-    //            .Where(u => !(u.MemberId == member.Id && u.ContributionPurposeId == campaignId))
-    //            .ToList();
-    //    }
-
-    //    //UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
-    //    StateHasChanged();
-    //}
+    protected async Task ConfirmModalYes()
+    {
+        showConfirmModal = false;
+        if (confirmModalMember != null && confirmModalCampaignKey.HasValue)
+        {
+            await ConfirmPaidAsync(confirmModalMember, confirmModalCampaignKey.Value);
+        }
+        confirmModalMember = null;
+        confirmModalCampaignKey = null;
+    }
 
     public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
     {
-        // Find or create the membership for the campaign
         var membership = member.Memberships?
             .FirstOrDefault(mc => mc.ContributionPurposeId == campaignId);
 
         if (membership == null)
         {
-            // If not found, create a new MembershipContributionReadDto and add to the member's list
             membership = new MembershipContributionReadDto
             {
                 Id = Guid.NewGuid(),
@@ -107,7 +101,6 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
                 DateOfContribution = DateTime.Today
             };
 
-            // Ensure Memberships is initialized
             if (member.Memberships == null)
             {
                 member.Memberships = new List<MembershipContributionReadDto>();
@@ -121,7 +114,6 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
             membership.DateOfContribution = DateTime.Today;
         }
 
-        // Update backend
         await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
         {
             MembershipContributionId = membership.Id,
@@ -130,17 +122,14 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
             DateOfContribution = membership.DateOfContribution ?? DateTime.Today
         });
 
-        // Remove unpaid log in backend
         await ContributionPurposeService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
         {
             MemberId = member.Id,
             ContributionPurposeId = campaignId
         });
 
-        // Refresh local list from backend
         UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
 
-        // Remove the unpaid log from the UI list if present (defensive, in case backend is slow)
         StateHasChanged();
     }
 
@@ -177,5 +166,14 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
     {
         showAmountInputFor = null;
         amountInput = 0;
+    }
+
+    protected decimal GetTotalCollectedForCampaign(Guid campaignId)
+    {
+        return Members
+            .Where(member => member.Memberships != null)
+            .SelectMany(member => member.Memberships!)
+            .Where(m => m.ContributionPurposeId == campaignId && m.PaymentStatus == PaymentStatus.Paid)
+            .Sum(m => (decimal)m.Amount);
     }
 }

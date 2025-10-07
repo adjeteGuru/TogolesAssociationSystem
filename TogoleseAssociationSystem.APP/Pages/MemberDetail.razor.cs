@@ -1,16 +1,11 @@
 ﻿using Abp.Web.Mvc.Alerts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
-
-// Pseudocode plan:
-// 1. The issue is that OnParametersSetAsync is not called when navigating back (browser back button) to this component, so the latest data is not fetched.
-// 2. To ensure the latest data is always loaded, override OnAfterRenderAsync and check if it's the first render or if the component is visible again.
-// 3. Use a flag to avoid unnecessary reloads, and always fetch the latest member data when the component becomes visible or after navigation.
-// 4. Optionally, use NavigationManager.LocationChanged to detect navigation events and reload data accordingly.
 
 public class MemberDetailComponent : ComponentBase, IDisposable
 {
@@ -98,7 +93,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         }
     }
 
-    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         // Always reload member data when navigation occurs
         await LoadMemberAsync();
