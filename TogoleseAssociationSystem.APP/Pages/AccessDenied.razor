@@ -1,19 +1,8 @@
 ﻿@page "/accessdenied"
+@inherits AccessDeniedComponent
 
 <h3 style="color:red">Access Denied</h3>
 
 <div class="alert alert-danger fade-in" role="alert">
     @AlertMessage
 </div>
-
-@code {
-    [Parameter]
-    public string? Message { get; set; }
-    private string? AlertMessage { get; set; }
-
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        AlertMessage = string.IsNullOrEmpty(Message) ? "You do not have permission to access this page." : Message;
-    }
-}

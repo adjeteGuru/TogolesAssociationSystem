@@ -119,7 +119,6 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 });
 
-builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 builder.Services.AddScoped<IMailFactory, MailFactory>();
 builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
 builder.Services.AddScoped<IMemberService, MemberService>();
@@ -140,6 +139,7 @@ builder.Services.AddScoped<IMailService, LocalMailService>();
 builder.Services.AddScoped<IMailService, CloudMailService>();
 #endif
 
+builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>

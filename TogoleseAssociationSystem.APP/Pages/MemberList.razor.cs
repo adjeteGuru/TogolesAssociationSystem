@@ -27,7 +27,7 @@ public class MemberListComponent : ComponentBase, IDisposable
     [Parameter]
     public string AlertMessage { get; set; } = string.Empty;
 
-    public List<MemberRead>? Members { get; set; }
+    public List<MemberRead> Members { get; set; } = new List<MemberRead>();
 
     public MemberRead Member { get; set; } = new MemberRead();
 
@@ -49,37 +49,66 @@ public class MemberListComponent : ComponentBase, IDisposable
     {
         if (Members == null || !Members.Any())
         {
-            return [];
+            return new List<MemberRead>();
         }
         return Members.Skip((CurrentPage - 1) * ItemsPerPage).Take(ItemsPerPage).ToList();
     }
 
-    //protected override async Task OnInitializedAsync()
-    //{
-    //    var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-    //    var user = authState.User;
-
-    //    if (!user.Identity.IsAuthenticated || !user.IsInRole("AdminPrivilege"))
-    //    {
-    //        NavigationManager.NavigateTo("/accessdenied");
-    //    }
-    //}
-
     protected override async Task OnInitializedAsync()
     {
-        Members = [];
+        Members = new List<MemberRead>();
         try
         {
             var authState = await AuthenticationState.GetAuthenticationStateAsync();
             var user = authState.User;
 
+            // Require authenticated user and corresponding Member to be admin
             if (user.Identity?.IsAuthenticated == true)
             {
                 var name = user.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
-                var memberId = await MemberService.CheckExistingMemberByNameAsync(
-                    Member?.FirstName ?? name?.Split(' ').FirstOrDefault(),
-                    Member?.LastName ?? name?.Split(' ').Skip(1).FirstOrDefault()
-                );
+                string? firstName = null;
+                string? lastName = null;
+
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    if (parts.Length > 0) firstName = parts[0];
+                    if (parts.Length > 1) lastName = string.Join(' ', parts.Skip(1));
+                }
+
+                // Prefer Member property values if provided, fallback to claim-derived values
+                firstName = Member?.FirstName ?? firstName;
+                lastName = Member?.LastName ?? lastName;
+
+                // Attempt to get the member id
+                Guid? memberId = null;
+                if (!string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName))
+                {
+                    memberId = await MemberService.CheckExistingMemberByNameAsync(firstName, lastName);
+                }
+
+                if (!memberId.HasValue)
+                {
+                    // No matching member found -> access denied
+                    Navigation.NavigateTo("/accessdenied");
+                    return;
+                }
+
+                // Retrieve full member info and check IsAdmin
+                var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
+                if (resolvedMember == null || resolvedMember.IsAdmin == false)
+                {
+                    Navigation.NavigateTo("/accessdenied");
+                    return;
+                }
+
+                // set Member reference to resolved member (optional)
+                Member = resolvedMember;
+            }
+            else
+            {
+                Navigation.NavigateTo("/accessdenied");
+                return;
             }
 
             var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
@@ -89,7 +118,7 @@ public class MemberListComponent : ComponentBase, IDisposable
                 Navigation.NavigateTo("/accessdenied");
             }
             else
-            {           
+            {
                 Members.AddRange(members);
                 AlertService.OnAlert += HandleAlert;
             }
@@ -99,19 +128,6 @@ public class MemberListComponent : ComponentBase, IDisposable
             AlertService.ShowAlert(ex.Message);
         }
     }
-
-    //private string UnAuthDisplayAlert()
-    //{
-    //    if (AlertMessage.Contains("401 Unauthorized."))
-    //    {
-    //        return $"{AlertMessage}{AlertType.Warning}";
-    //    }
-    //    else if (AlertMessage.Contains("403 Forbidden."))
-    //    {
-    //        return $"{AlertMessage}{AlertType.Danger}";
-    //    }
-    //    return $"success {AlertType.Success}";
-    //}
 
     protected bool CanGoToPreviousPage() => CurrentPage > 1;
 
@@ -140,7 +156,10 @@ public class MemberListComponent : ComponentBase, IDisposable
         {
             Members = new List<MemberRead>();
             var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
-            Members.AddRange(members);
+            if (members != null)
+            {
+                Members.AddRange(members);
+            }
             StateHasChanged();
         }
         catch (Exception ex)
@@ -163,7 +182,7 @@ public class MemberListComponent : ComponentBase, IDisposable
         try
         {
             var searchedMembers = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
-            Members = searchedMembers.ToList();
+            Members = (searchedMembers ?? Enumerable.Empty<MemberRead>()).ToList();
 
             StateHasChanged();
         }

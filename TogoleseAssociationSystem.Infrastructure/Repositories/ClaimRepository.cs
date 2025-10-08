@@ -39,7 +39,8 @@ public class ClaimRepository(AppDbContext dbContext) : IClaimRepository
             member!.TotalClaimRemain--;
         }
 
-        dbContext.Claims.Add(claim);
+        await dbContext.Claims.AddAsync(claim);
+
         dbContext.Members.Update(member!);
 
         await SaveChangesAsync();

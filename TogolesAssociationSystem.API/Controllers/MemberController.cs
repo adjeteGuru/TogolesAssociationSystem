@@ -53,13 +53,15 @@ public class MemberController(
                 pageNumber = DefaultPageNumber;
             }
 
+
+            members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
+
             if (!members.Any())
             {
                 logger.LogInformation("No members found for filter: {Filter}", filter);
                 return Ok(members);
             }
 
-            members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
 
             var contributions = await membershipService.GetContributionsAsync();
      
@@ -76,6 +78,7 @@ public class MemberController(
                     member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<MembershipContribution?>();
                     member.Claims = claims?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Claim?>();
                     return member;
+
                 }).ToList();
             }
 
