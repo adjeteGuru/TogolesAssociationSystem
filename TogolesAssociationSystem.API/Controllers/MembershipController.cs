@@ -8,7 +8,6 @@ using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Infrastructure.Repositories;
 
 namespace TogoleseSolidarity.API.Controllers;
 
@@ -20,7 +19,6 @@ public class MembershipController(
     IMemberService memberService,
     IMembershipService membershipService,
     ICampaignService purposeService,
-    IMapper mapper,
     ILogger<MembershipController> logger,
     IStripePaymentService paymentService,
     IOptionsSnapshot<StripeSettings> options) : ControllerBase
@@ -45,18 +43,6 @@ public class MembershipController(
                 logger.LogInformation("No membership found");
                 return NotFound();
             }
-
-           // var campaign = await purposeService.GetCampaignByIdAsync(membership.ContributionPurposeId);
-
-            //var membershipDto = new MembershipContributionReadDto
-            //{
-            //    ContributionPurposeId = membership.ContributionPurposeId,
-            //    ContributionPurposeName = campaign.PurposeName,
-            //    Amount = membership.Amount,
-            //    Currency = membership.Currency,
-            //    DateOfContribution = membership.DateOfContribution,
-            //    PaymentStatus = membership.PaymentStatus
-            //};
 
             logger.LogInformation("Membership with id: {ID} found.", id);
 
@@ -175,7 +161,6 @@ public class MembershipController(
                 logger.LogInformation("No memberships found");
                 return NotFound();
             }
-            //var membershipsDtos = mapper.Map<IEnumerable<MembershipContributionReadDto>>(memberships);
 
             logger.LogInformation("{MembershipCount} memberships found.", memberships.Count());
 

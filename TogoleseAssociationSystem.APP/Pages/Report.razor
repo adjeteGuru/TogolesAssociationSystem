@@ -1,4 +1,5 @@
 ﻿@page "/contributionreport"
+@attribute [Authorize]
 @inherits ReportComponent
 
 <div class="grid-container">
@@ -11,9 +12,9 @@
             </div>
         </div>
         <hr />
-        @if (ContributionPurposes == null)
+        @if (ContributionPurposes == null || !ContributionPurposes.Any())
         {
-            <Spinner />
+            <span>There is no campaign to display. Please click on Add Campaign.</span>
         }
         else
         {
@@ -27,9 +28,13 @@
                 {
                     <div class="contribution-row border rounded p-3 mb-4 bg-light">
                         <div class="row align-items-center">
-                            <div class="col-md-4 col-12 mb-2 mb-md-0">
-                                <span class="fw-bold">Campaign Name:</span>
+                            <div class="col-md-2 col-12 mb-2 mb-md-0">
+                                <span class="fw-bold">Campaign:</span>
                                 <span class="ms-2">@purpose.PurposeName</span>
+                            </div>
+                            <div class="col-md-2 col-12 mb-2 mb-md-0">
+                                <span class="fw-bold">Claim Type:</span>
+                                <span class="ms-2">@purpose.ClaimType.ToString()</span>
                             </div>
                             <div class="col-md-2 col-12 mb-2 mb-md-0">
                                 <span class="fw-bold">Start Date:</span>

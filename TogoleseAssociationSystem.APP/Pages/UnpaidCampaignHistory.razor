@@ -1,4 +1,5 @@
 ﻿@page "/unpaid-campaign-history"
+@attribute [Authorize]
 @inherits UnpaidCampaignHistoryComponent
 
 @if (!Members.Any())
@@ -7,14 +8,14 @@
 }
 else
 {
-    <h3 class="nav-link">Unpaid Members by campaign history</h3>
+    <h3 class="nav-link">List of Members with Recorded Unpaid Contributions by Campaign History</h3>
     @foreach (var memberGrp in GetGroupedMembersByUnpaidContributionPurpose())
     {
         <table class="table table-striped">
             <thead class="thead-light">
                 <tr>
-                    <th colspan="5" class="nav-link" style="font-size:1.5rem; font-weight:bold;">
-                        @GetContributionPurposeName(memberGrp) &nbsp; Total Collected: £@GetTotalCollectedForCampaign(memberGrp.Key)
+                    <th colspan="6" class="fw-bold" style="font-size:1.5rem;">
+                        <span class="text-danger fw-bold">@GetContributionPurposeName(memberGrp)&nbsp;Total Collected: £@GetTotalCollectedForCampaign(memberGrp.Key)</span>
                     </th>
                 </tr>
                 <tr>

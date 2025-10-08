@@ -2,32 +2,103 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.RegularExpressions;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.API.Controllers;
 
-[Authorize]
+[Authorize(Policy = "AdminPrivilege")]
 [ApiController]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/campaigns")]
-
-public class CampaignController(ICampaignService purposeService, IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
+public class CampaignController(
+    ICampaignService purposeService,
+    IClaimService claimService,
+    IMemberService memberService,
+    IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
 {
+    private static bool TryParseFullName(string? fullName, out string firstName, out string lastName)
+    {
+        firstName = string.Empty;
+        lastName = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(fullName))
+            return false;
+
+        // Split on any whitespace, remove empty entries
+        var parts = Regex.Split(fullName.Trim(), @"\s+")
+                         .Where(p => !string.IsNullOrWhiteSpace(p))
+                         .ToArray();
+
+        if (parts.Length < 2)
+            return false;
+
+        firstName = parts[0];
+        lastName = parts[^1]; // last token as last name (handles middle names)
+        return true;
+    }
+
     [HttpPost("create-campaign")]
     public async Task<IActionResult> Post(ContributionPurposeToAddDto contributionPurposeToAdd)
     {
-        if (contributionPurposeToAdd == null || string.IsNullOrWhiteSpace(contributionPurposeToAdd.PurposeName))
+        try
         {
-            return BadRequest("Invalid campaign data.");
+            logger.LogInformation("Request received to create a new campaign.");
+
+            if (contributionPurposeToAdd == null || string.IsNullOrWhiteSpace(contributionPurposeToAdd.PurposeName))
+            {
+                return BadRequest("Invalid campaign data.");
+            }
+
+            var contributionPurpose = mapper.Map<ContributionPurpose>(contributionPurposeToAdd);
+
+            if (!TryParseFullName(contributionPurposeToAdd.FullName, out var firstName, out var lastName))
+            {
+                return BadRequest("FullName must include at least a first name and a last name.");
+            }
+
+            logger.LogDebug("Attempting to retrieve member by firstName='{FirstName}', lastName='{LastName}'.", firstName, lastName);
+
+            var member = await memberService.RetrieveMember(firstName, lastName);
+
+            if (member == null)
+            {
+                logger.LogInformation("Campaign cannot proceed because member is not found.");
+                return NotFound("Member not found.");
+            }
+
+            logger.LogInformation("Member with id {MemberId} found. Member.FullName='{FullName}'", member.Id, member.FullName);
+
+            var claimToAdd = new Claim
+            {
+                Name = contributionPurpose.PurposeName,
+                Description = contributionPurpose.Description,
+                ClaimType = contributionPurposeToAdd.ClaimType,
+                ClaimDate = contributionPurposeToAdd.StartDate,
+                MemberId = member.Id,
+                NextOfKinName = member.NextOfKin,
+                NextOfKinContact = member.NextOfKinContact
+            };
+
+            await claimService.CreateClaimAsync(claimToAdd);
+
+            logger.LogInformation("Claim created successfully for member {MemberId}", member.Id);
+
+            logger.LogInformation("Creating campaign for purpose: {PurposeName}", contributionPurpose.PurposeName);
+
+            await purposeService.OpenNewCampaignAsync(contributionPurpose);
+
+            logger.LogInformation("Campaign created successfully with id: {CampaignId}", contributionPurpose.Id);
+
+            return Ok();
         }
-
-        var contributionPurpose = mapper.Map<ContributionPurpose>(contributionPurposeToAdd);
-
-        await purposeService.OpenNewCampaignAsync(contributionPurpose);
-
-        return Ok();
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error creating a new campaign.");
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
     }
 
     [HttpGet("opened-campaigns")]

@@ -9,7 +9,7 @@
 }
 
 <div class="my-3 d-flex flex-wrap justify-content-between">
-    <h3 class="nav-link">Create new Contribution Campain</h3>
+    <h3 class="nav-link">Create a new Campaign for Contribution</h3>
 </div>
 
 <hr />
@@ -28,6 +28,14 @@
             </div>
 
             <div class="form-group col-md-4">
+                <label for="name"><b>Member FullName</b></label>
+                <InputText id="name"
+                           class="form-control form-control-large"
+                           @bind-Value="ContributionPurposeToAdd.FullName" />
+                <ValidationMessage For="@(() => ContributionPurposeToAdd.FullName)" />
+            </div>
+
+            <div class="form-group col-md-4">
                 <label for="desc"><b>Campain description</b></label>
                 <InputTextArea id="desc"
                                class="form-control form-control-large"
@@ -36,7 +44,17 @@
             </div>
 
             <div class="form-group col-md-3">
-                <label for="inputZip"><b>Status</b></label>
+                <label for="inputZip"><b>Claim Type</b></label>
+                <InputSelect class="form-control" @bind-Value="ContributionPurposeToAdd.ClaimType">
+                    @foreach (var value in Enum.GetValues(typeof(ClaimType)))
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </InputSelect>
+            </div>
+
+            <div class="form-group col-md-3">
+                <label for="inputZip"><b>Campaign Status</b></label>
                 <InputSelect class="form-control" @bind-Value="ContributionPurposeToAdd.Status">
                     @foreach (var value in Enum.GetValues(typeof(Status)))
                     {
@@ -44,25 +62,22 @@
                     }
                 </InputSelect>
             </div>
-
-            <div class="mb-3 row">
-                <div class="form-group col-md-4">
+        
+                <div class="form-group col-md-3">
                     <label for="startDate"><b>Start Date</b></label>
                     <InputDate id="startDate"
                                class="form-control-lg"
                                @bind-Value="ContributionPurposeToAdd.StartDate" />
                     <ValidationMessage For="@(() => ContributionPurposeToAdd.StartDate)" />
                 </div>
-            </div>
-            <div class="mb-3 row">
-                <div class="form-group col-md-4">
+            
+                <div class="form-group col-md-3">
                     <label for="endDate"><b>End Date</b></label>
                     <InputDate id="endDate"
                                class="form-control-lg"
                                @bind-Value="ContributionPurposeToAdd.EndDate" />
                     <ValidationMessage For="@(() => ContributionPurposeToAdd.EndDate)" />
-                </div>
-            </div>
+                </div>           
 
         </div>
 

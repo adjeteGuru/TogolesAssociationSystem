@@ -24,7 +24,7 @@ public class CreateCampainComponent : ComponentBase
     public bool IsVisible { get; set; }
 
     [Inject]
-    public ICampaignService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService CampaignService { get; set; } = default!;
 
     [Inject]
     public IJSRuntime? JSRuntime { get; set; }
@@ -46,7 +46,7 @@ public class CreateCampainComponent : ComponentBase
         isSubmitting = true;
         try
         {
-            await ContributionPurposeService.CreateAsync(ContributionPurposeToAdd);
+            await CampaignService.CreateAsync(ContributionPurposeToAdd);
 
             AlertMessage = $"{ContributionPurposeToAdd.PurposeName} has been added successfully.";
             AlertService!.ShowAlert(AlertMessage);

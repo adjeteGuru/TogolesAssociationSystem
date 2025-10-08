@@ -1,7 +1,6 @@
 using Asp.Versioning;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TogoleseSolidarity.Application.DTOs;
@@ -64,7 +63,7 @@ public class MemberController(
 
 
             var contributions = await membershipService.GetContributionsAsync();
-     
+
             var claims = await claimService.GetClaimsAsync();
 
             if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)
@@ -295,7 +294,7 @@ public class MemberController(
             }
 
             await memberService.UpdateContributionStatusAsync(contribution);
-          
+
             logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
             return NoContent();
         }
