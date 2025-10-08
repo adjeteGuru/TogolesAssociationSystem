@@ -28,7 +28,7 @@
                 {
                     <div class="contribution-row border rounded p-3 mb-4 bg-light">
                         <div class="row align-items-center">
-                            <div class="col-md-2 col-12 mb-2 mb-md-0">
+                            <div class="col-md-3 col-12 mb-2 mb-md-0">
                                 <span class="fw-bold">Campaign:</span>
                                 <span class="ms-2">@purpose.PurposeName</span>
                             </div>
@@ -50,13 +50,22 @@
                                 <span class="fw-bold">Status:</span>
                                 <span class="ms-2">@purpose.Status.ToString()</span>
                             </div>
-                            <div class="col-md-2 col-12 text-md-end text-start mt-2 mt-md-0">
-                                <button class="btn btn-sm btn-primary me-2" @onclick="() => ViewPurpose(purpose.Id)">
+                            <div class="col-md-1 col-12 text-md-end text-start mt-2 mt-md-0">
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-sm btn-primary me-2" title="View" @onclick="() => ViewPurpose(purpose.Id)">
+                                        👁️
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" title="Close" @onclick="@(() => ClosePurpose(purpose.Id))">
+                                        &times;
+                                    </button>
+                                </div>
+                               @*  </div> *@
+                                @* <button class="btn btn-sm btn-primary me-2" @onclick="() => ViewPurpose(purpose.Id)">
                                     View
                                 </button>
                                 <button class="btn btn-sm btn-danger" @onclick="@(() => ClosePurpose(purpose.Id))">
                                     Close
-                                </button>
+                                </button> *@
                             </div>
                         </div>
                     </div>

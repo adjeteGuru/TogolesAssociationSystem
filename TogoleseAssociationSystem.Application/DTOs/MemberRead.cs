@@ -20,6 +20,7 @@ public class MemberRead
     public string? NextOfKinContact { get; set; }
     public string? Relationship { get; set; }
     public int? TotalClaimRemain { get; set; }
+    public string FullName => $"{FirstName} {LastName}";
     public ICollection<MembershipContributionReadDto>? Memberships { get; set; } = [];
     public ICollection<ClaimReadDto>? Claims { get; set; } = [];
 }
