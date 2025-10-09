@@ -2,7 +2,7 @@
 
 public interface IAlertService
 {
-    event Action<string> OnAlert;
+    event Action<string?>? OnAlert;
 
     void ShowAlert(string message);
 }

@@ -34,6 +34,10 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
     public bool IsAlertVisible { get; private set; }
     public bool IsVisible { get; private set; }
 
+    private string? MemberFullName;
+    private string? ErrorMessage;
+    private string? SuccessMessage;
+
     protected bool IsSubmitting { get; private set; } = false;
 
     protected IEnumerable<MemberRead> FilteredMembers =>
@@ -44,9 +48,18 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        AlertService.OnAlert += HandleAlert;
         _cts = new CancellationTokenSource();
         await LoadMembersAsync(_cts.Token).ConfigureAwait(false);
         Reset(invokeStateChanged: true);
+    }
+
+    private void HandleAlert(string? message)
+    {
+        // Set message and visibility based on whether message is null/empty
+        AlertMessage = message ?? string.Empty;
+        IsAlertVisible = !string.IsNullOrWhiteSpace(message);
+        InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadMembersAsync(CancellationToken ct)
@@ -69,6 +82,9 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             try
             {
                 AlertService?.ShowAlert("Unable to load members. Please try again later.");
+                // Ensure UI shows the alert
+                AlertMessage = "Unable to load members. Please try again later.";
+                IsAlertVisible = true;
             }
             catch { /* swallow UI notification errors */ }
         }
@@ -81,16 +97,19 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
 
     protected async Task Submit()
     {
-        if (IsSubmitting)
-            return;
+        // Clear any previous alert state
+        AlertMessage = string.Empty;
+        IsAlertVisible = false;
 
         if (string.IsNullOrWhiteSpace(ContributionPurposeToAdd?.PurposeName))
         {
             AlertService?.ShowAlert("Purpose name is required.");
+            AlertMessage = "Purpose name is required.";
+            IsAlertVisible = true;
+            await InvokeAsync(StateHasChanged);
             return;
         }
 
-        IsSubmitting = true;
         try
         {
             // If FullName was not explicitly set, try to map from SearchedFullName
@@ -103,22 +122,38 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
                     ContributionPurposeToAdd.FullName = match.FullName;
             }
 
-            await CampaignService.CreateAsync(ContributionPurposeToAdd).ConfigureAwait(false);
-
-            AlertMessage = $"{ContributionPurposeToAdd.PurposeName} has been added successfully.";
-            try
+            var data = await CampaignService.CreateAsync(ContributionPurposeToAdd).ConfigureAwait(false);
+            if (data == null)
             {
+                //AlertMessage = "Failed to create campaign.";
+                IsAlertVisible = true;
                 AlertService?.ShowAlert(AlertMessage);
+                return;
             }
-            catch (Exception ex)
-            {
-                Logger?.LogWarning(ex, "Alert service failed to show success message.");
-            }
+
+            // Set success message and show alert
+            AlertMessage = $"{ContributionPurposeToAdd.PurposeName} has been added successfully.";
+            IsAlertVisible = true;
+            AlertService?.ShowAlert(AlertMessage);
 
             Reset(invokeStateChanged: false);
 
             // Navigate after successful operation on the UI thread
             await InvokeAsync(() => Navigation.NavigateTo("/contributionreport"));
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Business logic from backend surfaced as an InvalidOperationException
+            AlertMessage = ex.Message;
+            IsAlertVisible = true;
+            AlertService?.ShowAlert(AlertMessage);
+        }
+        catch (ArgumentException ex)
+        {
+            // Validation errors from repository
+            AlertMessage = ex.Message;
+            IsAlertVisible = true;
+            AlertService?.ShowAlert(AlertMessage);
         }
         catch (OperationCanceledException)
         {
@@ -129,7 +164,9 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             Logger?.LogError(ex, "Failed to create campaign.");
             try
             {
-                AlertService?.ShowAlert("Unable to add campaign. Please try again.");
+                AlertMessage = "Unable to add campaign. Please try again.";
+                IsAlertVisible = true;
+                AlertService?.ShowAlert(AlertMessage);
             }
             catch { /* swallow */ }
         }
@@ -138,6 +175,11 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             IsSubmitting = false;
             await InvokeAsync(StateHasChanged);
         }
+    }
+
+    protected async Task GoBackToHome()
+    {
+        await JSRuntime.InvokeVoidAsync("history.back");
     }
 
     protected async Task NavigateToHome()
@@ -165,6 +207,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
         ContributionPurposeToAdd = new ContributionPurposeToAddDto();
         IsSubmitting = false;
         SearchedFullName = string.Empty;
+        IsAlertVisible = false; // hide alert when resetting the form
         // Only notify UI when caller asks for it
         if (invokeStateChanged)
             StateHasChanged();
@@ -174,6 +217,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
     {
         try
         {
+            AlertService.OnAlert -= HandleAlert;
             _cts?.Cancel();
         }
         catch { /* ignore */ }

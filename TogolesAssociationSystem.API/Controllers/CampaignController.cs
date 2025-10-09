@@ -18,26 +18,6 @@ public class CampaignController(
     IMemberService memberService,
     IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
 {
-    private static bool TryParseFullName(string? fullName, out string firstName, out string lastName)
-    {
-        firstName = string.Empty;
-        lastName = string.Empty;
-
-        if (string.IsNullOrWhiteSpace(fullName))
-            return false;
-
-        // Split on any whitespace, remove empty entries
-        var parts = Regex.Split(fullName.Trim(), @"\s+")
-                         .Where(p => !string.IsNullOrWhiteSpace(p))
-                         .ToArray();
-
-        if (parts.Length < 2)
-            return false;
-
-        firstName = parts[0];
-        lastName = parts[^1]; // last token as last name (handles middle names)
-        return true;
-    }
 
     [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-campaign")]
@@ -80,15 +60,15 @@ public class CampaignController(
                 MemberId = member.Id,
                 NextOfKinName = member.NextOfKin,
                 NextOfKinContact = member.NextOfKinContact
-            };
-
-            await claimService.CreateClaimAsync(claimToAdd);
+            };          
 
             logger.LogInformation("Claim created successfully for member {MemberId}", member.Id);
 
             logger.LogInformation("Creating campaign for purpose: {PurposeName}", contributionPurpose.PurposeName);
 
-            await purposeService.OpenNewCampaignAsync(contributionPurpose);
+            await purposeService.OpenNewCampaignAsync(contributionPurpose, member.FullName);
+
+            await claimService.CreateClaimAsync(claimToAdd);
 
             logger.LogInformation("Campaign created successfully with id: {CampaignId}", contributionPurpose.Id);
 
@@ -244,4 +224,52 @@ public class CampaignController(
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
+
+    private static bool TryParseFullName(string? fullName, out string firstName, out string lastName)
+    {
+        firstName = string.Empty;
+        lastName = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(fullName))
+            return false;
+
+        // Split on any whitespace, remove empty entries
+        var parts = Regex.Split(fullName.Trim(), @"\s+")
+                         .Where(p => !string.IsNullOrWhiteSpace(p))
+                         .ToArray();
+
+        if (parts.Length < 2)
+            return false;
+
+        firstName = parts[0];
+        lastName = parts[^1]; // last token as last name (handles middle names)
+        return true;
+    }
+
+    //[Authorize]
+    //[HttpGet("search")]
+    //public async Task<IActionResult> GetByNamesAsync([FromQuery] string purposeName, [FromQuery] string? fullName)
+    //{
+    //    logger.LogInformation("Request received to search campaign by purposeName='{PurposeName}', fullName='{FullName}'", purposeName, fullName);
+    //    if (string.IsNullOrWhiteSpace(purposeName) || string.IsNullOrWhiteSpace(fullName))
+    //    {
+    //        return BadRequest("Both purposeName and fullName are required.");
+    //    }
+    //    try
+    //    {
+    //        var campaign = await purposeService.GetByNamesAsync(purposeName, fullName);
+    //        if (campaign == null)
+    //        {
+    //            logger.LogWarning("No campaign found matching purposeName='{PurposeName}', fullName='{FullName}'", purposeName, fullName);
+    //            return NotFound();
+    //        }
+    //        logger.LogInformation("Successfully found campaign matching purposeName='{PurposeName}', fullName='{FullName}'", purposeName, fullName);
+    //        return Ok(campaign);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        logger.LogError(ex, "Error searching for campaign by purposeName='{PurposeName}', fullName='{FullName}'", purposeName, fullName);
+    //        return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+    //    }
+    //}
 }

@@ -16,9 +16,9 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
         return await purposeRepository.GetAllOpenedCampaignsAsync();
     }
 
-    public async Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose)
+    public async Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose, string memberFullName)
     {
-        await purposeRepository.OpenNewCampaignAsync(contributionPurpose);
+        await purposeRepository.OpenNewCampaignAsync(contributionPurpose, memberFullName);
     }
 
     public async Task<bool> CanCloseCampaignAsync(Guid purposeId)
@@ -53,4 +53,9 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
     {
         await purposeRepository.RemoveUnpaidContributionLogAsync(memberId, contributionPurposeId);
     }
+
+    //public async Task<ContributionPurpose> GetByNamesAsync(string purposeName, string fullName)
+    //{
+    //    return await purposeRepository.GetByNamesAsync(purposeName, fullName);
+    //}
 }
