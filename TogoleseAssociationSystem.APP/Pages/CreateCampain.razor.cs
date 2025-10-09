@@ -27,8 +27,6 @@ public class CreateCampainComponent : ComponentBase
 
     public bool IsVisible { get; set; }
 
-    //public bool Edit { get; set; }
-
     public List<MemberRead> Members { get; set; } = new List<MemberRead>();
 
     public ContributionPurposeToAddDto ContributionPurposeToAdd { get; set; } = new();

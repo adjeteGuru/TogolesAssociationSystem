@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -16,6 +17,9 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     [Inject]
     public NavigationManager Navigation { get; set; }
+
+    [Inject]
+    public AdminState AdminState { get; set; }
 
     [Inject]
     public IAlertService AlertService { get; set; }
@@ -44,6 +48,8 @@ public class MemberListComponent : ComponentBase, IDisposable
     protected int ItemsPerPage { get; set; } = 10;
 
     protected int TotalCount { get; set; } = 100;
+
+    protected bool IsAdmin { get; private set; } = false;
 
     protected List<MemberRead> GetPagedMembers()
     {
@@ -76,11 +82,9 @@ public class MemberListComponent : ComponentBase, IDisposable
                     if (parts.Length > 1) lastName = string.Join(' ', parts.Skip(1));
                 }
 
-                // Prefer Member property values if provided, fallback to claim-derived values
                 firstName = Member?.FirstName ?? firstName;
                 lastName = Member?.LastName ?? lastName;
 
-                // Attempt to get the member id
                 Guid? memberId = null;
                 if (!string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName))
                 {
@@ -89,16 +93,19 @@ public class MemberListComponent : ComponentBase, IDisposable
 
                 if (!memberId.HasValue)
                 {
-                    // No matching member found -> access denied
-                    Navigation.NavigateTo("/accessdenied");
+                    Navigation.NavigateTo("/accessdenied", replace: true);
                     return;
                 }
 
-                // Retrieve full member info and check IsAdmin
                 var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
+
+                IsAdmin = resolvedMember?.IsAdmin == true;
+                AdminState.SetIsAdmin(IsAdmin);
+                AdminState.OnChange += HandleAdminStateChanged; // subscribe
+
                 if (resolvedMember == null || resolvedMember.IsAdmin == false)
                 {
-                    Navigation.NavigateTo("/accessdenied");
+                    Navigation.NavigateTo("/accessdenied", replace: true);
                     return;
                 }
 
@@ -107,7 +114,7 @@ public class MemberListComponent : ComponentBase, IDisposable
             }
             else
             {
-                Navigation.NavigateTo("/accessdenied");
+                Navigation.NavigateTo("/accessdenied", replace: true);
                 return;
             }
 
@@ -115,7 +122,8 @@ public class MemberListComponent : ComponentBase, IDisposable
 
             if (members is null || !members.Any())
             {
-                Navigation.NavigateTo("/accessdenied");
+                Navigation.NavigateTo("/accessdenied", replace: true);
+                return;
             }
             else
             {
@@ -125,8 +133,19 @@ public class MemberListComponent : ComponentBase, IDisposable
         }
         catch (Exception ex)
         {
+            IsAdmin = false;
             AlertService.ShowAlert(ex.Message);
         }
+    }
+
+    private void HandleAdminStateChanged()
+    {
+        // Ensure we update UI on the synchronization context
+        InvokeAsync(() =>
+        {
+            IsAdmin = AdminState.IsAdmin;
+            StateHasChanged();
+        });
     }
 
     protected bool CanGoToPreviousPage() => CurrentPage > 1;
@@ -204,6 +223,8 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     public void Dispose()
     {
+        // unsubscribe to avoid memory leaks
+        AdminState.OnChange -= HandleAdminStateChanged;
         AlertService.OnAlert -= HandleAlert;
         GC.SuppressFinalize(this);
     }

@@ -268,6 +268,7 @@ public class MemberController(
         }
     }
 
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPatch("update-status")]
     public async Task<ActionResult<Member>> UpdateContributionStatus(UpdateUnpaidMemberContributionStatusDto dto)
     {

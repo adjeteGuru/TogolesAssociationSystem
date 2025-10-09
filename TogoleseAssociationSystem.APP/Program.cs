@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using TogoleseSolidarity.APP;
+using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -46,6 +47,8 @@ builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
+
+builder.Services.AddScoped<AdminState>();
 
 builder.Services.AddMsalAuthentication(options =>
 {

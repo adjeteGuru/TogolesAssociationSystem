@@ -9,7 +9,7 @@ using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.API.Controllers;
 
-[Authorize(Policy = "AdminPrivilege")]
+[Authorize]
 [ApiController]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/campaigns")]
@@ -40,6 +40,7 @@ public class CampaignController(
         return true;
     }
 
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-campaign")]
     public async Task<IActionResult> Post(ContributionPurposeToAddDto contributionPurposeToAdd)
     {
@@ -170,6 +171,7 @@ public class CampaignController(
         }
     }
 
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPut("{id}")]
     public async Task<IActionResult> CloseCampaign(Guid id, ContributionPurposeToUpdateDto purposeToUpdateDto)
     {
@@ -218,6 +220,7 @@ public class CampaignController(
         }
     }
 
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpDelete("remove-unpaid-log")]
     public async Task<IActionResult> RemoveUnpaidContributionLog(UnpaidToRemoveDto unpaidToRemove)
     {

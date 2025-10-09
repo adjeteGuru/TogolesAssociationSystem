@@ -55,22 +55,39 @@
                                     <button class="btn btn-sm btn-primary me-2" title="View" @onclick="() => ViewPurpose(purpose.Id)">
                                         👁️
                                     </button>
-                                    <button class="btn btn-sm btn-danger" title="Close" @onclick="@(() => ClosePurpose(purpose.Id))">
+                                    <button class="btn btn-sm btn-danger" title="Close"
+                                            @onclick="() => PromptClosePurpose(purpose, () => ClosePurpose(purpose.Id))">
                                         &times;
                                     </button>
-                                </div>
-                               @*  </div> *@
-                                @* <button class="btn btn-sm btn-primary me-2" @onclick="() => ViewPurpose(purpose.Id)">
-                                    View
-                                </button>
-                                <button class="btn btn-sm btn-danger" @onclick="@(() => ClosePurpose(purpose.Id))">
-                                    Close
-                                </button> *@
+                                </div>                         
                             </div>
                         </div>
                     </div>
                 }
             }
+        }
+
+        <!--Show modal to confirm delete campaign-->
+        @if (showConfirmModal)
+        {
+            <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,0.5);" role="dialog">
+                <div class="modal-dialog modal-dialog-centered" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Confirm Closing Campaign</h5>
+                            <button type="button" class="btn-close" aria-label="Close" @onclick="CloseConfirmModal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>Are you sure you want to close this <strong class="text-danger">@(confirmPurposeName ?? "campaign")</strong> campaign?</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-primary" @onclick="ConfirmModalYes">Yes</button>
+                            <button class="btn btn-secondary" @onclick="CloseConfirmModal">No</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-backdrop fade show"></div>
         }
     </div>
 </div>

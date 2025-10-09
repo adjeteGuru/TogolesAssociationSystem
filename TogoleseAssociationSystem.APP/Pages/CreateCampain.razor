@@ -71,7 +71,7 @@
                     <InputSelect id="memberFullName"
                                  class="form-control form-control-lg"
                                  @bind-Value="ContributionPurposeToAdd.FullName">
-                        @* <option value=""></option> *@
+                                <option value="">--Click here to select the name--</option>
                                 @foreach (var member in FilteredMembers)
                                 {
                                     <option value="@member.FullName">@member.FullName</option>
