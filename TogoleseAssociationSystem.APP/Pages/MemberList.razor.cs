@@ -8,25 +8,23 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class MemberListComponent : ComponentBase, IDisposable
 {
+    [Inject]
+    AuthenticationStateProvider AuthenticationState { get; set; } = default!;
 
     [Inject]
-    AuthenticationStateProvider AuthenticationState { get; set; }
+    public IMemberService MemberService { get; set; } = default!;
 
     [Inject]
-    public IMemberService MemberService { get; set; }
+    public NavigationManager Navigation { get; set; } = default!;
 
     [Inject]
-    public NavigationManager Navigation { get; set; }
+    public AdminState AdminState { get; set; } = default!;
 
     [Inject]
-    public AdminState AdminState { get; set; }
-
-    [Inject]
-    public IAlertService AlertService { get; set; }
+    public IAlertService AlertService { get; set; } = default!;
 
     [Parameter]
     public bool DisplayAlert { get; set; }
-
 
     [Parameter]
     public string AlertMessage { get; set; } = string.Empty;
@@ -45,97 +43,114 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     protected int CurrentPage { get; set; } = 1;
 
-    protected int ItemsPerPage { get; set; } = 10;
+    protected int ItemsPerPage { get; set; } = 20;
 
-    protected int TotalCount { get; set; } = 100;
+    // TotalCount is optional depending on service support. If service returns total count, populate it.
+    protected int TotalCount { get; set; } = 0;
 
     protected bool IsAdmin { get; private set; } = false;
 
-    protected List<MemberRead> GetPagedMembers()
-    {
-        if (Members == null || !Members.Any())
-        {
-            return new List<MemberRead>();
-        }
-        return Members.Skip((CurrentPage - 1) * ItemsPerPage).Take(ItemsPerPage).ToList();
-    }
+    private CancellationTokenSource _cts = new();
+    private bool _hasMorePages = true;
+    private bool _subscribedToEvents = false;
 
     protected override async Task OnInitializedAsync()
     {
         Members = new List<MemberRead>();
+        _cts = new CancellationTokenSource();
+
         try
         {
             var authState = await AuthenticationState.GetAuthenticationStateAsync();
             var user = authState.User;
 
-            // Require authenticated user and corresponding Member to be admin
-            if (user.Identity?.IsAuthenticated == true)
+            if (user.Identity?.IsAuthenticated != true)
             {
-                var name = user.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
-                string? firstName = null;
-                string? lastName = null;
-
-                if (!string.IsNullOrWhiteSpace(name))
-                {
-                    var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    if (parts.Length > 0) firstName = parts[0];
-                    if (parts.Length > 1) lastName = string.Join(' ', parts.Skip(1));
-                }
-
-                firstName = Member?.FirstName ?? firstName;
-                lastName = Member?.LastName ?? lastName;
-
-                Guid? memberId = null;
-                if (!string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName))
-                {
-                    memberId = await MemberService.CheckExistingMemberByNameAsync(firstName, lastName);
-                }
-
-                if (!memberId.HasValue)
-                {
-                    Navigation.NavigateTo("/accessdenied", replace: true);
-                    return;
-                }
-
-                var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
-
-                IsAdmin = resolvedMember?.IsAdmin == true;
-                AdminState.SetIsAdmin(IsAdmin);
-                AdminState.OnChange += HandleAdminStateChanged; // subscribe
-
-                if (resolvedMember == null || resolvedMember.IsAdmin == false)
-                {
-                    Navigation.NavigateTo("/accessdenied", replace: true);
-                    return;
-                }
-
-                // set Member reference to resolved member (optional)
-                Member = resolvedMember;
-            }
-            else
-            {
-                Navigation.NavigateTo("/accessdenied", replace: true);
+                NavigateToAccessDenied();
                 return;
             }
 
-            var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
+            // resolve name (prefer "name", fallback to given_name/family_name)
+            var nameClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "name", StringComparison.OrdinalIgnoreCase))?.Value;
+            string? firstName = null;
+            string? lastName = null;
 
-            if (members is null || !members.Any())
+            if (!string.IsNullOrWhiteSpace(nameClaim))
             {
-                Navigation.NavigateTo("/accessdenied", replace: true);
-                return;
+                var parts = nameClaim.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length > 0) firstName = parts[0];
+                if (parts.Length > 1) lastName = string.Join(' ', parts.Skip(1));
             }
             else
             {
-                Members.AddRange(members);
-                AlertService.OnAlert += HandleAlert;
+                firstName = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "given_name", StringComparison.OrdinalIgnoreCase))?.Value;
+                lastName = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "family_name", StringComparison.OrdinalIgnoreCase))?.Value;
             }
+
+            // prefer values from Member if present (keeps previous behavior)
+            firstName = Member?.FirstName ?? firstName;
+            lastName = Member?.LastName ?? lastName;
+
+            Guid? memberId = null;
+            if (!string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName))
+            {
+                memberId = await MemberService.CheckExistingMemberByNameAsync(firstName, lastName);
+            }
+
+            if (!memberId.HasValue)
+            {
+                NavigateToAccessDenied();
+                return;
+            }
+
+            var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
+
+            if (resolvedMember == null || resolvedMember.IsAdmin == false)
+            {
+                // don't subscribe or set admin state if not found or not admin
+                NavigateToAccessDenied();
+                return;
+            }
+
+            // successful resolution: set member and admin state, subscribe to events
+            Member = resolvedMember;
+            IsAdmin = resolvedMember.IsAdmin;
+            AdminState.SetIsAdmin(IsAdmin);
+            AdminState.OnChange += HandleAdminStateChanged;
+            AlertService.OnAlert += HandleAlert;
+            _subscribedToEvents = true;
+
+            // load first page
+            await LoadMembers(_cts.Token).ConfigureAwait(false);
+            // ensure UI updates on main sync context
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancellation requested: nothing to do
         }
         catch (Exception ex)
         {
             IsAdmin = false;
-            AlertService.ShowAlert(ex.Message);
+            try
+            {
+                AlertService.ShowAlert(ex.Message);
+            }
+            catch
+            {
+                // ignore alert errors
+            }
         }
+    }
+
+    protected List<MemberRead> GetPagedMembers()
+    {
+        // We are using server-side paging: Members contains the current page items.
+        if (Members == null || Members.Count == 0)
+        {
+            return new List<MemberRead>();
+        }
+        return Members.ToList();
     }
 
     private void HandleAdminStateChanged()
@@ -150,63 +165,83 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     protected bool CanGoToPreviousPage() => CurrentPage > 1;
 
-    protected bool CanGoToNextPage() => CurrentPage < TotalCount;
+    protected bool CanGoToNextPage() => _hasMorePages;
 
-    protected async void GoToPreviousPage()
+    protected async Task GoToPreviousPage()
     {
-        if (CanGoToPreviousPage())
-        {
-            CurrentPage--;
-            await LoadMembers();
-        }
-    }
-    protected async void GoToNextPage()
-    {
-        if (CanGoToNextPage())
-        {
-            CurrentPage++;
-            await LoadMembers();
-        }
+        if (!CanGoToPreviousPage()) return;
+
+        CurrentPage--;
+        await LoadMembers(_cts.Token);
     }
 
-    private async Task LoadMembers()
+    protected async Task GoToNextPage()
+    {
+        if (!CanGoToNextPage()) return;
+
+        CurrentPage++;
+        await LoadMembers(_cts.Token);
+    }
+
+    private async Task LoadMembers(CancellationToken cancellationToken)
     {
         try
         {
-            Members = new List<MemberRead>();
-            var members = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
-            if (members != null)
-            {
-                Members.AddRange(members);
-            }
-            StateHasChanged();
+            // clear current members and load the page from service
+            var membersEnumerable = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
+            var membersList = (membersEnumerable ?? Enumerable.Empty<MemberRead>()).ToList();
+
+            // determine if there are more pages: if returned count equals requested page size, there may be more
+            _hasMorePages = membersList.Count >= ItemsPerPage;
+
+            Members = membersList;
+            ErrorMessage = null;
+
+            // update UI
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore cancellations
         }
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
         }
     }
-
 
     private void HandleAlert(string message)
     {
-        IsVisible = true;
-        DisplayAlert = true;
-        Message = message;
+        // Event invoked from AlertService - update UI on Blazor sync context
+        InvokeAsync(() =>
+        {
+            IsVisible = true;
+            DisplayAlert = true;
+            Message = message;
+            StateHasChanged();
+        });
     }
 
-    public async void HandleSearch(string filter)
+    public async Task HandleSearch(string filter)
     {
         try
         {
+            // reset to first page for search
+            CurrentPage = 1;
             var searchedMembers = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
             Members = (searchedMembers ?? Enumerable.Empty<MemberRead>()).ToList();
+            _hasMorePages = Members.Count >= ItemsPerPage;
 
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore
         }
         catch
         {
+            // on failure, keep the user on the current page
             Navigation.NavigateTo("/memberlist");
         }
     }
@@ -221,11 +256,42 @@ public class MemberListComponent : ComponentBase, IDisposable
         Navigation.NavigateTo("/membercreate");
     }
 
+    private void NavigateToAccessDenied()
+    {
+        // perform cleanup before navigating away to avoid memory leaks or dangling operations
+        try
+        {
+            _cts.Cancel();
+        }
+        catch { /* ignore */ }
+
+        if (_subscribedToEvents)
+        {
+            try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
+            try { AlertService.OnAlert -= HandleAlert; } catch { }
+            _subscribedToEvents = false;
+        }
+
+        Navigation.NavigateTo("/accessdenied", replace: true);
+    }
+
     public void Dispose()
     {
-        // unsubscribe to avoid memory leaks
-        AdminState.OnChange -= HandleAdminStateChanged;
-        AlertService.OnAlert -= HandleAlert;
+        // unsubscribe and cancel pending operations to avoid memory leaks
+        try
+        {
+            _cts.Cancel();
+            _cts.Dispose();
+        }
+        catch { /* ignore */ }
+
+        if (_subscribedToEvents)
+        {
+            try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
+            try { AlertService.OnAlert -= HandleAlert; } catch { }
+            _subscribedToEvents = false;
+        }
+
         GC.SuppressFinalize(this);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace TogoleseSolidarity.APP.Pages
 {
@@ -12,28 +13,30 @@ namespace TogoleseSolidarity.APP.Pages
         public bool? IsAdmin { get; set; }
 
         [Inject]
-        public NavigationManager Navigation { get; set; }
-        //protected override void OnInitialized()
-        //{
-        //    AlertMessage = string.IsNullOrEmpty(Message) ? "You do not have permission to access this page." : Message;
-        //}
+        public NavigationManager Navigation { get; set; } = null!;
 
-
-        // The caller should pass the member's admin flag here (e.g., member.IsAdmin).
+        [Inject]
+        public IJSRuntime JSRuntime { get; set; } = null!;
 
         protected override void OnInitialized()
         {
-            // Only display this page when IsAdmin is explicitly false.
-            // If IsAdmin is true or not provided (null), redirect away.
-            if (IsAdmin != false)
-            {
-                Navigation.NavigateTo("/", true);
-                return;
-            }
-
             AlertMessage = string.IsNullOrEmpty(Message)
-                ? "You do not have permission to access this page."
+                ? "You do not have permission to access this page or perform the action you are attempting."
                 : Message;
+        }
+
+        protected async Task GoBackAsync()
+        {
+            try
+            {
+                // Attempt to go back in browser history.
+                await JSRuntime.InvokeVoidAsync("eval", "history.back()");
+            }
+            catch
+            {
+                // Fallback: navigate to home if JS interop fails.
+                Navigation.NavigateTo("/", true);
+            }
         }
     }
 }

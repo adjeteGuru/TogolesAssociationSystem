@@ -1,5 +1,6 @@
-﻿@inherits CreateCampainComponent
-@page "/campaincreate"
+﻿@page "/campaincreate"
+@attribute [Authorize]
+@inherits CreateCampainComponent
 
 @if (IsAlertVisible)
 {
@@ -111,7 +112,7 @@
                     class="btn btn-primary"
                     type="submit"
                     title="Save member"
-                    disabled="@isSubmitting">
+                    disabled="@IsSubmitting">
                 Save
             </button>
             &nbsp;

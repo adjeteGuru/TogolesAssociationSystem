@@ -8,7 +8,6 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-[Authorize]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/claims")]
 public class ClaimController(
@@ -16,7 +15,8 @@ public class ClaimController(
     IClaimService claimService,
     ILogger<ClaimController> logger) : ControllerBase
 {
-    [Authorize]
+
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-claim")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

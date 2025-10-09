@@ -131,7 +131,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
             if (member.Memberships == null)
             {
-                member.Memberships = new List<MembershipContributionReadDto>();
+                member.Memberships = [];
             }
             member.Memberships.Add(membership);
         }

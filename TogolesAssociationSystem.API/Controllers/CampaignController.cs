@@ -9,7 +9,6 @@ using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.API.Controllers;
 
-[Authorize]
 [ApiController]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/campaigns")]
@@ -102,6 +101,7 @@ public class CampaignController(
         }
     }
 
+    [Authorize]
     [HttpGet("opened-campaigns")]
     public async Task<IActionResult> GetAllOpenedCampaignsAsync()
     {
@@ -125,6 +125,7 @@ public class CampaignController(
         }
     }
 
+    [Authorize]
     [HttpGet("closed-campaigns")]
     public async Task<IActionResult> GetAllClosedCampaignsAsync()
     {
@@ -148,6 +149,7 @@ public class CampaignController(
         }
     }
 
+    [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetCampaignByIdAsync(Guid id)
     {
@@ -195,6 +197,7 @@ public class CampaignController(
         }
     }
 
+    [Authorize]
     [HttpGet("unpaid-contributions")]
     public async Task<IActionResult> GetUnpaidContributionLogs()
     {

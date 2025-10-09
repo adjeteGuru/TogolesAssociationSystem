@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -18,104 +17,79 @@ public class ReportComponent : ComponentBase, IDisposable
     public IMemberService MemberService { get; set; } = default!;
 
     [Inject]
-    public AdminState AdminState { get; set; }
+    public AdminState AdminState { get; set; } = default!;
 
-    //[Inject]
-    //public AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+    // Cancellation token source to cancel background loads when disposing
+    private readonly CancellationTokenSource _cts = new();
 
     public IEnumerable<ContributionPurposeReadDto> ContributionPurposes { get; set; } = Enumerable.Empty<ContributionPurposeReadDto>();
 
-    protected decimal TotalCount { get; private set; } = 0;
+    protected decimal TotalCount { get; private set; } = 0m;
 
-    protected ContributionPurposeReadDto? confirmModalCampaign;
+    // UI confirmation modal state
+    protected bool showConfirmModal;
+    protected string? confirmPurposeName;
+    protected Func<Task>? confirmAction;
+    private bool isAdmin;
 
-    //protected bool IsAdmin { get; private set; } = false;
-    private bool isAdmin = false;
-    // Handler method used for subscribing/unsubscribing
+    // Handler used to receive AdminState changes
     private void AdminStateOnChange()
     {
-        // Update local flag and request UI refresh
-        isAdmin = AdminState.IsAdmin;
+        isAdmin = AdminState?.IsAdmin ?? false;
+        // Ensure UI updates on the synchronization context used by Blazor
         _ = InvokeAsync(StateHasChanged);
     }
 
     protected override async Task OnInitializedAsync()
     {
-        try
+        // Subscribe to admin state changes (defensive - ensure AdminState not null)
+        if (AdminState != null)
         {
             AdminState.OnChange += AdminStateOnChange;
-
             isAdmin = AdminState.IsAdmin;
-            //var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-            //var user = authState.User;
-            //var firstName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
-            //var lastName = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
-            //var name = user.Claims.FirstOrDefault(c => c.Type == "name")?.Value;
-            //string? firstName = null;
-            //string? lastName = null;
+        }
 
-            //if (!string.IsNullOrWhiteSpace(name))
-            //{
-            //    var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            //    if (parts.Length > 0) firstName = parts[0];
-            //    if (parts.Length > 1) lastName = string.Join(' ', parts.Skip(1));
-            //}
+        // Load campaigns once during initialization
+        await LoadContributionPurposesAsync(_cts.Token);
+    }
 
-            //Guid? memberId = null;
-            //if (!string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName))
-            //{
-            //    memberId = await MemberService.CheckExistingMemberByNameAsync(firstName, lastName);
-            //}
-
-            //if (!memberId.HasValue)
-            //{
-            //    Navigation.NavigateTo("/accessdenied", replace: true);
-            //    return;
-            //}
-
-            //var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
-            //IsAdmin = resolvedMember?.IsAdmin == true;
-
-            // set shared state and subscribe to changes
-            //AdminState.SetIsAdmin(IsAdmin);
-            //AdminState.OnChange += HandleAdminStateChanged; // subscribe
-
-            ContributionPurposes = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
+    private async Task LoadContributionPurposesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var items = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                ContributionPurposes = items ?? Enumerable.Empty<ContributionPurposeReadDto>();
+            }
         }
         catch
         {
-            isAdmin = false;
+            ContributionPurposes = Enumerable.Empty<ContributionPurposeReadDto>();
         }
 
         CalculateTotalContribution();
-        StateHasChanged();
+        // If called outside lifecycle flow, ensure UI update
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
     }
 
-    //private void HandleAdminStateChanged()
-    //{
-    //    // Ensure we update UI on the synchronization context
-    //    InvokeAsync(() =>
-    //    {
-    //        IsAdmin = AdminState.IsAdmin;
-    //        StateHasChanged();
-    //    });
-    //}
-
-    //public void Dispose()
-    //{
-    //    // unsubscribe to avoid memory leaks
-    //    AdminState.OnChange -= HandleAdminStateChanged;
-    //}
-
-    // only admin can perform this --navigate to access denied page
-    public async Task ClosePurpose(Guid id)
+    // Helper to check admin and redirect to access denied if not admin
+    private bool EnsureAdminOrRedirect()
     {
         if (!isAdmin)
         {
             Navigation.NavigateTo("/accessdenied", replace: true);
-            return;
+            return false;
         }
 
+        return true;
+    }
+
+    private async Task CloseCampaignAsync(Guid id, CancellationToken cancellationToken)
+    {
         var purpose = ContributionPurposes.FirstOrDefault(p => p.Id == id);
         if (purpose is null)
             return;
@@ -124,15 +98,30 @@ public class ReportComponent : ComponentBase, IDisposable
         {
             Id = purpose.Id,
             PurposeName = purpose.PurposeName,
-            Description = purpose.Description,
-            Status = purpose.Status
+            Description = purpose.Description
         };
 
-        await ContributionPurposeService.CloseCampaignAsync(dto);
-        ContributionPurposes = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
+        try
+        {
+            await ContributionPurposeService.CloseCampaignAsync(dto);
+        }
+        catch
+        {
+            // Intentionally swallow; UI will simply refresh to current state
+        }
 
-        CalculateTotalContribution();
-        StateHasChanged();
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            await LoadContributionPurposesAsync(cancellationToken);
+        }
+    }
+
+    public async Task CloseCampaign(Guid id)
+    {
+        if (!EnsureAdminOrRedirect())
+            return;
+
+        await CloseCampaignAsync(id, _cts.Token);
     }
 
     public void ViewPurpose(Guid id)
@@ -142,20 +131,23 @@ public class ReportComponent : ComponentBase, IDisposable
 
     protected void CalculateTotalContribution()
     {
-        TotalCount = ContributionPurposes
-            .Where(p => p.Contributions != null)
-            .SelectMany(p => p.Contributions!)
-            .Sum(c => (decimal)c.Amount);
+        try
+        {
+            TotalCount = ContributionPurposes
+                .Where(p => p.Contributions != null)
+                .SelectMany(p => p.Contributions ?? Enumerable.Empty<MembershipContributionReadDto>())
+                .Sum(c => (decimal)(c?.Amount ?? 0m));
+        }
+        catch
+        {
+            TotalCount = 0m;
+        }
     }
 
-    // only admin can perform this --navigate to access denied page
     protected void NavigateToAddContributionPurpose()
     {
-        if (!isAdmin)
-        {
-            Navigation.NavigateTo("/accessdenied", replace: true);
+        if (!EnsureAdminOrRedirect())
             return;
-        }
 
         Navigation.NavigateTo("/campaincreate");
     }
@@ -165,31 +157,29 @@ public class ReportComponent : ComponentBase, IDisposable
         Navigation.NavigateTo("/unpaid-campaign-history");
     }
 
-    protected bool showConfirmModal;
-    protected string? confirmPurposeName;
-    protected Func<Task>? confirmAction;
-
-    protected void PromptClosePurpose(ContributionPurposeReadDto purpose, Func<Task> action)
+    protected void PromptClosePurpose(ContributionPurposeReadDto purpose, Func<Task>? action = null)
     {
-        // If user is not admin, redirect to access denied
-        if (!isAdmin)
-        {
-            Navigation.NavigateTo("/accessdenied", replace: true);
+        // Ensure admin first
+        if (!EnsureAdminOrRedirect())
             return;
+
+        // Safely read purpose name without reflection
+        confirmPurposeName = purpose?.PurposeName ?? "selected";
+
+        // If caller passed an action, prefer it; otherwise wire to internal ClosePurposeAsync
+        if (action != null)
+        {
+            confirmAction = action;
+        }
+        else if (purpose != null)
+        {
+            confirmAction = () => CloseCampaignAsync(purpose.Id, _cts.Token);
+        }
+        else
+        {
+            confirmAction = null;
         }
 
-        // Try to read a friendly name for display; fallback to null/placeholder
-        try
-        {
-            var prop = purpose?.GetType().GetProperty("PurposeName");
-            confirmPurposeName = prop?.GetValue(purpose)?.ToString() ?? "selected";
-        }
-        catch
-        {
-            confirmPurposeName = "selected";
-        }
-
-        confirmAction = action;
         showConfirmModal = true;
     }
 
@@ -197,8 +187,16 @@ public class ReportComponent : ComponentBase, IDisposable
     {
         if (confirmAction != null)
         {
-            await confirmAction();
+            try
+            {
+                await confirmAction();
+            }
+            catch
+            {
+                // ignore exceptions from confirm action to avoid breaking modal flow
+            }
         }
+
         CloseConfirmModal();
     }
 
@@ -207,18 +205,32 @@ public class ReportComponent : ComponentBase, IDisposable
         showConfirmModal = false;
         confirmAction = null;
         confirmPurposeName = null;
-        StateHasChanged();
+        _ = InvokeAsync(StateHasChanged);
     }
 
     public void Dispose()
     {
+        // Unsubscribe safely and cancel ongoing work
         try
         {
-            AdminState.OnChange -= AdminStateOnChange;
+            if (AdminState != null)
+            {
+                AdminState.OnChange -= AdminStateOnChange;
+            }
         }
         catch
         {
-            // Ignore if AdminState is null or OnChange not present; defensive.
+            // ignore unsubscribe errors
+        }
+
+        try
+        {
+            _cts.Cancel();
+            _cts.Dispose();
+        }
+        catch
+        {
+            // ignore cancellation errors
         }
     }
 }

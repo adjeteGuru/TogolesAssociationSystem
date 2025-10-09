@@ -52,21 +52,48 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     protected bool isSubmitting = false;
 
     public List<ContributionPurposeReadDto> ContributionPurposes { get; set; } = [];
+
+    // Cancellation token management for async operations
+    private readonly CancellationTokenSource _cts = new();
+
     protected async override Task OnInitializedAsync()
     {
-        ContributionToAdd = new MembershipContributionToAdd();
-        ContributionPurposes = [.. (await ContributionPurposeService.GetAllOpenedCampaignsAsync())];
+        // Subscribe once to avoid duplicate handlers on parameter updates.
+        AlertService.OnAlert += HandleAlert;
+
+        try
+        {
+            var campaigns = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
+            ContributionPurposes = campaigns?.ToList() ?? [];
+        }
+        catch
+        {
+            ContributionPurposes = new List<ContributionPurposeReadDto>();
+        }
+
+        ContributionToAdd ??= new MembershipContributionToAdd();
     }
 
     protected override async Task OnParametersSetAsync()
     {
         AlertMessage = string.Empty;
+
         SetEditMode();
-        AlertService.OnAlert += HandleAlert;
 
         if (Edit)
         {
-            Member ??= await MemberService.GetMemberByIdAsync(Id);
+            if (Member == null && Id != Guid.Empty)
+            {
+                try
+                {
+                    Member = await MemberService.GetMemberByIdAsync(Id);
+                }
+                catch
+                {
+                    Member = null;
+                }
+            }
+
             SetCurrentMemberToContributeDetails();
         }
         else
@@ -77,50 +104,121 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     private void HandleAlert(string message)
     {
-        IsAlertVisible = true;
-        AlertMessage = message;
+        // Ensure UI updates happen on the renderer thread
+        _ = InvokeAsync(() =>
+        {
+            IsAlertVisible = true;
+            AlertMessage = message;
+            StateHasChanged();
+        });
     }
 
     protected async Task Submit()
     {
-        isSubmitting = true;
-        var selectedPurpose = ContributionPurposes.FirstOrDefault(x => x.Id == ContributionToAdd.ContributionPurposeId);
-        if (selectedPurpose != null)
-        {
-            ContributionToAdd.ContributionPurposeName = selectedPurpose.PurposeName;
-        }
-
-        if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.ContributionPurposeName))
-        {
+        if (isSubmitting)
             return;
-        }
 
-        var contributionReadDto = await MembershipService.CreateMembershipAsync(ContributionToAdd);
-
-        ContributionId = contributionReadDto.Id;
-
-        Member ??= new MemberRead();
-        if (Member.Memberships == null)
+        isSubmitting = true;
+        try
         {
-            Member.Memberships = [];
+            var selectedCampaign = ContributionPurposes.FirstOrDefault(x => x.Id == ContributionToAdd.ContributionPurposeId);
+            if (selectedCampaign != null)
+            {
+                ContributionToAdd.ContributionPurposeName = selectedCampaign.PurposeName ?? ContributionToAdd.ContributionPurposeName;
+            }
+
+            if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.ContributionPurposeName))
+            {
+                // Show validation alert and stop submitting
+                IsAlertVisible = true;
+                AlertMessage = "Please select a member or a campaign.";
+                await InvokeAsync(StateHasChanged);
+                return;
+            }
+            var existingMemberId = await MemberService.CheckExistingMemberByNameAsync(ContributionToAdd.MemberFirstName, ContributionToAdd.MemberLastName, null);
+            //check if member has already paid for the selected campaign
+            if (existingMemberId != Guid.Empty)
+            {
+                var existingContributions = Member?.Memberships?.Where(m => m.ContributionPurposeId == ContributionToAdd.ContributionPurposeId && m.PaymentStatus == PaymentStatus.Paid && m.MemberId == existingMemberId);
+                IsAlertVisible = true;
+                AlertMessage = $"{ContributionToAdd.MemberFirstName} {ContributionToAdd.MemberLastName} has already paid for the selected campaign. Please select another campaign or click Go back Home.";
+                await InvokeAsync(StateHasChanged);
+                return;
+            }
+            var contributionReadDto = await MembershipService.CreateMembershipAsync(ContributionToAdd);
+
+            if (contributionReadDto == null)
+            {
+                IsAlertVisible = true;
+                AlertMessage = "Failed to create membership contribution.";
+                return;
+            }
+
+            ContributionId = contributionReadDto.Id;
+
+            Member ??= new MemberRead();
+            Member.Memberships ??= [];
+            Member.Memberships.Add(contributionReadDto);
+
+            // Navigate to payment URL. Use forceLoad only for absolute/external URLs.
+            if (!string.IsNullOrWhiteSpace(contributionReadDto.PaymentUrl))
+            {
+                var paymentUrl = contributionReadDto.PaymentUrl!;
+                var isExternal = Uri.TryCreate(paymentUrl, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+                Navigation.NavigateTo(paymentUrl, forceLoad: isExternal);
+            }
+
+            await ResetAsync();
         }
-        Member.Memberships.Add(contributionReadDto);
-
-        Navigation.NavigateTo(contributionReadDto.PaymentUrl!, forceLoad: true);
-
-        Reset();
+        catch (OperationCanceledException)
+        {
+            // ignore cancellation
+        }
+        catch (Exception ex)
+        {
+            IsAlertVisible = true;
+            AlertMessage = ex.Message;
+        }
+        finally
+        {
+            isSubmitting = false;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
-    private void Reset()
+    protected async Task NavigateToHome()
     {
+        await JSRuntime.InvokeVoidAsync("history.back");
+    }
+
+    // Replacement method implementation follows.
+    private async Task ResetAsync()
+    {
+        // 1. Reset the contribution input model
         ContributionToAdd = new MembershipContributionToAdd();
+
+        // 2. Ensure submitting flag is cleared
         isSubmitting = false;
-        StateHasChanged();
+
+        // 3. Inform the user that the task is complete and they should use the Go Back home button
+        IsAlertVisible = true;
+        AlertMessage = "Contribution completed successfully. Please click the 'Go Back home' button to return.";
+
+        // 4. Ensure UI updates happen on the Blazor renderer thread
+        await InvokeAsync(StateHasChanged);
     }
 
     protected async Task GoBack()
     {
-        await JSRuntime.InvokeVoidAsync("history.back");
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("history.back");
+        }
+        catch
+        {
+            // Fallback: navigate to root if JS interop fails
+            Navigation.NavigateTo("/", forceLoad: false);
+        }
     }
 
     private bool SetEditMode()
@@ -140,7 +238,21 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     public void Dispose()
     {
-        AlertService.OnAlert -= HandleAlert;
+        try
+        {
+            AlertService.OnAlert -= HandleAlert;
+        }
+        catch
+        {
+            // ignore if already removed or disposed
+        }
+
+        if (!_cts.IsCancellationRequested)
+        {
+            _cts.Cancel();
+            _cts.Dispose();
+        }
+
         GC.SuppressFinalize(this);
     }
 }

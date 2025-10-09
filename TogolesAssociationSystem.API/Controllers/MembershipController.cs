@@ -12,7 +12,6 @@ using TogoleseSolidarity.Domain.Interfaces;
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-[Authorize]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/memberships")]
 public class MembershipController(
@@ -25,6 +24,7 @@ public class MembershipController(
 {
     private readonly string _endpointSecret = options.Value.WebhookSecret;
 
+    [Authorize]
     [HttpGet("{id}", Name = "GetMembershipById")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -55,6 +55,7 @@ public class MembershipController(
         }
     }
 
+    [Authorize]
     [HttpPost("create-membership")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -142,6 +143,7 @@ public class MembershipController(
         }
     }
 
+    [Authorize]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -173,6 +175,7 @@ public class MembershipController(
         }
     }
 
+    [AllowAnonymous]
     [HttpPost("create-webhook")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
