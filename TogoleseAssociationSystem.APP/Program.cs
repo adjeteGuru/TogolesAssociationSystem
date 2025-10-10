@@ -38,6 +38,10 @@ builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 });
 #endif
 
+builder.Services.AddTransient<DedupHttpMessageHandler>();
+     builder.Services.AddHttpClient("TogoleseSolidarity.API", client => client.BaseAddress = new Uri("https://localhost:7203/"))
+            .AddHttpMessageHandler<DedupHttpMessageHandler>();
+
 // Register the HttpClient for general use
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
 

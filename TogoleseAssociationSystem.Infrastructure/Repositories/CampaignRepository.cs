@@ -19,7 +19,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
         var unpaidContributions = (campaign.Contributions ?? Enumerable.Empty<MembershipContribution>())
             .Where(c => c.PaymentStatus != PaymentStatus.Paid)
             .ToList();
-
+      
         if (unpaidContributions.Count != 0)
         {
             foreach (var unpaid in unpaidContributions)
@@ -37,10 +37,31 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             await dbContext.SaveChangesAsync();
         }
 
-        return true;
+        var members = await dbContext.Members
+            .Where(m => m.IsActive)
+            .Include(m => m.Memberships)
+            .AsSplitQuery()
+            .ToListAsync();
+
+        foreach (var member in members)
+        {
+            var hasNotContribution = campaign.Contributions.Any(c => c.MemberId == member.Id && c.PaymentStatus != PaymentStatus.Paid);
+            if (!hasNotContribution)
+            {
+                var log = new UnpaidContributionLog
+                {
+                    Id = Guid.NewGuid(),
+                    MemberId = member.Id,
+                    ContributionPurposeId = purposeId,
+                    LoggedAt = DateTime.UtcNow
+                };
+                await dbContext.UnpaidContributionLogs.AddAsync(log);
+            }
+        }
+
+            return true;
     }
 
-    // Refactored: now requires memberFullName to ensure the campaign isn't already associated with that member
     public async Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose, string memberFullName)
     {
         if (contributionPurpose == null)
@@ -58,20 +79,16 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
         var purposeNameTrimmed = contributionPurpose.PurposeName.Trim();
         var memberFullNameTrimmed = memberFullName.Trim();
-        //use name
-        // Check if same purpose is already associated with the provided member
+        
         if (await CampaignExistsForMemberAsync(contributionPurpose.Id, memberFullNameTrimmed))
         {
             throw new InvalidOperationException("A purpose with the same name is already associated with the specified member.");
         }
 
-        // Existing global check for an open campaign with the same name
         if (await CampaignExistsCheck(purposeNameTrimmed))
         {
             throw new InvalidOperationException("A purpose with the same name is already open.");
         }
-
-        var memberIds = await GetAllMembersIds();
 
         var newContributionPurpose = new ContributionPurpose
         {
@@ -79,14 +96,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             Description = contributionPurpose.Description,
             StartDate = contributionPurpose.StartDate,
             Status = Status.Opened,
-            Contributions = memberIds.Select(memberId => new MembershipContribution
-            {
-                ContributionPurposeId = contributionPurpose.Id,
-                DateOfContribution = null,
-                Amount = 0,
-                MemberId = memberId,
-                PaymentStatus = PaymentStatus.Unpaid
-            }).ToList()
+            Contributions = new List<MembershipContribution>()
         };
 
         await dbContext.ContributionPurposes.AddAsync(newContributionPurpose);
@@ -162,7 +172,6 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
     public async Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId)
     {
-        // Find the unpaid contribution log
         var log = await dbContext.UnpaidContributionLogs
             .FirstOrDefaultAsync(u => u.MemberId == memberId && u.ContributionPurposeId == contributionPurposeId);
 
@@ -173,70 +182,35 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             await SaveChangesAsync();
         }
     }
-    //use name
-    // New overload that checks by purposeId + memberId (or fullName -> member lookup)
+    
     public async Task<bool> CampaignExistsForMemberAsync(Guid purposeId, string fullName)
     {
         if (purposeId == Guid.Empty || string.IsNullOrWhiteSpace(fullName))
+        {
             return false;
+        }
 
         var nameParts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (nameParts.Length < 2) return false;
-        var firstName = nameParts[0];
-        var lastName = nameParts[^1];
+
+        var firstName = nameParts[0].Trim();
+        var lastName = nameParts[^1].Trim();
+
+        var firstNameNorm = firstName.ToLowerInvariant();
+        var lastNameNorm = lastName.ToLowerInvariant();
 
         var member = await dbContext.Members
             .AsNoTracking()
-            .FirstOrDefaultAsync(m => m.FirstName == firstName && m.LastName == lastName);
+            .FirstOrDefaultAsync(m =>
+                m.FirstName != null && m.LastName != null &&
+                m.FirstName.ToLower() == firstNameNorm &&
+                m.LastName.ToLower() == lastNameNorm);
 
         if (member == null) return false;
 
-        return await dbContext.MembershipContributions
-            .AsNoTracking()
-            .AnyAsync(c => c.ContributionPurposeId == purposeId && c.MemberId == member.Id);
+        var existsForMember = await dbContext.ContributionPurposes
+            .AnyAsync(p => p.Id == purposeId && p.Contributions.Any(c => c.MemberId == member.Id));
+
+        return existsForMember;
     }
-
-    //public async Task<ContributionPurpose> GetByNamesAsync(string purposeName, string fullName)
-    //{
-    //    var purposeNameTrimmed = purposeName?.Trim();
-    //    var fullNameTrimmed = fullName?.Trim();
-
-    //    if (string.IsNullOrWhiteSpace(purposeNameTrimmed))
-    //        throw new ArgumentException("Purpose name must be provided.", nameof(purposeName));
-
-    //    if (string.IsNullOrWhiteSpace(fullNameTrimmed))
-    //        throw new ArgumentException("Full name must be provided.", nameof(fullName));
-
-    //    var purpose = await dbContext.ContributionPurposes
-    //       .Where(p => p.PurposeName == purposeNameTrimmed)
-    //       .Include(p => p.Contributions)
-    //       .AsNoTracking()
-    //       .FirstOrDefaultAsync(p => p.PurposeName == purposeNameTrimmed);
-
-    //    if (purpose == null)
-    //        throw new InvalidOperationException("Purpose not found.");
-
-    //    var membershipContributions = await dbContext.MembershipContributions
-    //        .AsNoTracking()
-    //        .Where(x => x.ContributionPurposeId == purpose.Id)
-    //        .ToListAsync();
-
-    //    // with full name split into first and last name
-    //    var nameParts = fullNameTrimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    //    if (nameParts.Length < 2)
-    //        throw new ArgumentException("Full name must include at least first and last name.", nameof(fullName));
-
-    //    var firstName = nameParts[0];
-    //    var lastName = nameParts[^1]; // Last element
-    //    var member = await dbContext.Members
-    //        .AsNoTracking()
-    //        .FirstOrDefaultAsync(m => m.FirstName == firstName && m.LastName == lastName);
-
-    //    if (member == null)
-    //        throw new InvalidOperationException("Member not found.");
-
-    //    purpose.Contributions = membershipContributions.Where(c => c.MemberId == member.Id).ToList();
-
-    //    return purpose;
-    //}
 }

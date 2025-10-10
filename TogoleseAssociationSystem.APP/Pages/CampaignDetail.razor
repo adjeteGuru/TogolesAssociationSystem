@@ -10,7 +10,7 @@
 <div class="scrollable-content">
     <div class="grid-container">
         <div>
-            <h4 class="nav-link">List of Members Who Have Completed Their Payment for This Campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
+            <h4 class="nav-link">List of Members Who Have Completed Their Payment for This Campaign: <span class="redTextOverride"><b>@Campaign.PurposeName</b></span></h4>
             <table class="table table-bordered table-hover">
                 <thead class="thead-light">
                     <tr class="table-info">
@@ -43,7 +43,7 @@
                 </tbody>
             </table>
             <span class="redTextOverride nav-link" style="font-size:1.5rem; font-weight:bold;">
-                <b>Total collected for @ContributionPurpose.PurposeName campaign: £@TotalCount</b>
+                <b>Total collected for @Campaign.PurposeName campaign: £@TotalCount</b>
             </span>
             
         </div>
@@ -51,7 +51,7 @@
         <hr />
 
         <div>
-            <h4 class="nav-link" style="color: red;">List of Members with Unpaid Contributions for This Campaign: <span class="redTextOverride"><b>@ContributionPurpose.PurposeName</b></span></h4>
+            <h4 class="nav-link" style="color: red;">List of Members with Unpaid Contributions for This Campaign: <span class="redTextOverride"><b>@Campaign.PurposeName</b></span></h4>
             <table class="table table-bordered table-hover">
                 <thead class="thead-light">
                     <tr class="table-danger">
@@ -60,8 +60,7 @@
                         <th>LastName</th>
                         <th>Telephone</th>                        
                         <th>Amount</th>
-                        <th>Payment Status</th>
-                        <th>Date of contribution</th>
+                        <th>Payment Status</th>                       
                     </tr>
                 </thead>
                 <tbody>

@@ -48,7 +48,7 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         return await memberRepository.GetAllExisitingMembersAsync();
     }
 
-    public async Task<Guid?> CheckExistMemberByDetailsAsync(string? firstname = null, string? lastname = null, string? email = null)
+    public async Task<Guid?> CheckExistMemberByDetailsAsync(string firstname, string lastname, string? email = null)
     {
         var cacheKey = $"member_{firstname}_{lastname}";
         var memberId = memoryCache.GetCache<Guid?>(cacheKey);
@@ -78,8 +78,8 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         return member;
     }
 
-    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
-    {
-        await memberRepository.UpdateContributionStatusAsync(contribution);
-    }
+    //public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
+    //{
+    //    await memberRepository.UpdateContributionStatusAsync(contribution);
+    //}
 }

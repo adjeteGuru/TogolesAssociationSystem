@@ -27,7 +27,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     public IJSRuntime JSRuntime { get; set; } = default!;
 
     [Inject]
-    public AdminState AdminState { get; set; }
+    public AdminState AdminState { get; set; } = default!;
 
     // Track which member's input is visible and the entered amount
     protected (MemberRead member, Guid campaignKey)? showAmountInputFor;
@@ -39,7 +39,6 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     private bool isAdmin = false;
     protected decimal TotalCount { get; private set; }
 
-    // Handler method used for subscribing/unsubscribing
     private void AdminStateOnChange()
     {
         // Update local flag and request UI refresh
@@ -49,8 +48,6 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        // Subscribe to AdminState changes
-        // Note: assumes AdminState exposes a public event or Action named OnChange.
         AdminState.OnChange += AdminStateOnChange;
 
         isAdmin = AdminState.IsAdmin;
@@ -124,6 +121,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
                 Id = Guid.NewGuid(),
                 ContributionPurposeId = campaignId,
                 MemberId = member.Id,
+                MemberName = $"{member.FirstName} {member.LastName}",
                 Amount = (long)amount,
                 PaymentStatus = PaymentStatus.Paid,
                 DateOfContribution = DateTime.Today
@@ -145,8 +143,11 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
         {
             MembershipContributionId = membership.Id,
+            MemberId = member.Id,
+            ContributionPurposeId = campaignId,
             PaymentStatus = membership.PaymentStatus,
             Amount = membership.Amount,
+            Currency = membership.Currency ?? "GBP",
             DateOfContribution = membership.DateOfContribution ?? DateTime.Today
         });
 

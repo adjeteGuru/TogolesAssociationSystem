@@ -51,7 +51,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected bool isSubmitting = false;
 
-    public List<ContributionPurposeReadDto> ContributionPurposes { get; set; } = [];
+    public List<ContributionPurposeReadDto> ContributionPurposes { get; set; } = new();
 
     // Cancellation token management for async operations
     private readonly CancellationTokenSource _cts = new();
@@ -64,7 +64,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         try
         {
             var campaigns = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
-            ContributionPurposes = campaigns?.ToList() ?? [];
+            ContributionPurposes = campaigns?.ToList() ?? new List<ContributionPurposeReadDto>();
         }
         catch
         {
@@ -121,7 +121,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         isSubmitting = true;
         try
         {
-            var selectedCampaign = ContributionPurposes.FirstOrDefault(x => x.Id == ContributionToAdd.ContributionPurposeId);
+            var selectedCampaign = ContributionPurposes?.FirstOrDefault(x => x.Id == ContributionToAdd.ContributionPurposeId);
             if (selectedCampaign != null)
             {
                 ContributionToAdd.ContributionPurposeName = selectedCampaign.PurposeName ?? ContributionToAdd.ContributionPurposeName;
@@ -135,36 +135,70 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
                 await InvokeAsync(StateHasChanged);
                 return;
             }
-            var existingMemberId = await MemberService.CheckExistingMemberByNameAsync(ContributionToAdd.MemberFirstName, ContributionToAdd.MemberLastName, null);
-            //check if member has already paid for the selected campaign
+
+            // Check if a member with the provided name exists.
+            var existingMemberIdResult = await MemberService.CheckExistingMemberByNameAsync(ContributionToAdd.MemberFirstName, ContributionToAdd.MemberLastName, null);
+
+            // Derive existingMemberId safely from the possibly-null Guid? result.
+            Guid existingMemberId = existingMemberIdResult ?? Guid.Empty;
+
+            // If we found an existing member, load their contributions and check for a paid contribution for the selected campaign.
             if (existingMemberId != Guid.Empty)
             {
-                var existingContributions = Member?.Memberships?.Where(m => m.ContributionPurposeId == ContributionToAdd.ContributionPurposeId && m.PaymentStatus == PaymentStatus.Paid && m.MemberId == existingMemberId);
-                IsAlertVisible = true;
-                AlertMessage = $"{ContributionToAdd.MemberFirstName} {ContributionToAdd.MemberLastName} has already paid for the selected campaign. Please select another campaign or click Go back Home.";
-                await InvokeAsync(StateHasChanged);
-                return;
+                MemberRead? foundMember = null;
+                try
+                {
+                    // Attempt to get the member's details (memberships) to check payment history.
+                    foundMember = await MemberService.GetMemberByIdAsync(existingMemberId);
+                }
+                catch
+                {
+                    foundMember = null;
+                }
+
+                var alreadyPaid = foundMember?.Memberships?.Any(m =>
+                    m != null &&
+                    m.ContributionPurposeId == ContributionToAdd.ContributionPurposeId &&
+                    m.PaymentStatus == PaymentStatus.Paid) ?? false;
+
+                if (alreadyPaid)
+                {
+                    IsAlertVisible = true;
+                    var displayName = $"{ContributionToAdd.MemberFirstName} {ContributionToAdd.MemberLastName}".Trim();
+                    if (string.IsNullOrWhiteSpace(displayName))
+                    {
+                        displayName = $"{foundMember?.FirstName} {foundMember?.LastName}".Trim();
+                    }
+
+                    AlertMessage = $"{displayName} has already paid for the selected campaign. Please select another campaign or click Go back Home.";
+                    await InvokeAsync(StateHasChanged);
+                    return;
+                }
             }
+
+            // No paid contribution exists for that member + campaign => proceed to create membership.
             var contributionReadDto = await MembershipService.CreateMembershipAsync(ContributionToAdd);
 
             if (contributionReadDto == null)
             {
                 IsAlertVisible = true;
                 AlertMessage = "Failed to create membership contribution.";
+                await InvokeAsync(StateHasChanged);
                 return;
             }
 
             ContributionId = contributionReadDto.Id;
 
             Member ??= new MemberRead();
-            Member.Memberships ??= [];
+            Member.Memberships ??= new List<MembershipContributionReadDto?>();
             Member.Memberships.Add(contributionReadDto);
 
             // Navigate to payment URL. Use forceLoad only for absolute/external URLs.
             if (!string.IsNullOrWhiteSpace(contributionReadDto.PaymentUrl))
             {
                 var paymentUrl = contributionReadDto.PaymentUrl!;
-                var isExternal = Uri.TryCreate(paymentUrl, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+                var isExternal = Uri.TryCreate(paymentUrl, UriKind.Absolute, out var uri) &&
+                                 (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
                 Navigation.NavigateTo(paymentUrl, forceLoad: isExternal);
             }
 
@@ -178,6 +212,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         {
             IsAlertVisible = true;
             AlertMessage = ex.Message;
+            await InvokeAsync(StateHasChanged);
         }
         finally
         {

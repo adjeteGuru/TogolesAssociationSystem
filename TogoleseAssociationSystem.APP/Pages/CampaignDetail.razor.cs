@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using System.Collections.Concurrent;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -15,34 +14,23 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
     [Parameter] public Guid Id { get; set; }
 
-    public ContributionPurposeReadDto ContributionPurpose { get; set; } = new();
+    public ContributionPurposeReadDto Campaign { get; set; } = new();
     public List<MemberRead> PaidMemberReads { get; set; } = new();
     public List<MemberRead> UnpaidMemberReads { get; set; } = new();
     protected decimal TotalCount { get; private set; }
 
     private CancellationTokenSource? _cts;
-    private Guid _lastLoadedId = Guid.Empty;
-    private static readonly ConcurrentDictionary<Guid, CachedCampaign> _cache = new();
-
-    private record CachedCampaign(ContributionPurposeReadDto Purpose, List<MemberRead> Paid, List<MemberRead> Unpaid, decimal Total);
 
     protected override void OnInitialized()
     {
         PaidMemberReads = new List<MemberRead>();
         UnpaidMemberReads = new List<MemberRead>();
-        ContributionPurpose = new ContributionPurposeReadDto();
+        Campaign = new ContributionPurposeReadDto();
     }
 
-    // Use cancellation to prevent overlapping loads if Id changes
     protected override async Task OnParametersSetAsync()
     {
-        // If same id already loaded and in cache, reuse it.
-        if (Id != Guid.Empty && _cache.TryGetValue(Id, out var cached))
-        {
-            ApplyCached(cached);
-            return;
-        }
-
+        // Always fetch fresh data (caching removed)
         // Cancel previous work
         _cts?.Cancel();
         _cts?.Dispose();
@@ -52,29 +40,22 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         try
         {
             // Fetch contribution purpose and members concurrently
-            var purposeTask = ContributionPurposeService.GetCampaignByIdAsync(Id);
+            var campaignTask = ContributionPurposeService.GetCampaignByIdAsync(Id);
             var allMembersTask = MemberService.GetAllExistingMembersAsync();
 
-            await Task.WhenAll(purposeTask, allMembersTask).WaitAsync(ct);
+            await Task.WhenAll(campaignTask, allMembersTask).WaitAsync(ct);
 
             ct.ThrowIfCancellationRequested();
 
-            ContributionPurpose = await purposeTask;
-            var allMembers = (await allMembersTask)?.Where(m => m != null).ToList() ?? new List<MemberRead>();
+            Campaign = await campaignTask;
+            var allMembers = (await allMembersTask)?.Where(m => m != null).ToList() ?? [];
 
-            // Compute lists
+            // Compute lists (get both paid & unpaid from single helper)
             TotalCount = 0M;
-            var paid = GetMembersByContributionStatus(allMembers, Id, PaymentStatus.Paid, accumulateTotal: true);
-            var unpaid = GetMembersByContributionStatus(allMembers, Id, PaymentStatus.Unpaid, accumulateTotal: false);
+            var (paidMembers, unpaidMembers) = GetMembersByContributionForAGivenCampaign(allMembers, Id, accumulateTotal: true);
 
-            PaidMemberReads = paid;
-            UnpaidMemberReads = unpaid;
-
-            // Cache the results for quick reuse
-            var toCache = new CachedCampaign(ContributionPurpose, PaidMemberReads, UnpaidMemberReads, TotalCount);
-            _cache.AddOrUpdate(Id, toCache, (_, __) => toCache);
-
-            _lastLoadedId = Id;
+            PaidMemberReads = paidMembers?.ToList() ?? [];
+            UnpaidMemberReads = unpaidMembers?.ToList() ?? [];
         }
         catch (OperationCanceledException)
         {
@@ -87,38 +68,86 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         }
     }
 
-    // Pure helper to filter and optionally sum totals
-    private List<MemberRead> GetMembersByContributionStatus(List<MemberRead> allMembers, Guid campaignId, PaymentStatus status, bool accumulateTotal)
+    private (IEnumerable<MemberRead> paidMembers, IEnumerable<MemberRead> unpaidMembers) GetMembersByContributionForAGivenCampaign(List<MemberRead> allMembers, Guid campaignId, bool accumulateTotal)
     {
-        var filteredMembers = allMembers
-            .Where(m => m.Memberships != null &&
-                        m.Memberships.Any(c => c != null && c.ContributionPurposeId == campaignId && c.PaymentStatus == status && c.Amount != 0))
-            .ToList();
+        if (allMembers == null || allMembers.Count == 0)
+            return (Enumerable.Empty<MemberRead>(), Enumerable.Empty<MemberRead>());
 
-        foreach (var member in filteredMembers)
+        var paidList = new List<MemberRead>();
+        var unpaidList = new List<MemberRead>();
+
+        foreach (var member in allMembers)
         {
-            // filter memberships for this campaign and status
-            member.Memberships = member.Memberships?
-                .Where(x => x != null && x.Amount != 0 && x.PaymentStatus == status && x.ContributionPurposeId == campaignId)
+            var campaignMemberships = member.Memberships?
+                .Where(c => c != null && c.ContributionPurposeId == campaignId)
+                .ToList() ?? [];
+
+            var paidEntries = campaignMemberships
+                .Where(c => c != null
+                            && c.PaymentStatus == PaymentStatus.Paid
+                            && (c?.Amount ?? 0) != 0)
+                .ToList() ?? [];
+
+            if (paidEntries.Count > 0)
+            {
+                var paidMember = new MemberRead
+                {
+                    Id = member.Id,
+                    FirstName = member.FirstName,
+                    LastName = member.LastName,
+                    Telephone = member.Telephone,
+                    Memberships = paidEntries,
+                    Claims = member.Claims != null ? [.. member.Claims] : []
+                };
+                paidList.Add(paidMember);
+
+                if (accumulateTotal)
+                {
+                    TotalCount += paidEntries.Sum(m => (decimal?)(m?.Amount ?? 0)) ?? 0M;
+                }
+
+                continue;
+            }
+
+            var unpaidEntries = campaignMemberships
+                .Where(c => c != null
+                            && c.PaymentStatus == PaymentStatus.Unpaid
+                            && (c?.Amount ?? 0) == 0)
                 .ToList() ?? new List<MembershipContributionReadDto?>();
+
+            // If the member has no entries for this campaign at all, create a synthetic unpaid entry
+            if (unpaidEntries.Count == 0)
+            {
+                var syntheticUnpaid = new MembershipContributionReadDto
+                {
+                    Id = Guid.Empty,
+                    ContributionPurposeId = campaignId,
+                    ContributionPurposeName = null,
+                    Amount = 0,
+                    MemberId = member.Id,
+                    PaymentStatus = PaymentStatus.Unpaid
+                };
+                unpaidEntries = new List<MembershipContributionReadDto?> { syntheticUnpaid };
+            }
+
+            var unpaidMember = new MemberRead
+            {
+                Id = member.Id,
+                FirstName = member.FirstName,
+                LastName = member.LastName,
+                Telephone = member.Telephone,
+                Memberships = unpaidEntries,
+                Claims = member.Claims != null ? new List<ClaimReadDto?>(member.Claims) : new List<ClaimReadDto?>()
+            };
+            unpaidList.Add(unpaidMember);
 
             if (accumulateTotal)
             {
-                // Sum amounts defensively (Amount may be long in DTOs)
-                TotalCount += member.Memberships?.Sum(m => (decimal?)(m?.Amount ?? 0)) ?? 0M;
+                TotalCount += unpaidEntries.Sum(m => (decimal?)(m?.Amount ?? 0)) ?? 0M;
             }
         }
 
-        return filteredMembers;
-    }
-
-    private void ApplyCached(CachedCampaign cached)
-    {
-        ContributionPurpose = cached.Purpose;
-        PaidMemberReads = cached.Paid;
-        UnpaidMemberReads = cached.Unpaid;
-        TotalCount = cached.Total;
-        _lastLoadedId = Id;
+        return (paidList, unpaidList);
     }
 
     protected async Task GoBack()

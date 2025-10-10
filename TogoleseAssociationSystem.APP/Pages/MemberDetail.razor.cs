@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
+using System.Threading;
 using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -11,26 +12,6 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class MemberDetailComponent : ComponentBase, IDisposable
 {
-    /*
-    Plan (pseudocode / detailed steps)
-    1. Keep injected services and parameters as before.
-    2. Initialize a non-null CancellationTokenSource (_cts) at construction to avoid null checks.
-    3. Encapsulate event subscription/unsubscription into SubscribeEvents() and UnsubscribeEvents() helpers.
-    4. Consolidate CTS initialization logic in ResetCts() which cancels/disposes and creates a fresh CTS.
-    5. Ensure OnInitializedAsync:
-       - Validate authentication and resolve member id by name.
-       - If unauthorized, call NavigateToAccessDenied which will unregister events and navigate away.
-       - If authorized, set IsAdmin and subscribe to AdminState/AlertService/Navigation events.
-    6. Keep load logic but:
-       - Use a non-null _cts.Token for cancellation.
-       - Maintain single-load mutex with _loadLock and _isLoading flag.
-       - Factor out initialization methods (InitializeMember).
-    7. Use SafeLoadMemberAsync to prevent overlapping loads and swallow OperationCanceledException.
-    8. When location changes, ResetCts and schedule a UI-synchronized SafeLoadMemberAsync task.
-    9. Ensure Dispose unsubscribes all events and cancels/ disposes CTS.
-    10. Small defensive improvements: use nameof in subscriptions, robust null checks and consistent state updates via InvokeAsync(StateHasChanged).
-    */
-
     [Inject] public IMemberService MemberService { get; set; } = null!;
     [Inject] public NavigationManager Navigation { get; set; } = null!;
     [Inject] public IAlertService AlertService { get; set; } = null!;
@@ -42,8 +23,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     [Parameter] public bool IsVisible { get; set; }
     [Inject] public AuthenticationStateProvider AuthenticationState { get; set; } = null!;
 
-    [Inject]
-    public AdminState AdminState { get; set; } = default!;
+    [Inject] public AdminState AdminState { get; set; } = default!;
 
     public MemberRead? Member { get; set; }
 
@@ -51,6 +31,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     protected bool isSubmitting = false;
 
     private readonly object _loadLock = new();
+    private readonly object _ctsLock = new();
     private CancellationTokenSource _cts = new();
     private bool _hasLoaded = false;
     private bool _isLoading = false;
@@ -63,55 +44,18 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     {
         try
         {
-            var authState = await AuthenticationState.GetAuthenticationStateAsync();
-            var user = authState.User;
-
-            if (user.Identity?.IsAuthenticated != true)
-            {
-                NavigateToAccessDenied();
-                return;
-            }
-
-            // Resolve name claims
-            string? firstName = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "given_name", StringComparison.OrdinalIgnoreCase))?.Value;
-            string? lastName = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "family_name", StringComparison.OrdinalIgnoreCase))?.Value;
-
-            // Prefer values from existing Member if present (keeps previous behavior)
-            firstName = Member?.FirstName ?? firstName;
-            lastName = Member?.LastName ?? lastName;
-
-            Guid? memberId = null;
-            if (!string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName))
-            {
-                memberId = await MemberService.CheckExistingMemberByNameAsync(firstName, lastName);
-            }
-
-            if (!memberId.HasValue)
-            {
-                NavigateToAccessDenied();
-                return;
-            }
-
-            var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value) ?? new MemberRead();
-
-            // successful resolution: set member and admin state, subscribe to events
-            IsAdmin = resolvedMember.IsAdmin;
-            AdminState.SetIsAdmin(IsAdmin);
-
             SubscribeEvents();
-
             ResetCts();
-
             await InvokeAsync(StateHasChanged);
         }
         catch (OperationCanceledException)
         {
-            // Cancellation requested: nothing to do
+            // cancellation expected: no-op
         }
         catch (Exception ex)
         {
             IsAdmin = false;
-            try { AlertService.ShowAlert(ex.Message); } catch { /* ignore alert errors */ }
+            try { AlertService.ShowAlert(ex.Message); } catch { }
         }
     }
 
@@ -138,39 +82,37 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     private void HandleAdminStateChanged()
     {
-        // Ensure we update UI on the synchronization context
-        InvokeAsync(() =>
+        _ = InvokeAsync(() =>
         {
             IsAdmin = AdminState.IsAdmin;
             StateHasChanged();
         });
     }
 
-    private void NavigateToAccessDenied()
-    {
-        // perform cleanup before navigating away to avoid memory leaks or dangling operations
-        try { _cts.Cancel(); } catch { /* ignore */ }
-
-        UnsubscribeEvents();
-
-        Navigation.NavigateTo("/accessdenied", replace: true);
-    }
-
     private void ResetCts()
     {
-        try
+        lock (_ctsLock)
         {
-            _cts.Cancel();
+            try { _cts.Cancel(); } catch { }
+            try { _cts.Dispose(); } catch { }
+            _cts = new CancellationTokenSource();
         }
-        catch { /* ignore */ }
+    }
 
-        try
+    private CancellationToken GetTokenSafely()
+    {
+        lock (_ctsLock)
         {
-            _cts.Dispose();
+            try
+            {
+                return _cts.Token;
+            }
+            catch (ObjectDisposedException)
+            {
+                _cts = new CancellationTokenSource();
+                return _cts.Token;
+            }
         }
-        catch { /* ignore */ }
-
-        _cts = new CancellationTokenSource();
     }
 
     private void InitializeMember()
@@ -178,21 +120,54 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         Member = new MemberRead();
     }
 
+    /* 
+    PSEUDOCODE (detailed plan)
+    - Validate Id: if it's empty, navigate home and return.
+    - If the currently loaded member matches the incoming Id and Member is not null:
+        - Ensure IsAdmin is synchronized with the loaded Member and update AdminState.
+        - Return early to avoid any network calls.
+    - Otherwise:
+        - Cancel any inflight loads and create a fresh cancellation token (ResetCts).
+        - Start the centralized SafeLoadMemberAsync using the fresh token so all loading logic,
+          error handling, and null/member-not-found handling remains in one place.
+    */
+
     protected override async Task OnParametersSetAsync()
     {
-        // Only reload when Id changes (prevents duplicate work)
-        if (_currentLoadedId != Id)
+        if (Id == Guid.Empty)
         {
-            await SafeLoadMemberAsync(_cts.Token);
+            Navigation.NavigateTo("/");
+            return;
         }
+
+        // If we've already loaded this member, avoid re-fetching to prevent duplicate network calls.
+        if (_currentLoadedId == Id && Member != null)
+        {
+            IsAdmin = Member.IsAdmin;
+            AdminState.SetIsAdmin(IsAdmin);
+            return;
+        }
+
+        // Cancel any inflight operations and load via the centralized loader that handles errors/redirects.
+        ResetCts();
+        await SafeLoadMemberAsync(GetTokenSafely());
     }
+
+    //protected override async Task OnParametersSetAsync()
+    //{
+    //    // Only reload when Id changes (prevents duplicate work)
+    //    if (_currentLoadedId != Id)
+    //    {
+    //        await SafeLoadMemberAsync(GetTokenSafely());
+    //    }
+    //}
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender && !_hasLoaded)
         {
             _hasLoaded = true;
-            await SafeLoadMemberAsync(_cts.Token);
+            await SafeLoadMemberAsync(GetTokenSafely());
         }
     }
 
@@ -224,25 +199,34 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         {
             InitializeMember();
 
-            var member = await MemberService.GetMemberByIdAsync(Id);
-            if (cancellationToken.IsCancellationRequested) return;
-
-            if (member is not null)
+            try
             {
+                var member = await MemberService.GetMemberByIdAsync(Id); // service will return null for 404
+                if (member is null)
+                {
+                    // explicit user-visible message before redirecting
+                    AlertService.ShowAlert($"Member with id {Id} not found (404). Redirecting...");
+                    Navigation.NavigateTo("/notfound");
+                    return;
+                }
+
                 Member = member;
 
                 // Defensive filtering: memberships might be null and Amount may be nullable
                 Member.Memberships = Member.Memberships?
                     .Where(x => x != null && (GetAmountSafely(x) != 0m))
-                    .ToList() ?? [];
+                    .ToList() ?? new List<MembershipContributionReadDto>();
 
                 CalculateTotalContributionByMember();
                 _currentLoadedId = Id;
             }
-            else
+            catch (HttpRequestException hx)
             {
-                // Preserve existing AlertMessage logic but update safely
-                AlertMessage = DisplayAlert();
+                AlertService.ShowAlert($"Server error while loading member: {hx.Message}");
+            }
+            catch (Exception ex)
+            {
+                AlertService.ShowAlert($"Failed to load member: {ex.Message}");
             }
 
             await InvokeAsync(StateHasChanged);
@@ -268,7 +252,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         // Kick off load on UI synchronization context safely
         _ = InvokeAsync(async () =>
         {
-            await SafeLoadMemberAsync(_cts.Token);
+            await SafeLoadMemberAsync(GetTokenSafely());
         });
     }
 
@@ -326,7 +310,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
             // Reload fresh data after update
             ResetCts();
-            await SafeLoadMemberAsync(_cts.Token);
+            await SafeLoadMemberAsync(GetTokenSafely());
         }
         catch (Exception ex)
         {
@@ -395,17 +379,9 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
         UnsubscribeEvents();
 
-        try
-        {
-            _cts.Cancel();
-        }
-        catch { /* ignore */ }
+        try { lock (_ctsLock) { _cts.Cancel(); } } catch { /* ignore */ }
 
-        try
-        {
-            _cts.Dispose();
-        }
-        catch { /* ignore */ }
+        try { lock (_ctsLock) { _cts.Dispose(); } } catch { /* ignore */ }
 
         GC.SuppressFinalize(this);
     }

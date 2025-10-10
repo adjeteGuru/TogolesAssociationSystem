@@ -280,28 +280,65 @@ public class MemberController(
                 logger.LogWarning("Invalid data provided for updating contribution status.");
                 return BadRequest();
             }
+
             var contribution = await membershipService.GetMembershipByIdAsync(dto.MembershipContributionId);
             if (contribution == null)
             {
                 logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.MembershipContributionId);
-                return NotFound();
-            }
-            contribution.PaymentStatus = dto.PaymentStatus;
-            contribution.DateOfContribution = dto.DateOfContribution;
-            contribution.Currency = dto.Currency;
-            if (dto.Amount.HasValue)
-            {
-                contribution.Amount = dto.Amount.Value;
-            }
 
-            await memberService.UpdateContributionStatusAsync(contribution);
+               logger.LogInformation("Creating a new membership contribution as it does not exist.");
+                
+                contribution = new MembershipContribution
+                {
+                    Id = dto.MembershipContributionId,
+                    MemberId = dto.MemberId,
+                    Amount = dto.Amount ?? 0,
+                    Currency = dto.Currency,
+                    DateOfContribution = dto.DateOfContribution,
+                    PaymentStatus = dto.PaymentStatus,
+                    ContributionPurposeId = dto.ContributionPurposeId
+                };
+                await membershipService.CreateMembership(contribution);
 
+                logger.LogInformation("New membership contribution created with ID: {MembershipContributionId}", contribution.Id);
+            }
+ 
+           // await memberService.UpdateContributionStatusAsync(contribution);
+           //var member = await memberService.GetMemberByIdAsync(dto.MemberId);
             logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
             return NoContent();
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error updating contribution status.");
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [Authorize]
+    [HttpGet("email")]
+    public async Task<ActionResult<Member>> GetMemberByEmail(string email)
+    {
+        logger.LogInformation("Request received to retrieve a member by email.");
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            logger.LogWarning("Email parameter is null or empty.");
+            return BadRequest("Email parameter is required.");
+        }
+        try
+        {
+            var member = await memberService.GetMemberByEmail(email);
+            if (member is null)
+            {
+                logger.LogInformation("No member found with email: {Email}", email);
+                return NotFound();
+            }
+            logger.LogInformation("Member with email: {Email} successfully found", email);
+            return Ok(member);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("Error retrieving member by email: {Email}. Error: {ErrorMessage}", email, ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

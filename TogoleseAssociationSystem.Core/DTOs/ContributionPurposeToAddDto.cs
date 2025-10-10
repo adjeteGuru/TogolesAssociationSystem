@@ -9,6 +9,8 @@ public class ContributionPurposeToAddDto
 
     [Required(ErrorMessage = "Start date is required")]
     public DateTime StartDate { get; set; } = DateTime.Today;
+
+    [Required(ErrorMessage = "Description is required")]
     public string? Description { get; set; }
     public ClaimType ClaimType { get; set; }
     public DateTime? EndDate { get; set; }

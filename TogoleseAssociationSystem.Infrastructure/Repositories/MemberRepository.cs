@@ -131,13 +131,8 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
             .FirstOrDefaultAsync() ?? new Member();
     }
     
-    public async Task<Guid?> GetMemberIdByDetailsAsync(string? firstName = null, string? lastName = null, string? email = null)
+    public async Task<Guid?> GetMemberIdByDetailsAsync(string? firstName, string? lastName, string? email = null)
     {
-        if (string.IsNullOrWhiteSpace(email) || (string.IsNullOrWhiteSpace(firstName) && string.IsNullOrWhiteSpace(lastName)))
-        {
-            return null;
-        }
-
         Member? member = null;
 
         if (!string.IsNullOrWhiteSpace(email))
@@ -170,33 +165,33 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return dbContext.Members.Any(x => x.Id == member.Id && x.IsEligibleToClaim);
     }
 
-    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
-    {
-        if (contribution == null || contribution.Id == Guid.Empty)
-        {
-            return;
-        }
+//    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
+//    {
+//        if (contribution == null || contribution.Id == Guid.Empty)
+//        {
+//            return;
+//        }
 
-        var member = await dbContext.Members
-            .Include(m => m.Memberships)
-            .FirstOrDefaultAsync(m => m.Id == contribution.MemberId);
+//        var member = await dbContext.Members
+//            .Include(m => m.Memberships)
+//            .FirstOrDefaultAsync(m => m.Id == contribution.MemberId);
 
-        if (member?.Memberships == null)
-        {
-            return;
-        }
+//        if (member?.Memberships == null)
+//        {
+//            return;
+//        }
 
-        var membershipContribution = member.Memberships.FirstOrDefault(mc => mc != null && mc.Id == contribution.Id);
-        if (membershipContribution == null)
-        {
-            return;
-        }
+//        var membershipContribution = member.Memberships.FirstOrDefault(mc => mc != null && mc.Id == contribution.Id);
+//        if (membershipContribution == null)
+//        {
+//            return;
+//        }
 
-        membershipContribution.PaymentStatus = contribution.PaymentStatus;
-        membershipContribution.Amount = contribution.Amount;
+//        //membershipContribution.PaymentStatus = contribution.PaymentStatus;
+//        //membershipContribution.Amount = contribution.Amount;
 
-        dbContext.MembershipContributions.Update(membershipContribution);
-        dbContext.Members.Update(member);
-        await SaveChangesAsync();
-    }
+//       // dbContext.MembershipContributions.Update(membershipContribution);
+//        dbContext.Members.Update(member);
+//        await SaveChangesAsync();
+//    }
 }
