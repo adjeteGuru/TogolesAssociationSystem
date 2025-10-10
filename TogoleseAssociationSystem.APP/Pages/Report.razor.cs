@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -7,6 +8,8 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class ReportComponent : ComponentBase, IDisposable
 {
+    [Inject]
+    AuthenticationStateProvider AuthenticationState { get; set; } = default!;
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
 

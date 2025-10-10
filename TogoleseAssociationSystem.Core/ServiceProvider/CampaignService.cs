@@ -17,6 +17,21 @@ public class CampaignService(
 {
     private readonly string PurposeUri = "api/v1/campaigns";
 
+    //
+    //public async Task<ContributionPurposeReadDto> CreateAsync(ContributionPurposeToAddDto dto)
+    //{
+    //    var response = await _httpClient.PostAsJsonAsync("api/campaigns", dto);
+    //    // Throw if not successful so callers can catch
+    //    response.EnsureSuccessStatusCode();
+
+    //    var created = await response.Content.ReadFromJsonAsync<ContributionPurposeReadDto>();
+    //    if (created == null)
+    //        throw new InvalidOperationException("API returned an empty response when creating campaign.");
+
+    //    return created;
+    //}
+
+    //
     public async Task<ContributionPurposeReadDto> CreateAsync(ContributionPurposeToAddDto dto)
     {
         logger.LogInformation("Request received to create campaign: {CampaignToAdd}", dto);
@@ -38,8 +53,9 @@ public class CampaignService(
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-                HandleErrorResponse(httpResponse);
+               // HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to create campaign. Status Code: {StatusCode}", httpResponse.StatusCode);
+                alertService.ShowAlert("Campaign with the same name already exist.");
                 return null;
             }
 
@@ -276,4 +292,33 @@ public class CampaignService(
 
 
     }
+
+    //public async Task<ContributionPurposeReadDto?> GetByNamesAsync(string purposeName, string? fullName)
+    //{
+    //    logger.LogInformation("Request received to get campaign by names: PurposeName={PurposeName}, FullName={FullName}", purposeName, fullName);
+    //    try
+    //    {
+    //        var token = await tokenProvider.RequestAccessToken();
+    //        if (token.TryGetToken(out var accessToken))
+    //        {
+    //            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+    //        }
+
+    //        var response = await httpClient.GetAsync($"{PurposeUri}/by-names?purposeName={purposeName}&fullName={fullName}");
+    //        if (!response.IsSuccessStatusCode)
+    //        {
+    //            logger.LogWarning("Failed to retrieve campaign by names. Status Code: {StatusCode}", response.StatusCode);
+    //            return null;
+    //        }
+
+    //        var content = await response.Content.ReadAsStringAsync();
+    //        return JsonConvert.DeserializeObject<ContributionPurposeReadDto>(content);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        logger.LogError(ex, "Error retrieving campaign by names.");
+    //        alertService.ShowAlert(ex.Message);
+    //        return null;
+    //    }
+    //}
 }

@@ -13,8 +13,7 @@ public class ContributionPurposeToAddDto
     public ClaimType ClaimType { get; set; }
     public DateTime? EndDate { get; set; }
     public Status Status { get; set; }
-    public string? FullName { get; set; }
-    //public string? LastName { get; set; }
 
-    //public List<MembershipContributionToAdd>? Contributions { get; set; } = [];
+    [Required(ErrorMessage = "member Fullname is required")]
+    public string? FullName { get; set; }
 }

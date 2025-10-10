@@ -22,18 +22,18 @@ public class PrivilegeHandler(IMemberService serviceProvider) : AuthorizationHan
         }
     
         var member = serviceProvider.GetMemberByEmail(email).Result;
-        //if (member != null && member.IsAdmin)
+        if (member != null && member.IsAdmin)
+        {
+            context.Succeed(requirement);
+        }
+        //if (member is null || member.Id == Guid.Empty && !string.IsNullOrEmpty(member.Telephone) && member.MembershipDate.HasValue)
         //{
         //    context.Succeed(requirement);
         //}
-        if (member is null || member.Id == Guid.Empty && !string.IsNullOrEmpty(member.Telephone) && member.MembershipDate.HasValue)
-        {
-            context.Succeed(requirement);
-        }
-        else if (member.MembershipDate.HasValue && !string.IsNullOrEmpty(member.Telephone) && member!.IsAdmin)
-        {
-            context.Succeed(requirement);
-        }
+        //else if (member.MembershipDate.HasValue && !string.IsNullOrEmpty(member.Telephone) && member!.IsAdmin)
+        //{
+        //    context.Succeed(requirement);
+        //}
         return Task.CompletedTask;
     }
 }
