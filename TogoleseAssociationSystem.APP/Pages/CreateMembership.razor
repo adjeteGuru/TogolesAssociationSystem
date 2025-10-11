@@ -33,9 +33,9 @@
                              class="form-control form-control-lg"
                              @bind-Value="ContributionToAdd.CampaignId">
                     <option value="">-- Select Campaign --</option>
-                    @if (Campaigns != null)
+                    @if (FilteredCampaigns != null)
                     {
-                        @foreach (var campaign in Campaigns)
+                        @foreach (var campaign in FilteredCampaigns)
                         {
                             <option value="@campaign.Id">@campaign.CampaignName</option>
                         }

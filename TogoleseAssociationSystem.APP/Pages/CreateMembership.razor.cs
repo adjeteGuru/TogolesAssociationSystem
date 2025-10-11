@@ -25,6 +25,9 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     [Inject]
     public IAlertService AlertService { get; set; } = default!;
 
+    [Inject]
+    public IClaimService ClaimService { get; set; } = default!;
+
     [Parameter]
     public Guid Id { get; set; }
 
@@ -52,6 +55,8 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     protected bool isSubmitting = false;
 
     public List<CampaignReadDto> Campaigns { get; set; } = new();
+    public List<ClaimReadDto> Claims { get; set; } = new();
+    public List<CampaignReadDto> FilteredCampaigns { get; set; } = new();
 
     // Cancellation token management for async operations
     private readonly CancellationTokenSource _cts = new();
@@ -65,6 +70,8 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         {
             var campaigns = await CampaignService.GetAllOpenedCampaignsAsync();
             Campaigns = campaigns?.ToList() ?? new List<CampaignReadDto>();
+            var claims = await ClaimService.GetClaimsAsync();
+            Claims = claims?.ToList() ?? new List<ClaimReadDto>();
         }
         catch
         {
@@ -93,13 +100,41 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
                     Member = null;
                 }
             }
-
+            FilteredCampaigns = FilteredAndRemoveCampaignNameMatchingMemberClaimNameAsync() ?? new List<CampaignReadDto>();
             SetCurrentMemberToContributeDetails();
         }
         else
         {
             ContributionToAdd = new ContributionToAdd();
         }
+    }
+
+    protected List<CampaignReadDto> FilteredAndRemoveCampaignNameMatchingMemberClaimNameAsync()
+    {
+        var campaigns = Campaigns?.ToList() ?? new List<CampaignReadDto>();
+
+        // If there's no member or no member claims, nothing to remove
+        if (Member?.Claims == null || Member.Claims.Count == 0)
+            return campaigns;
+
+        // Build a set of claim names that the member already has (case-insensitive)
+        var memberClaimNames = new HashSet<string>(
+            Member.Claims
+                .Where(c => c?.Name is not null && !string.IsNullOrWhiteSpace(c.Name))
+                .Select(c => c!.Name!.Trim()),
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        if (memberClaimNames.Count == 0)
+            return campaigns;
+
+        // Return campaigns that do NOT match any of the member's claim names
+        var filtered = campaigns
+            .Where(c => string.IsNullOrWhiteSpace(c?.CampaignName) ||
+                        !memberClaimNames.Contains(c.CampaignName.Trim()))
+            .ToList();
+
+        return filtered;
     }
 
     private void HandleAlert(string message)
