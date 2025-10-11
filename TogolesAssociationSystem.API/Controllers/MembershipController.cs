@@ -31,7 +31,7 @@ public class MembershipController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<MembershipContribution>> GetMembershipById(Guid id)
+    public async Task<ActionResult<Contribution>> GetMembershipById(Guid id)
     {
         logger.LogInformation("Request received to get membership contribution with id: {ID}", id);
         try
@@ -62,7 +62,7 @@ public class MembershipController(
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<MembershipContribution>> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
+    public async Task<ActionResult<Contribution>> CreateMembershipAsync([FromBody] ContributionToAdd membershipToAdd)
     {
         logger.LogInformation("Request received to create a new membership contribution.");
 
@@ -72,7 +72,7 @@ public class MembershipController(
                 string.IsNullOrWhiteSpace(membershipToAdd.MemberFirstName) ||
                 string.IsNullOrWhiteSpace(membershipToAdd.MemberLastName) ||
                 membershipToAdd.Amount == null ||
-                membershipToAdd.ContributionPurposeId == Guid.Empty)
+                membershipToAdd.CampaignId == Guid.Empty)
             {
                 logger.LogWarning("Invalid membership contribution data provided.");
                 return BadRequest("Invalid membership contribution data.");
@@ -87,23 +87,23 @@ public class MembershipController(
 
             logger.LogInformation($"Member with id {member.Id} found.");
 
-            string campaignName = membershipToAdd.ContributionPurposeName;
+            string campaignName = membershipToAdd.CampaignName;
             if (string.IsNullOrWhiteSpace(campaignName))
             {
-                var purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.ContributionPurposeId);
+                var purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.CampaignId);
                 if (purpose == null)
                 {
-                    logger.LogWarning("No contribution purpose found with id: {CampaignId}", membershipToAdd.ContributionPurposeId);
+                    logger.LogWarning("No contribution purpose found with id: {CampaignId}", membershipToAdd.CampaignId);
                     return BadRequest();
                 }
-                campaignName = purpose.PurposeName;
+                campaignName = purpose.CampaignName;
             }
 
             var contributorName = $"{member.FirstName} {member.LastName} for {campaignName} on {membershipToAdd.DateOfContribution}";
 
-            var membership = new MembershipContribution
+            var membership = new Contribution
             {
-                ContributionPurposeId = membershipToAdd.ContributionPurposeId,
+                CampaignId = membershipToAdd.CampaignId,
                 MemberId = member.Id,
                 Amount = membershipToAdd.Amount,
                 Currency = membershipToAdd.Currency,
@@ -150,7 +150,7 @@ public class MembershipController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<IEnumerable<MembershipContribution>>> GetAllMembershipsAsync()
+    public async Task<ActionResult<IEnumerable<Contribution>>> GetAllMembershipsAsync()
     {
         logger.LogInformation("Request received to get all membership contributions.");
 
@@ -182,7 +182,7 @@ public class MembershipController(
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Post([FromBody] MembershipContributionToUpdate contributionToUpdate)
+    public async Task<IActionResult> Post([FromBody] ContributionToUpdate contributionToUpdate)
     {
         logger.LogInformation("Request received for Stripe webhook event.");
 

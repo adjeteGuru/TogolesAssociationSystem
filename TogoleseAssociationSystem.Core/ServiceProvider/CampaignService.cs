@@ -17,7 +17,7 @@ public class CampaignService(
 {
     private readonly string CampaignUri = "api/v1/campaigns";
 
-    public async Task<ContributionPurposeReadDto> CreateAsync(ContributionPurposeToAddDto dto)
+    public async Task<CampaignReadDto> CreateAsync(CampaignToAddDto dto)
     {
         logger.LogInformation("Request received to create campaign: {CampaignToAdd}", dto);
 
@@ -45,7 +45,7 @@ public class CampaignService(
             }
             //no need to read because endpoint id not return
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var purposeReadDto = JsonConvert.DeserializeObject<ContributionPurposeReadDto>(stringContent);
+            var purposeReadDto = JsonConvert.DeserializeObject<CampaignReadDto>(stringContent);
 
             if (purposeReadDto == null)
             {
@@ -64,7 +64,7 @@ public class CampaignService(
         }
     }
 
-    public async Task<IEnumerable<ContributionPurposeReadDto>> GetAllOpenedCampaignsAsync()
+    public async Task<IEnumerable<CampaignReadDto>> GetAllOpenedCampaignsAsync()
     {
         try
         {
@@ -80,13 +80,13 @@ public class CampaignService(
             {
                 logger.LogInformation("No contribution purpose found.");
                 HandleErrorResponse(httpResponse);
-                return Enumerable.Empty<ContributionPurposeReadDto>();
+                return Enumerable.Empty<CampaignReadDto>();
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var data = JsonConvert.DeserializeObject<IEnumerable<ContributionPurposeReadDto>>(stringContent);
+            var data = JsonConvert.DeserializeObject<IEnumerable<CampaignReadDto>>(stringContent);
             logger.LogInformation("Contribution purposes successfully found.");
-            return data ?? Enumerable.Empty<ContributionPurposeReadDto>();
+            return data ?? Enumerable.Empty<CampaignReadDto>();
         }
         catch (Exception ex)
         {
@@ -96,7 +96,7 @@ public class CampaignService(
         }
     }
 
-    public async Task<ContributionPurposeReadDto> GetCampaignByIdAsync(Guid id)
+    public async Task<CampaignReadDto> GetCampaignByIdAsync(Guid id)
     {
         try
         {
@@ -116,7 +116,7 @@ public class CampaignService(
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var purposeReadDto = JsonConvert.DeserializeObject<ContributionPurposeReadDto>(stringContent);
+            var purposeReadDto = JsonConvert.DeserializeObject<CampaignReadDto>(stringContent);
 
             if (purposeReadDto == null)
             {
@@ -135,7 +135,7 @@ public class CampaignService(
         }
     }
 
-    public async Task CloseCampaignAsync(ContributionPurposeToUpdateDto purpose)
+    public async Task CloseCampaignAsync(CampaignToUpdateDto purpose)
     {
         try
         {
@@ -197,7 +197,7 @@ public class CampaignService(
         }
     }
 
-    public async Task<IEnumerable<ContributionPurposeReadDto>> GetAllClosedCampaignsAsync()
+    public async Task<IEnumerable<CampaignReadDto>> GetAllClosedCampaignsAsync()
     {
         logger.LogInformation("Request received to retrieve all closed campaigns.");
         try
@@ -213,13 +213,13 @@ public class CampaignService(
             {
                 logger.LogWarning("Failed to retrieve closed campaigns. Status Code: {StatusCode}", httpResponse.StatusCode);
                 HandleErrorResponse(httpResponse);
-                return Enumerable.Empty<ContributionPurposeReadDto>();
+                return Enumerable.Empty<CampaignReadDto>();
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var data = JsonConvert.DeserializeObject<IEnumerable<ContributionPurposeReadDto>>(stringContent);
+            var data = JsonConvert.DeserializeObject<IEnumerable<CampaignReadDto>>(stringContent);
             logger.LogInformation("Successfully retrieved closed campaigns.");
-            return data ?? Enumerable.Empty<ContributionPurposeReadDto>();
+            return data ?? Enumerable.Empty<CampaignReadDto>();
         }
         catch (Exception ex)
         {
@@ -231,7 +231,7 @@ public class CampaignService(
 
     public async Task RemoveUnpaidContributionLogAsync(UnpaidToRemoveDto unpaidToRemove)
     {
-        logger.LogInformation("Request received to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+        logger.LogInformation("Request received to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
         try
         {
             var token = await tokenProvider.RequestAccessToken();
@@ -244,12 +244,12 @@ public class CampaignService(
             var httpResponse = await httpClient.PostAsJsonAsync(requestUri, unpaidToRemove);
             if (!httpResponse.IsSuccessStatusCode)
             {
-                logger.LogWarning("Failed to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}. Status Code: {StatusCode}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId, httpResponse.StatusCode);
+                logger.LogWarning("Failed to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}. Status Code: {StatusCode}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId, httpResponse.StatusCode);
                 HandleErrorResponse(httpResponse);
             }
             else
             {
-                var message = $"Successfully removed unpaid contribution log for Member ID: {unpaidToRemove.MemberId} and Campaign ID: {unpaidToRemove.ContributionPurposeId}";
+                var message = $"Successfully removed unpaid contribution log for Member ID: {unpaidToRemove.MemberId} and Campaign ID: {unpaidToRemove.CampaignId}";
                 logger.LogInformation(message);
                 alertService.ShowAlert(message);
             }

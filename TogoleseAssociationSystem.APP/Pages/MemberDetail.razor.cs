@@ -215,7 +215,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
                 // Defensive filtering: memberships might be null and Amount may be nullable
                 Member.Memberships = Member.Memberships?
                     .Where(x => x != null && (GetAmountSafely(x) != 0m))
-                    .ToList() ?? new List<MembershipContributionReadDto>();
+                    .ToList() ?? new List<ContributionReadDto>();
 
                 CalculateTotalContributionByMember();
                 _currentLoadedId = Id;
@@ -356,7 +356,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         TotalCount = Member?.Memberships?.Sum(m => GetAmountSafely(m)) ?? 0m;
     }
 
-    private decimal GetAmountSafely(MembershipContributionReadDto? dto)
+    private decimal GetAmountSafely(ContributionReadDto? dto)
     {
         if (dto is null) return 0m;
 

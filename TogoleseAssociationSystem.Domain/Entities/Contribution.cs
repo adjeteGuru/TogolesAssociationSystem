@@ -2,12 +2,12 @@
 
 namespace TogoleseSolidarity.Domain.Entities;
 
-public class MembershipContribution : BaseEntity
+public class Contribution : BaseEntity
 {
     [Required]
-    public Guid ContributionPurposeId { get; set; }
+    public Guid CampaignId { get; set; }
 
-    public ContributionPurpose? ContributionPurpose { get; set; }
+    public Campaign? Campaign { get; set; }
 
     public long Amount { get; set; }
     public string? Currency { get; set; }

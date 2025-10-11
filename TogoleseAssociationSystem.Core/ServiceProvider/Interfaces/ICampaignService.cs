@@ -4,12 +4,12 @@ namespace TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 public interface ICampaignService
 {
-    Task<IEnumerable<ContributionPurposeReadDto>> GetAllOpenedCampaignsAsync();
-    Task<ContributionPurposeReadDto> GetCampaignByIdAsync(Guid id);
-    Task<ContributionPurposeReadDto> CreateAsync(ContributionPurposeToAddDto dto);
-    Task CloseCampaignAsync(ContributionPurposeToUpdateDto purpose);
+    Task<IEnumerable<CampaignReadDto>> GetAllOpenedCampaignsAsync();
+    Task<CampaignReadDto> GetCampaignByIdAsync(Guid id);
+    Task<CampaignReadDto> CreateAsync(CampaignToAddDto dto);
+    Task CloseCampaignAsync(CampaignToUpdateDto purpose);
     Task<IEnumerable<UnpaidContributionLogDto>> FetchUnpaidContributionLogsAsync();
-    Task<IEnumerable<ContributionPurposeReadDto>> GetAllClosedCampaignsAsync();
+    Task<IEnumerable<CampaignReadDto>> GetAllClosedCampaignsAsync();
     /// <summary>
     /// Removes an unpaid contribution log for a specific member and campaign.
     /// </summary>

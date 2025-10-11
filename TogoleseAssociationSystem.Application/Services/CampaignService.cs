@@ -6,17 +6,17 @@ namespace TogoleseSolidarity.Application.Services;
 public class CampaignService(ICampaignRepository purposeRepository) : ICampaignService
 {
 
-    public async Task<IEnumerable<ContributionPurpose>> GetAllClosedCampaignsAsync()
+    public async Task<IEnumerable<Campaign>> GetAllClosedCampaignsAsync()
     {
         return await purposeRepository.GetAllClosedCampaignsAsync();
     }
 
-    public async Task<IEnumerable<ContributionPurpose>> GetAllOpenedCampaignsAsync()
+    public async Task<IEnumerable<Campaign>> GetAllOpenedCampaignsAsync()
     {
         return await purposeRepository.GetAllOpenedCampaignsAsync();
     }
 
-    public async Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose, string memberFullName)
+    public async Task OpenNewCampaignAsync(Campaign contributionPurpose, string memberFullName)
     {
         await purposeRepository.OpenNewCampaignAsync(contributionPurpose, memberFullName);
     }
@@ -34,7 +34,7 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
         await purposeRepository.CloseCampaignByIdAsync(purposeId);
     }
 
-    public async Task<ContributionPurpose> GetCampaignByIdAsync(Guid purposeId)
+    public async Task<Campaign> GetCampaignByIdAsync(Guid purposeId)
     {
         return await purposeRepository.GetCampaignByIdAsync(purposeId);
     }

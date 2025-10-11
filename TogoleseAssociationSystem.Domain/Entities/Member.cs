@@ -52,5 +52,5 @@ public class Member : BaseEntity
         }
     }
     public ICollection<Claim?> Claims { get; set; } = [];
-    public ICollection<MembershipContribution?> Memberships { get; set; } = [];
+    public ICollection<Contribution?> Memberships { get; set; } = [];
 }

@@ -15,6 +15,6 @@ public class PaymentSuccessComponent : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        await MembersipService.ConfirmMembershipPaymentAsync(new MembershipContributionToUpdate { Id = ContributionId });
+        await MembersipService.ConfirmMembershipPaymentAsync(new ContributionToUpdate { Id = ContributionId });
     }
 }

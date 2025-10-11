@@ -31,13 +31,13 @@
 
                 <InputSelect id="ContributionPurpose"
                              class="form-control form-control-lg"
-                             @bind-Value="ContributionToAdd.ContributionPurposeId">
+                             @bind-Value="ContributionToAdd.CampaignId">
                     <option value="">-- Select Campaign --</option>
-                    @if (ContributionPurposes != null)
+                    @if (Campaigns != null)
                     {
-                        @foreach (var purpose in ContributionPurposes)
+                        @foreach (var campaign in Campaigns)
                         {
-                            <option value="@purpose.Id">@purpose.PurposeName</option>
+                            <option value="@campaign.Id">@campaign.CampaignName</option>
                         }
                     }
                 </InputSelect>
@@ -78,10 +78,17 @@
     
         <br />
         <div class="btn-group" role="group">
-            <button id="member-update"
+           @*  <button id="contribution-pay"
                     class="btn btn-primary"
                     type="submit"
-                    title="Save member"
+                    @onclick="Submit"
+                    title="Pay contribution">
+                Pay
+            </button> *@
+            <button id="contribution-pay"
+                    class="btn btn-primary"
+                    type="submit"
+                    title="Pay contribution"
                     disabled="@isSubmitting">
                 Pay
             </button>

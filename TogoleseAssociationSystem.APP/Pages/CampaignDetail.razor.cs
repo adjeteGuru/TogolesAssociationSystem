@@ -14,7 +14,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
     [Parameter] public Guid Id { get; set; }
 
-    public ContributionPurposeReadDto Campaign { get; set; } = new();
+    public CampaignReadDto Campaign { get; set; } = new();
     public List<MemberRead> PaidMemberReads { get; set; } = new();
     public List<MemberRead> UnpaidMemberReads { get; set; } = new();
     protected decimal TotalCount { get; private set; }
@@ -25,7 +25,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     {
         PaidMemberReads = new List<MemberRead>();
         UnpaidMemberReads = new List<MemberRead>();
-        Campaign = new ContributionPurposeReadDto();
+        Campaign = new CampaignReadDto();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -79,7 +79,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         foreach (var member in allMembers)
         {
             var campaignMemberships = member.Memberships?
-                .Where(c => c != null && c.ContributionPurposeId == campaignId)
+                .Where(c => c != null && c.CampaignId == campaignId)
                 .ToList() ?? [];
 
             var paidEntries = campaignMemberships
@@ -113,21 +113,21 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                 .Where(c => c != null
                             && c.PaymentStatus == PaymentStatus.Unpaid
                             && (c?.Amount ?? 0) == 0)
-                .ToList() ?? new List<MembershipContributionReadDto?>();
+                .ToList() ?? new List<ContributionReadDto?>();
 
             // If the member has no entries for this campaign at all, create a synthetic unpaid entry
             if (unpaidEntries.Count == 0)
             {
-                var syntheticUnpaid = new MembershipContributionReadDto
+                var syntheticUnpaid = new ContributionReadDto
                 {
                     Id = Guid.Empty,
-                    ContributionPurposeId = campaignId,
-                    ContributionPurposeName = null,
+                    CampaignId = campaignId,
+                    CampaignName = null,
                     Amount = 0,
                     MemberId = member.Id,
                     PaymentStatus = PaymentStatus.Unpaid
                 };
-                unpaidEntries = new List<MembershipContributionReadDto?> { syntheticUnpaid };
+                unpaidEntries = new List<ContributionReadDto?> { syntheticUnpaid };
             }
 
             var unpaidMember = new MemberRead

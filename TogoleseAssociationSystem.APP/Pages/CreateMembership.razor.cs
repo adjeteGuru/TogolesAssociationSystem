@@ -17,7 +17,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     public IMemberService MemberService { get; set; } = default!;
 
     [Inject]
-    public ICampaignService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService CampaignService { get; set; } = default!;
 
     [Inject]
     public IJSRuntime JSRuntime { get; set; } = default!;
@@ -29,7 +29,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     public Guid Id { get; set; }
 
     [Parameter]
-    public MembershipContributionToAdd ContributionToAdd { get; set; } = new();
+    public ContributionToAdd ContributionToAdd { get; set; } = new();
 
     [Parameter]
     public bool Edit { get; set; }
@@ -51,7 +51,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected bool isSubmitting = false;
 
-    public List<ContributionPurposeReadDto> ContributionPurposes { get; set; } = new();
+    public List<CampaignReadDto> Campaigns { get; set; } = new();
 
     // Cancellation token management for async operations
     private readonly CancellationTokenSource _cts = new();
@@ -63,15 +63,15 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
         try
         {
-            var campaigns = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
-            ContributionPurposes = campaigns?.ToList() ?? new List<ContributionPurposeReadDto>();
+            var campaigns = await CampaignService.GetAllOpenedCampaignsAsync();
+            Campaigns = campaigns?.ToList() ?? new List<CampaignReadDto>();
         }
         catch
         {
-            ContributionPurposes = new List<ContributionPurposeReadDto>();
+            Campaigns = new List<CampaignReadDto>();
         }
 
-        ContributionToAdd ??= new MembershipContributionToAdd();
+        ContributionToAdd ??= new ContributionToAdd();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -98,7 +98,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         }
         else
         {
-            ContributionToAdd = new MembershipContributionToAdd();
+            ContributionToAdd = new ContributionToAdd();
         }
     }
 
@@ -121,13 +121,13 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         isSubmitting = true;
         try
         {
-            var selectedCampaign = ContributionPurposes?.FirstOrDefault(x => x.Id == ContributionToAdd.ContributionPurposeId);
+            var selectedCampaign = Campaigns?.FirstOrDefault(x => x.Id == ContributionToAdd.CampaignId);
             if (selectedCampaign != null)
             {
-                ContributionToAdd.ContributionPurposeName = selectedCampaign.PurposeName ?? ContributionToAdd.ContributionPurposeName;
+                ContributionToAdd.CampaignName = selectedCampaign.CampaignName ?? ContributionToAdd.CampaignName;
             }
 
-            if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.ContributionPurposeName))
+            if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.CampaignName))
             {
                 // Show validation alert and stop submitting
                 IsAlertVisible = true;
@@ -158,7 +158,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
                 var alreadyPaid = foundMember?.Memberships?.Any(m =>
                     m != null &&
-                    m.ContributionPurposeId == ContributionToAdd.ContributionPurposeId &&
+                    m.CampaignId == ContributionToAdd.CampaignId &&
                     m.PaymentStatus == PaymentStatus.Paid) ?? false;
 
                 if (alreadyPaid)
@@ -190,7 +190,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
             ContributionId = contributionReadDto.Id;
 
             Member ??= new MemberRead();
-            Member.Memberships ??= new List<MembershipContributionReadDto?>();
+            Member.Memberships ??= new List<ContributionReadDto?>();
             Member.Memberships.Add(contributionReadDto);
 
             // Navigate to payment URL. Use forceLoad only for absolute/external URLs.
@@ -230,14 +230,14 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     private async Task ResetAsync()
     {
         // 1. Reset the contribution input model
-        ContributionToAdd = new MembershipContributionToAdd();
+        ContributionToAdd = new ContributionToAdd();
 
         // 2. Ensure submitting flag is cleared
         isSubmitting = false;
 
         // 3. Inform the user that the task is complete and they should use the Go Back home button
         IsAlertVisible = true;
-        AlertMessage = "Contribution completed successfully. Please click the 'Go Back home' button to return.";
+        AlertMessage = "You have paid your contribution successfully. Please click the 'Go Back home' button to return.";
 
         // 4. Ensure UI updates happen on the Blazor renderer thread
         await InvokeAsync(StateHasChanged);

@@ -2,12 +2,12 @@
 
 namespace TogoleseSolidarity.Core.DTOs;
 
-public class MembershipContributionToAdd
+public class ContributionToAdd
 {
 
     [Required(ErrorMessage = "Contribution name is required.")]
-    public Guid ContributionPurposeId { get; set; }
-    public string ContributionPurposeName { get; set; }
+    public Guid CampaignId { get; set; }
+    public string CampaignName { get; set; }
 
     [Required(ErrorMessage = "Amount is required.")]
     public long? Amount { get; set; }

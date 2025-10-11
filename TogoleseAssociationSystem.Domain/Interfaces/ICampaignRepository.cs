@@ -6,12 +6,12 @@ public interface ICampaignRepository
 {
     Task<bool> CanCloseCampaignAsync(Guid purposeId);
     Task CloseCampaignByIdAsync(Guid purposeId);
-    Task<IEnumerable<ContributionPurpose>> GetAllClosedCampaignsAsync();
-    Task<IEnumerable<ContributionPurpose>> GetAllOpenedCampaignsAsync();
+    Task<IEnumerable<Campaign>> GetAllClosedCampaignsAsync();
+    Task<IEnumerable<Campaign>> GetAllOpenedCampaignsAsync();
 
-    Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose, string memberFullName);
+    Task OpenNewCampaignAsync(Campaign contributionPurpose, string memberFullName);
     //Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose);
-    Task<ContributionPurpose> GetCampaignByIdAsync(Guid purposeId);
+    Task<Campaign> GetCampaignByIdAsync(Guid purposeId);
     Task<bool> SaveChangesAsync();
     Task<IEnumerable<UnpaidContributionLog>> FetchUnpaidContributionLogs();
     Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId);

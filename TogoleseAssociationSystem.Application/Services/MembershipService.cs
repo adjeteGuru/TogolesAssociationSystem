@@ -6,17 +6,17 @@ namespace TogoleseSolidarity.Application.Services;
 public class MembershipService(IMembershipRepository membershipRepository) : IMembershipService
 {
 
-    public async Task CreateMembership(MembershipContribution membership)
+    public async Task CreateMembership(Contribution membership)
     {
         await membershipRepository.CreateMembership(membership);
     }
 
-    public async Task<IEnumerable<MembershipContribution?>> GetContributionsAsync()
+    public async Task<IEnumerable<Contribution?>> GetContributionsAsync()
     {
         return await membershipRepository.GetContributionsAsync();
     }
 
-    public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)
+    public async Task<Contribution?> GetMembershipByIdAsync(Guid id)
     {
         return await membershipRepository.GetMembershipByIdAsync(id);
     }

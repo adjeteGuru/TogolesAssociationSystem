@@ -21,18 +21,18 @@ public class CampaignController(
 
     [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-campaign")]
-    public async Task<IActionResult> Post(ContributionPurposeToAddDto contributionPurposeToAdd)
+    public async Task<IActionResult> Post(CampaignToAddDto contributionPurposeToAdd)
     {
         try
         {
             logger.LogInformation("Request received to create a new campaign.");
 
-            if (contributionPurposeToAdd == null || string.IsNullOrWhiteSpace(contributionPurposeToAdd.PurposeName))
+            if (contributionPurposeToAdd == null || string.IsNullOrWhiteSpace(contributionPurposeToAdd.CampaignName))
             {
                 return BadRequest("Invalid campaign data.");
             }
 
-            var contributionPurpose = mapper.Map<ContributionPurpose>(contributionPurposeToAdd);
+            var contributionPurpose = mapper.Map<Campaign>(contributionPurposeToAdd);
 
             if (!TryParseFullName(contributionPurposeToAdd.FullName, out var firstName, out var lastName))
             {
@@ -53,7 +53,7 @@ public class CampaignController(
 
             var claimToAdd = new Claim
             {
-                Name = contributionPurpose.PurposeName,
+                Name = contributionPurpose.CampaignName,
                 Description = contributionPurpose.Description,
                 ClaimType = contributionPurposeToAdd.ClaimType,
                 ClaimDate = contributionPurposeToAdd.StartDate,
@@ -62,7 +62,7 @@ public class CampaignController(
                 NextOfKinContact = member.NextOfKinContact
             };
 
-            logger.LogInformation("Creating claim for member {MemberId} with purpose: {PurposeName}", member.Id, contributionPurpose.PurposeName);
+            logger.LogInformation("Creating claim for member {MemberId} with purpose: {PurposeName}", member.Id, contributionPurpose.CampaignName);
 
             var hasExistingClaim = member.Claims?.Any(c => c != null
                                                            && c.MemberId == member.Id
@@ -180,7 +180,7 @@ public class CampaignController(
 
     [Authorize(Policy = "AdminPrivilege")]
     [HttpPut("{id}")]
-    public async Task<IActionResult> CloseCampaign(Guid id, ContributionPurposeToUpdateDto purposeToUpdateDto)
+    public async Task<IActionResult> CloseCampaign(Guid id, CampaignToUpdateDto purposeToUpdateDto)
     {
         logger.LogInformation("Request received to close campaign with ID: {Id}", purposeToUpdateDto.Id);
         try
@@ -232,20 +232,20 @@ public class CampaignController(
     [HttpDelete("remove-unpaid-log")]
     public async Task<IActionResult> RemoveUnpaidContributionLog(UnpaidToRemoveDto unpaidToRemove)
     {
-        logger.LogInformation("Request received to remove unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
-        if (unpaidToRemove == null || unpaidToRemove.MemberId == Guid.Empty || unpaidToRemove.ContributionPurposeId == Guid.Empty)
+        logger.LogInformation("Request received to remove unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
+        if (unpaidToRemove == null || unpaidToRemove.MemberId == Guid.Empty || unpaidToRemove.CampaignId == Guid.Empty)
         {
             return BadRequest("Invalid data provided.");
         }
         try
         {
-            await purposeService.RemoveUnpaidContributionLogAsync(unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
-            logger.LogInformation("Successfully removed unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+            await purposeService.RemoveUnpaidContributionLogAsync(unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
+            logger.LogInformation("Successfully removed unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
             return Ok();
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error removing unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+            logger.LogError(ex, "Error removing unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

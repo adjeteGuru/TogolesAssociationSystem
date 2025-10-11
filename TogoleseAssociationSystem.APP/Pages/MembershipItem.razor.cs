@@ -10,9 +10,9 @@ public class MembershipItemComponent : ComponentBase
     public ICampaignService ContributionPurposeService { get; set; } = default!;
 
     [Parameter]
-    public MembershipContributionReadDto Membership { get; set; } = new();
+    public ContributionReadDto Membership { get; set; } = new();
 
-    public List<ContributionPurposeReadDto> ContributionPurposes { get; set; } = new();
+    public List<CampaignReadDto> ContributionPurposes { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -27,21 +27,21 @@ public class MembershipItemComponent : ComponentBase
 
     private async Task SetContributionPurposeNameAsync()
     {
-        if (string.IsNullOrEmpty(Membership.ContributionPurposeName) &&
-            Membership.ContributionPurposeId != Guid.Empty)
+        if (string.IsNullOrEmpty(Membership.CampaignName) &&
+            Membership.CampaignId != Guid.Empty)
         {
-            var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.ContributionPurposeId);
-            if (purpose?.PurposeName is not null)
+            var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.CampaignId);
+            if (purpose?.CampaignName is not null)
             {
-                Membership.ContributionPurposeName = purpose.PurposeName;
+                Membership.CampaignName = purpose.CampaignName;
                 return;
             }
 
             var closedCampaigns = await ContributionPurposeService.GetAllClosedCampaignsAsync();
-            var selectedClosedCampaign = closedCampaigns.FirstOrDefault(cp => cp.Id == Membership.ContributionPurposeId);
-            if (selectedClosedCampaign?.PurposeName is not null)
+            var selectedClosedCampaign = closedCampaigns.FirstOrDefault(cp => cp.Id == Membership.CampaignId);
+            if (selectedClosedCampaign?.CampaignName is not null)
             {
-                Membership.ContributionPurposeName = selectedClosedCampaign.PurposeName;
+                Membership.CampaignName = selectedClosedCampaign.CampaignName;
                 ContributionPurposes.Add(selectedClosedCampaign); // Optionally cache for future lookups
             }
         }

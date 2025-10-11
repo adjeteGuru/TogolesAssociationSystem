@@ -74,7 +74,7 @@ public class MemberController(
             {
                 members = members.Select(member =>
                 {
-                    member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<MembershipContribution?>();
+                    member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Contribution?>();
                     member.Claims = claims?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Claim?>();
                     return member;
 
@@ -275,28 +275,28 @@ public class MemberController(
         logger.LogInformation("Request received to update contribution status.");
         try
         {
-            if (dto == null || dto.MembershipContributionId == Guid.Empty)
+            if (dto == null || dto.ContributionId == Guid.Empty)
             {
                 logger.LogWarning("Invalid data provided for updating contribution status.");
                 return BadRequest();
             }
 
-            var contribution = await membershipService.GetMembershipByIdAsync(dto.MembershipContributionId);
+            var contribution = await membershipService.GetMembershipByIdAsync(dto.ContributionId);
             if (contribution == null)
             {
-                logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.MembershipContributionId);
+                logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.ContributionId);
 
                logger.LogInformation("Creating a new membership contribution as it does not exist.");
                 
-                contribution = new MembershipContribution
+                contribution = new Contribution
                 {
-                    Id = dto.MembershipContributionId,
+                    Id = dto.ContributionId,
                     MemberId = dto.MemberId,
                     Amount = dto.Amount ?? 0,
                     Currency = dto.Currency,
                     DateOfContribution = dto.DateOfContribution,
                     PaymentStatus = dto.PaymentStatus,
-                    ContributionPurposeId = dto.ContributionPurposeId
+                    CampaignId = dto.CampaignId
                 };
                 await membershipService.CreateMembership(contribution);
 
@@ -305,7 +305,7 @@ public class MemberController(
  
            // await memberService.UpdateContributionStatusAsync(contribution);
            //var member = await memberService.GetMemberByIdAsync(dto.MemberId);
-            logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
+            logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.ContributionId);
             return NoContent();
         }
         catch (Exception ex)

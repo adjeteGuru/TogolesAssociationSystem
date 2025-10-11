@@ -1,10 +1,10 @@
 ﻿namespace TogoleseSolidarity.Core.DTOs;
 
-public class MembershipContributionReadDto
+public class ContributionReadDto
 {
     public Guid Id { get; set; }
-    public Guid ContributionPurposeId { get; set; }
-    public string? ContributionPurposeName { get; set; }
+    public Guid CampaignId { get; set; }
+    public string? CampaignName { get; set; }
     public long Amount { get; set; }
     public string? Currency { get; set; }
     public DateTime? DateOfContribution { get; set; }

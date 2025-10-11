@@ -2,10 +2,10 @@
 
 namespace TogoleseSolidarity.Core.DTOs;
 
-public class ContributionPurposeToAddDto
+public class CampaignToAddDto
 {
     [Required(ErrorMessage = "Name is required")]
-    public string? PurposeName { get; set; }
+    public string? CampaignName { get; set; }
 
     [Required(ErrorMessage = "Start date is required")]
     public DateTime StartDate { get; set; } = DateTime.Today;

@@ -20,8 +20,8 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     public MemberRead CurrentMember { get; set; } = new MemberRead();
     public IEnumerable<MemberRead> Members { get; set; } = Enumerable.Empty<MemberRead>();
     public IEnumerable<UnpaidContributionLogDto> UnpaidContributionLogDtos { get; set; } = Enumerable.Empty<UnpaidContributionLogDto>();
-    public ContributionPurposeReadDto ContributionPurposeReadDto { get; set; } = new ContributionPurposeReadDto();
-    public IEnumerable<ContributionPurposeReadDto> ContributionPurposes { get; set; } = new List<ContributionPurposeReadDto>();
+    public CampaignReadDto ContributionPurposeReadDto { get; set; } = new CampaignReadDto();
+    public IEnumerable<CampaignReadDto> ContributionPurposes { get; set; } = new List<CampaignReadDto>();
 
     [Inject]
     public IJSRuntime JSRuntime { get; set; } = default!;
@@ -60,12 +60,12 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     protected string GetCampaignName(IGrouping<Guid, MemberRead> groupedMember)
     {
         var camapign = ContributionPurposes.FirstOrDefault(cp => cp.Id == groupedMember.Key);
-        return camapign?.PurposeName ?? "Unknown";
+        return camapign?.CampaignName ?? "Unknown";
     }
 
     protected IOrderedEnumerable<IGrouping<Guid, MemberRead>> GetGroupedMembersByUnpaidCampaign()
     {
-        var unpaidPurposeIds = UnpaidContributionLogDtos.Select(u => u.ContributionPurposeId).Distinct();
+        var unpaidPurposeIds = UnpaidContributionLogDtos.Select(u => u.CampaignId).Distinct();
 
         var grouped = unpaidPurposeIds
             .Select(purposeId =>
@@ -74,7 +74,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
                     PurposeId = purposeId,
                     Members = Members.Where(m =>
                         m.Memberships == null ||
-                        !m.Memberships.Any(mc => mc.ContributionPurposeId == purposeId && mc.DateOfContribution != null))
+                        !m.Memberships.Any(mc => mc.CampaignId == purposeId && mc.DateOfContribution != null))
                 })
             .Where(g => g.Members.Any())
             .SelectMany(g => g.Members.Select(m => new { g.PurposeId, Member = m }))
@@ -112,14 +112,14 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
     {
         var membership = member.Memberships?
-            .FirstOrDefault(mc => mc.ContributionPurposeId == campaignId);
+            .FirstOrDefault(mc => mc.CampaignId == campaignId);
 
         if (membership == null)
         {
-            membership = new MembershipContributionReadDto
+            membership = new ContributionReadDto
             {
                 Id = Guid.NewGuid(),
-                ContributionPurposeId = campaignId,
+                CampaignId = campaignId,
                 MemberId = member.Id,
                 MemberName = $"{member.FirstName} {member.LastName}",
                 Amount = (long)amount,
@@ -142,9 +142,9 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
         await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
         {
-            MembershipContributionId = membership.Id,
+            ContributionId = membership.Id,
             MemberId = member.Id,
-            ContributionPurposeId = campaignId,
+            CampaignId = campaignId,
             PaymentStatus = membership.PaymentStatus,
             Amount = membership.Amount,
             Currency = membership.Currency ?? "GBP",
@@ -154,7 +154,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         await ContributionPurposeService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
         {
             MemberId = member.Id,
-            ContributionPurposeId = campaignId
+            CampaignId = campaignId
         });
 
         UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
@@ -203,7 +203,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         return Members
             .Where(member => member.Memberships != null)
             .SelectMany(member => member.Memberships!)
-            .Where(m => m.ContributionPurposeId == campaignId && m.PaymentStatus == PaymentStatus.Paid)
+            .Where(m => m.CampaignId == campaignId && m.PaymentStatus == PaymentStatus.Paid)
             .Sum(m => (decimal)m.Amount);
     }
 

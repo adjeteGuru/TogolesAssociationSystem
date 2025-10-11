@@ -39,11 +39,11 @@ public class MemberRead
     public string? Relationship { get; set; }
     public int? TotalClaimRemain { get; set; }
     public string FullName => $"{FirstName} {LastName}";
-    public List<MembershipContributionReadDto?> Memberships { get; set; }   
+    public List<ContributionReadDto?> Memberships { get; set; }   
     public List<ClaimReadDto?> Claims { get; set; }
     public MemberRead()
     {
-        Memberships = new List<MembershipContributionReadDto?>();
+        Memberships = new List<ContributionReadDto?>();
         Claims = new List<ClaimReadDto?>();
     }
 }

@@ -28,7 +28,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
     private CancellationTokenSource _cts = new();
 
     public List<MemberRead> Members { get; private set; } = new();
-    public ContributionPurposeToAddDto ContributionPurposeToAdd { get; private set; } = new();
+    public CampaignToAddDto ContributionPurposeToAdd { get; private set; } = new();
     protected string SearchedFullName { get; set; } = string.Empty;
     public string AlertMessage { get; private set; } = string.Empty;
     public bool IsAlertVisible { get; private set; }
@@ -101,7 +101,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
         AlertMessage = string.Empty;
         IsAlertVisible = false;
 
-        if (string.IsNullOrWhiteSpace(ContributionPurposeToAdd?.PurposeName))
+        if (string.IsNullOrWhiteSpace(ContributionPurposeToAdd?.CampaignName))
         {
             AlertService?.ShowAlert("Purpose name is required.");
             AlertMessage = "Purpose name is required.";
@@ -132,7 +132,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             }
 
             // Set success message and show alert
-            AlertMessage = $"{ContributionPurposeToAdd.PurposeName} has been added successfully.";
+            AlertMessage = $"{ContributionPurposeToAdd.CampaignName} has been added successfully.";
             IsAlertVisible = true;
             AlertService?.ShowAlert(AlertMessage);
 
@@ -204,7 +204,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
 
     private void Reset(bool invokeStateChanged = true)
     {
-        ContributionPurposeToAdd = new ContributionPurposeToAddDto();
+        ContributionPurposeToAdd = new CampaignToAddDto();
         IsSubmitting = false;
         SearchedFullName = string.Empty;
         IsAlertVisible = false; // hide alert when resetting the form

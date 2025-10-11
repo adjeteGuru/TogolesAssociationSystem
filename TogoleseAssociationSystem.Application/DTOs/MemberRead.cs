@@ -21,6 +21,6 @@ public class MemberRead
     public string? Relationship { get; set; }
     public int? TotalClaimRemain { get; set; }
     public string FullName => $"{FirstName} {LastName}";
-    public ICollection<MembershipContributionReadDto>? Memberships { get; set; } = [];
+    public ICollection<ContributionReadDto>? Memberships { get; set; } = [];
     public ICollection<ClaimReadDto>? Claims { get; set; } = [];
 }

@@ -4,6 +4,6 @@ namespace TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 public interface IMembershipService
 {
-    Task<MembershipContributionReadDto> CreateMembershipAsync(MembershipContributionToAdd contributionToAdd);
-    Task ConfirmMembershipPaymentAsync(MembershipContributionToUpdate membershipToUpdate);
+    Task<ContributionReadDto> CreateMembershipAsync(ContributionToAdd contributionToAdd);
+    Task ConfirmMembershipPaymentAsync(ContributionToUpdate membershipToUpdate);
 }

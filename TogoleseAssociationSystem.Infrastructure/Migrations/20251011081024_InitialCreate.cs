@@ -14,11 +14,11 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "ContributionPurposes",
+                name: "Campaigns",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    PurposeName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CampaignName = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ClaimType = table.Column<int>(type: "int", nullable: false),
                     StartDate = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -27,7 +27,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_ContributionPurposes", x => x.Id);
+                    table.PrimaryKey("PK_Campaigns", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -64,7 +64,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     MemberId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ContributionPurposeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CampaignId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     LoggedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
                 constraints: table =>
@@ -97,11 +97,11 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MembershipContributions",
+                name: "Contributions",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ContributionPurposeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    CampaignId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Amount = table.Column<long>(type: "bigint", nullable: false),
                     Currency = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     DateOfContribution = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -110,15 +110,15 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_MembershipContributions", x => x.Id);
+                    table.PrimaryKey("PK_Contributions", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_MembershipContributions_ContributionPurposes_ContributionPurposeId",
-                        column: x => x.ContributionPurposeId,
-                        principalTable: "ContributionPurposes",
+                        name: "FK_Contributions_Campaigns_CampaignId",
+                        column: x => x.CampaignId,
+                        principalTable: "Campaigns",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_MembershipContributions_Members_MemberId",
+                        name: "FK_Contributions_Members_MemberId",
                         column: x => x.MemberId,
                         principalTable: "Members",
                         principalColumn: "Id",
@@ -130,9 +130,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 columns: new[] { "Id", "Address", "City", "DateOfBirth", "Email", "FirstName", "IsActive", "IsAdmin", "IsEligibleToClaim", "LastName", "MembershipDate", "NextOfKin", "NextOfKinContact", "Postcode", "Relationship", "Telephone", "Title", "TotalClaimRemain" },
                 values: new object[,]
                 {
-                    { new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"), "34 Bentley road", "Birmingham", new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified), "john@mail.com", "Brenda", true, false, true, "Love", new DateTime(2025, 10, 8, 0, 0, 0, 0, DateTimeKind.Local), "John", "07459999999", "BR3 1AS", "brother", "07126678342", "Miss", 2 },
-                    { new Guid("d050288a-90f0-4066-a266-aff20730d1c9"), "5 Batman garden", "Nottingham", new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), "jenny@mail.com", "Smith", true, false, true, "Joe", new DateTime(2025, 10, 8, 0, 0, 0, 0, DateTimeKind.Local), "Jenny", "07459999999", "NG5 9AQ", "wife", "07894432123", "Mr", 2 },
-                    { new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"), "34 Bentley road", "Birmingham", new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), "brandan@mail.com", "John", true, true, true, "Doe", new DateTime(2025, 10, 8, 0, 0, 0, 0, DateTimeKind.Local), "Brenda", "07459999999", "BR3 1AS", "sister", "07458893212", "Mr", 2 }
+                    { new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"), "34 Bentley road", "Birmingham", new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified), "john@mail.com", "Brenda", true, false, true, "Love", new DateTime(2025, 10, 11, 0, 0, 0, 0, DateTimeKind.Local), "John", "07459999999", "BR3 1AS", "brother", "07126678342", "Miss", 2 },
+                    { new Guid("d050288a-90f0-4066-a266-aff20730d1c9"), "5 Batman garden", "Nottingham", new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), "jenny@mail.com", "Smith", true, false, true, "Joe", new DateTime(2025, 10, 11, 0, 0, 0, 0, DateTimeKind.Local), "Jenny", "07459999999", "NG5 9AQ", "wife", "07894432123", "Mr", 2 },
+                    { new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"), "34 Bentley road", "Birmingham", new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), "brandan@mail.com", "John", true, true, true, "Doe", new DateTime(2025, 10, 11, 0, 0, 0, 0, DateTimeKind.Local), "Brenda", "07459999999", "BR3 1AS", "sister", "07458893212", "Mr", 2 }
                 });
 
             migrationBuilder.CreateIndex(
@@ -141,13 +141,13 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 column: "MemberId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_MembershipContributions_ContributionPurposeId",
-                table: "MembershipContributions",
-                column: "ContributionPurposeId");
+                name: "IX_Contributions_CampaignId",
+                table: "Contributions",
+                column: "CampaignId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_MembershipContributions_MemberId",
-                table: "MembershipContributions",
+                name: "IX_Contributions_MemberId",
+                table: "Contributions",
                 column: "MemberId");
         }
 
@@ -158,13 +158,13 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                 name: "Claims");
 
             migrationBuilder.DropTable(
-                name: "MembershipContributions");
+                name: "Contributions");
 
             migrationBuilder.DropTable(
                 name: "UnpaidContributionLogs");
 
             migrationBuilder.DropTable(
-                name: "ContributionPurposes");
+                name: "Campaigns");
 
             migrationBuilder.DropTable(
                 name: "Members");

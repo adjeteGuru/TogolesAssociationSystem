@@ -25,7 +25,7 @@ public class ReportComponent : ComponentBase, IDisposable
     // Cancellation token source to cancel background loads when disposing
     private readonly CancellationTokenSource _cts = new();
 
-    public IEnumerable<ContributionPurposeReadDto> ContributionPurposes { get; set; } = Enumerable.Empty<ContributionPurposeReadDto>();
+    public IEnumerable<CampaignReadDto> ContributionPurposes { get; set; } = Enumerable.Empty<CampaignReadDto>();
 
     protected decimal TotalCount { get; private set; } = 0m;
 
@@ -63,12 +63,12 @@ public class ReportComponent : ComponentBase, IDisposable
             var items = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
             if (!cancellationToken.IsCancellationRequested)
             {
-                ContributionPurposes = items ?? Enumerable.Empty<ContributionPurposeReadDto>();
+                ContributionPurposes = items ?? Enumerable.Empty<CampaignReadDto>();
             }
         }
         catch
         {
-            ContributionPurposes = Enumerable.Empty<ContributionPurposeReadDto>();
+            ContributionPurposes = Enumerable.Empty<CampaignReadDto>();
         }
 
         CalculateTotalContribution();
@@ -97,10 +97,10 @@ public class ReportComponent : ComponentBase, IDisposable
         if (purpose is null)
             return;
 
-        var dto = new ContributionPurposeToUpdateDto
+        var dto = new CampaignToUpdateDto
         {
             Id = purpose.Id,
-            PurposeName = purpose.PurposeName,
+            CampaignName = purpose.CampaignName,
             Description = purpose.Description
         };
 
@@ -138,7 +138,7 @@ public class ReportComponent : ComponentBase, IDisposable
         {
             TotalCount = ContributionPurposes
                 .Where(p => p.Contributions != null)
-                .SelectMany(p => p.Contributions ?? Enumerable.Empty<MembershipContributionReadDto>())
+                .SelectMany(p => p.Contributions ?? Enumerable.Empty<ContributionReadDto>())
                 .Sum(c => (decimal)(c?.Amount ?? 0m));
         }
         catch
@@ -160,14 +160,14 @@ public class ReportComponent : ComponentBase, IDisposable
         Navigation.NavigateTo("/unpaid-campaign-history");
     }
 
-    protected void PromptClosePurpose(ContributionPurposeReadDto purpose, Func<Task>? action = null)
+    protected void PromptClosePurpose(CampaignReadDto purpose, Func<Task>? action = null)
     {
         // Ensure admin first
         if (!EnsureAdminOrRedirect())
             return;
 
         // Safely read purpose name without reflection
-        confirmPurposeName = purpose?.PurposeName ?? "selected";
+        confirmPurposeName = purpose?.CampaignName ?? "selected";
 
         // If caller passed an action, prefer it; otherwise wire to internal ClosePurposeAsync
         if (action != null)
