@@ -9,7 +9,7 @@ namespace TogoleseSolidarity.APP.Pages;
 public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 {
     [Inject]
-    public ICampaignService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService CampaignService { get; set; } = default!;
 
     [Inject]
     public IMemberService MemberService { get; set; } = default!;
@@ -20,8 +20,8 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     public MemberRead CurrentMember { get; set; } = new MemberRead();
     public IEnumerable<MemberRead> Members { get; set; } = Enumerable.Empty<MemberRead>();
     public IEnumerable<UnpaidContributionLogDto> UnpaidContributionLogDtos { get; set; } = Enumerable.Empty<UnpaidContributionLogDto>();
-    public CampaignReadDto ContributionPurposeReadDto { get; set; } = new CampaignReadDto();
-    public IEnumerable<CampaignReadDto> ContributionPurposes { get; set; } = new List<CampaignReadDto>();
+    public CampaignReadDto Campaign { get; set; } = new CampaignReadDto();
+    public IEnumerable<CampaignReadDto> Campaigns { get; set; } = new List<CampaignReadDto>();
 
     [Inject]
     public IJSRuntime JSRuntime { get; set; } = default!;
@@ -52,33 +52,33 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
         isAdmin = AdminState.IsAdmin;
 
-        ContributionPurposes = await ContributionPurposeService.GetAllClosedCampaignsAsync();
+        Campaigns = await CampaignService.GetAllClosedCampaignsAsync();
         Members = await MemberService.GetAllExistingMembersAsync();
-        UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
+        UnpaidContributionLogDtos = await CampaignService.FetchUnpaidContributionLogsAsync();
     }
 
     protected string GetCampaignName(IGrouping<Guid, MemberRead> groupedMember)
     {
-        var camapign = ContributionPurposes.FirstOrDefault(cp => cp.Id == groupedMember.Key);
+        var camapign = Campaigns.FirstOrDefault(cp => cp.Id == groupedMember.Key);
         return camapign?.CampaignName ?? "Unknown";
     }
 
     protected IOrderedEnumerable<IGrouping<Guid, MemberRead>> GetGroupedMembersByUnpaidCampaign()
     {
-        var unpaidPurposeIds = UnpaidContributionLogDtos.Select(u => u.CampaignId).Distinct();
+        var unpaidCampaignIds = UnpaidContributionLogDtos.Select(u => u.CampaignId).Distinct();
 
-        var grouped = unpaidPurposeIds
-            .Select(purposeId =>
+        var grouped = unpaidCampaignIds
+            .Select(campaignId =>
                 new
                 {
-                    PurposeId = purposeId,
+                    CampaignId = campaignId,
                     Members = Members.Where(m =>
                         m.Memberships == null ||
-                        !m.Memberships.Any(mc => mc.CampaignId == purposeId && mc.DateOfContribution != null))
+                        !m.Memberships.Any(mc => mc.CampaignId == campaignId && mc.DateOfContribution != null))
                 })
             .Where(g => g.Members.Any())
-            .SelectMany(g => g.Members.Select(m => new { g.PurposeId, Member = m }))
-            .GroupBy(x => x.PurposeId, x => x.Member)
+            .SelectMany(g => g.Members.Select(m => new { g.CampaignId, Member = m }))
+            .GroupBy(x => x.CampaignId, x => x.Member)
             .OrderBy(g => g.Key);
 
         return grouped;
@@ -151,13 +151,13 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
             DateOfContribution = membership.DateOfContribution ?? DateTime.Today
         });
 
-        await ContributionPurposeService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
+        await CampaignService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
         {
             MemberId = member.Id,
             CampaignId = campaignId
         });
 
-        UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
+        UnpaidContributionLogDtos = await CampaignService.FetchUnpaidContributionLogsAsync();
 
         StateHasChanged();
     }
