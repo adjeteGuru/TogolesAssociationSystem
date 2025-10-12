@@ -58,18 +58,14 @@ else
     //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
     //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
-    //builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
-    //.MinimumLevel.Debug()
-    //.WriteTo.Console()
-    //.WriteTo.ApplicationInsights(
-    //    new TelemetryConfiguration
-    //    {
-    //        ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
-    //    }, TelemetryConverter.Traces));
-
     builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
-   .MinimumLevel.Debug()
-   .WriteTo.Console());
+    .MinimumLevel.Debug()
+    .WriteTo.Console()
+    .WriteTo.ApplicationInsights(
+        new TelemetryConfiguration
+        {
+            ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
+        }, TelemetryConverter.Traces));
 }
 
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
@@ -244,20 +240,25 @@ var mapperConfig = new MapperConfiguration(mc =>
 });
 builder.Services.AddSingleton(mapperConfig.CreateMapper());
 
-#if DEBUG
-//Registering this DbContext connection string for local development
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    //consider using secrets uri from appsettings.json linked to keyvault to fetch the connection string
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
-});
-#else
-//Registering this DbContext connection string for production environment
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
 });
-#endif
+
+//#if DEBUG
+////Registering this DbContext connection string for local development
+//builder.Services.AddDbContext<AppDbContext>(options =>
+//{
+//    //consider using secrets uri from appsettings.json linked to keyvault to fetch the connection string
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
+//});
+//#else
+////Registering this DbContext connection string for production environment
+//builder.Services.AddDbContext<AppDbContext>(options =>
+//{
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
+//});
+//#endif
 
 static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
 {
