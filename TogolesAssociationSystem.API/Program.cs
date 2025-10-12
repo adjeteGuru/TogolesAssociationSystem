@@ -157,6 +157,18 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
+// Register CORS policy to ensure preflight requests receive proper Access-Control-Allow-* headers
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowSpecificOrigins", policy =>
+    {
+        policy.WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
+    });
+});
+
 //builder.Services.AddSwaggerGen(o =>
 //{
 //    o.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
@@ -240,11 +252,6 @@ var mapperConfig = new MapperConfiguration(mc =>
 });
 builder.Services.AddSingleton(mapperConfig.CreateMapper());
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
-});
-
 //#if DEBUG
 ////Registering this DbContext connection string for local development
 //builder.Services.AddDbContext<AppDbContext>(options =>
@@ -259,6 +266,12 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 //    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
 //});
 //#endif
+
+//Registering this DbContext connection string for production environment
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
+});
 
 static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
 {
@@ -307,12 +320,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseCors(
-    policy => policy
-    .WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
-    .AllowAnyMethod()
-    .AllowAnyHeader()
-    .AllowCredentials());
+// Apply the named CORS policy here so OPTIONS (preflight) responses include the CORS headers
+app.UseCors("AllowSpecificOrigins");
 
 app.UseAuthentication();
 app.UseAuthorization();
