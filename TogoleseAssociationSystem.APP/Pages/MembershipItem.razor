@@ -1,10 +1,10 @@
 ﻿@using TogoleseSolidarity.Core.DTOs
 @inherits MembershipItemComponent
 <tr class="info">
-    <td>@Membership.ContributionPurposeName</td>
+    <td>@Membership.CampaignName</td>
     <td>
         @{
-            var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.ContributionPurposeId);
+            var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.CampaignId);
             if (purpose is not null)
             {
                 @purpose.Status.ToString()

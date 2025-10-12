@@ -22,6 +22,36 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Campaign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CampaignName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ClaimType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Campaigns");
+                });
+
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Claim", b =>
                 {
                     b.Property<Guid>("Id")
@@ -61,31 +91,37 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.ToTable("Claims");
                 });
 
-            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.ContributionPurpose", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Contribution", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Description")
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTime?>("EndDate")
+                    b.Property<DateTime?>("DateOfContribution")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("PurposeName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Status")
+                    b.Property<int?>("PaymentStatus")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.ToTable("ContributionPurposes");
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("Contributions");
                 });
 
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Member", b =>
@@ -175,7 +211,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 10, 6, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 12, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -196,7 +232,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 10, 6, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 12, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -217,7 +253,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 10, 6, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2025, 10, 12, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
@@ -228,46 +264,13 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         });
                 });
 
-            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.MembershipContribution", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<long>("Amount")
-                        .HasColumnType("bigint");
-
-                    b.Property<Guid>("ContributionPurposeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Currency")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("DateOfContribution")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("MemberId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int?>("PaymentStatus")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ContributionPurposeId");
-
-                    b.HasIndex("MemberId");
-
-                    b.ToTable("MembershipContributions");
-                });
-
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.UnpaidContributionLog", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ContributionPurposeId")
+                    b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("LoggedAt")
@@ -275,9 +278,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
                     b.Property<Guid>("MemberId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Note")
-                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -293,11 +293,11 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.MembershipContribution", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Contribution", b =>
                 {
-                    b.HasOne("TogoleseSolidarity.Domain.Entities.ContributionPurpose", "ContributionPurpose")
+                    b.HasOne("TogoleseSolidarity.Domain.Entities.Campaign", "Campaign")
                         .WithMany("Contributions")
-                        .HasForeignKey("ContributionPurposeId")
+                        .HasForeignKey("CampaignId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -307,10 +307,10 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("ContributionPurpose");
+                    b.Navigation("Campaign");
                 });
 
-            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.ContributionPurpose", b =>
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Campaign", b =>
                 {
                     b.Navigation("Contributions");
                 });

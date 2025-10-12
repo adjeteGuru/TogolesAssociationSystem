@@ -47,11 +47,11 @@ public class MemberToAdd
     public string? NextOfKinContact { get; set; }
 
     public int TotalClaimRemain { get; set; } = 2;
-    public List<MembershipContributionToAdd>? Memberships { get; set; }
+    public List<ContributionToAdd>? Memberships { get; set; }
     public List<ClaimToAdd> Claims { get; set; }
     public MemberToAdd()
     {
-        Memberships = new List<MembershipContributionToAdd>();
+        Memberships = new List<ContributionToAdd>();
         Claims = new List<ClaimToAdd>();
 
     }

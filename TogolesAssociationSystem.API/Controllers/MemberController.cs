@@ -1,7 +1,6 @@
 using Asp.Versioning;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TogoleseSolidarity.Application.DTOs;
@@ -53,16 +52,18 @@ public class MemberController(
                 pageNumber = DefaultPageNumber;
             }
 
+
+            members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
+
             if (!members.Any())
             {
                 logger.LogInformation("No members found for filter: {Filter}", filter);
                 return Ok(members);
             }
 
-            members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
 
             var contributions = await membershipService.GetContributionsAsync();
-     
+
             var claims = await claimService.GetClaimsAsync();
 
             if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)
@@ -73,9 +74,10 @@ public class MemberController(
             {
                 members = members.Select(member =>
                 {
-                    member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<MembershipContribution?>();
+                    member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Contribution?>();
                     member.Claims = claims?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Claim?>();
                     return member;
+
                 }).ToList();
             }
 
@@ -266,39 +268,77 @@ public class MemberController(
         }
     }
 
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPatch("update-status")]
     public async Task<ActionResult<Member>> UpdateContributionStatus(UpdateUnpaidMemberContributionStatusDto dto)
     {
         logger.LogInformation("Request received to update contribution status.");
         try
         {
-            if (dto == null || dto.MembershipContributionId == Guid.Empty)
+            if (dto == null || dto.ContributionId == Guid.Empty)
             {
                 logger.LogWarning("Invalid data provided for updating contribution status.");
                 return BadRequest();
             }
-            var contribution = await membershipService.GetMembershipByIdAsync(dto.MembershipContributionId);
+
+            var contribution = await membershipService.GetMembershipByIdAsync(dto.ContributionId);
             if (contribution == null)
             {
-                logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.MembershipContributionId);
-                return NotFound();
-            }
-            contribution.PaymentStatus = dto.PaymentStatus;
-            contribution.DateOfContribution = dto.DateOfContribution;
-            contribution.Currency = dto.Currency;
-            if (dto.Amount.HasValue)
-            {
-                contribution.Amount = dto.Amount.Value;
-            }
+                logger.LogWarning("No membership contribution found with the provided ID: {MembershipContributionId}", dto.ContributionId);
 
-            await memberService.UpdateContributionStatusAsync(contribution);
-          
-            logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.MembershipContributionId);
+               logger.LogInformation("Creating a new membership contribution as it does not exist.");
+                
+                contribution = new Contribution
+                {
+                    Id = dto.ContributionId,
+                    MemberId = dto.MemberId,
+                    Amount = dto.Amount ?? 0,
+                    Currency = dto.Currency,
+                    DateOfContribution = dto.DateOfContribution,
+                    PaymentStatus = dto.PaymentStatus,
+                    CampaignId = dto.CampaignId
+                };
+                await membershipService.CreateMembership(contribution);
+
+                logger.LogInformation("New membership contribution created with ID: {MembershipContributionId}", contribution.Id);
+            }
+ 
+           // await memberService.UpdateContributionStatusAsync(contribution);
+           //var member = await memberService.GetMemberByIdAsync(dto.MemberId);
+            logger.LogInformation("Contribution status updated successfully for membership contribution ID: {MembershipContributionId}", dto.ContributionId);
             return NoContent();
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error updating contribution status.");
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [Authorize]
+    [HttpGet("email")]
+    public async Task<ActionResult<Member>> GetMemberByEmail(string email)
+    {
+        logger.LogInformation("Request received to retrieve a member by email.");
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            logger.LogWarning("Email parameter is null or empty.");
+            return BadRequest("Email parameter is required.");
+        }
+        try
+        {
+            var member = await memberService.GetMemberByEmail(email);
+            if (member is null)
+            {
+                logger.LogInformation("No member found with email: {Email}", email);
+                return NotFound();
+            }
+            logger.LogInformation("Member with email: {Email} successfully found", email);
+            return Ok(member);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("Error retrieving member by email: {Email}. Error: {ErrorMessage}", email, ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

@@ -1,6 +1,6 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 
-namespace TogoleseSolidarity.Application;
+namespace TogoleseSolidarity.Application.Extensions;
 
 public static class MemoryCacheExtension
 {

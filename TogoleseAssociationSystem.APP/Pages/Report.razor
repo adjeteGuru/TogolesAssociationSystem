@@ -1,4 +1,5 @@
 ﻿@page "/contributionreport"
+@attribute [Authorize]
 @inherits ReportComponent
 
 <div class="grid-container">
@@ -11,9 +12,9 @@
             </div>
         </div>
         <hr />
-        @if (ContributionPurposes == null)
+        @if (ContributionPurposes == null || !ContributionPurposes.Any())
         {
-            <Spinner />
+            <span>There is no campaign to display. Please click on Add Campaign.</span>
         }
         else
         {
@@ -27,9 +28,13 @@
                 {
                     <div class="contribution-row border rounded p-3 mb-4 bg-light">
                         <div class="row align-items-center">
-                            <div class="col-md-4 col-12 mb-2 mb-md-0">
-                                <span class="fw-bold">Campaign Name:</span>
-                                <span class="ms-2">@purpose.PurposeName</span>
+                            <div class="col-md-3 col-12 mb-2 mb-md-0">
+                                <span class="fw-bold">Campaign:</span>
+                                <span class="ms-2">@purpose.CampaignName</span>
+                            </div>
+                            <div class="col-md-2 col-12 mb-2 mb-md-0">
+                                <span class="fw-bold">Claim Type:</span>
+                                <span class="ms-2">@purpose.ClaimType.ToString()</span>
                             </div>
                             <div class="col-md-2 col-12 mb-2 mb-md-0">
                                 <span class="fw-bold">Start Date:</span>
@@ -45,18 +50,44 @@
                                 <span class="fw-bold">Status:</span>
                                 <span class="ms-2">@purpose.Status.ToString()</span>
                             </div>
-                            <div class="col-md-2 col-12 text-md-end text-start mt-2 mt-md-0">
-                                <button class="btn btn-sm btn-primary me-2" @onclick="() => ViewPurpose(purpose.Id)">
-                                    View
-                                </button>
-                                <button class="btn btn-sm btn-danger" @onclick="@(() => ClosePurpose(purpose.Id))">
-                                    Close
-                                </button>
+                            <div class="col-md-1 col-12 text-md-end text-start mt-2 mt-md-0">
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-sm btn-primary me-2" title="View" @onclick="() => ViewPurpose(purpose.Id)">
+                                        👁️
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" title="Close"
+                                            @onclick="() => PromptClosePurpose(purpose, () => CloseCampaign(purpose.Id))">
+                                        &times;
+                                    </button>
+                                </div>                         
                             </div>
                         </div>
                     </div>
                 }
             }
+        }
+
+        <!--Show modal to confirm delete campaign-->
+        @if (showConfirmModal)
+        {
+            <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,0.5);" role="dialog">
+                <div class="modal-dialog modal-dialog-centered" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Confirm Closing Campaign</h5>
+                            <button type="button" class="btn-close" aria-label="Close" @onclick="CloseConfirmModal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>Are you sure you want to close this <strong class="text-danger">@(confirmPurposeName ?? "campaign")</strong> campaign?</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-primary" @onclick="ConfirmModalYes">Yes</button>
+                            <button class="btn btn-secondary" @onclick="CloseConfirmModal">No</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-backdrop fade show"></div>
         }
     </div>
 </div>

@@ -6,19 +6,19 @@ namespace TogoleseSolidarity.Application.Services;
 public class CampaignService(ICampaignRepository purposeRepository) : ICampaignService
 {
 
-    public async Task<IEnumerable<ContributionPurpose>> GetAllClosedCampaignsAsync()
+    public async Task<IEnumerable<Campaign>> GetAllClosedCampaignsAsync()
     {
         return await purposeRepository.GetAllClosedCampaignsAsync();
     }
 
-    public async Task<IEnumerable<ContributionPurpose>> GetAllOpenedCampaignsAsync()
+    public async Task<IEnumerable<Campaign>> GetAllOpenedCampaignsAsync()
     {
         return await purposeRepository.GetAllOpenedCampaignsAsync();
     }
 
-    public async Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose)
+    public async Task OpenNewCampaignAsync(Campaign contributionPurpose, string memberFullName)
     {
-        await purposeRepository.OpenNewCampaignAsync(contributionPurpose);
+        await purposeRepository.OpenNewCampaignAsync(contributionPurpose, memberFullName);
     }
 
     public async Task<bool> CanCloseCampaignAsync(Guid purposeId)
@@ -34,7 +34,7 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
         await purposeRepository.CloseCampaignByIdAsync(purposeId);
     }
 
-    public async Task<ContributionPurpose> GetCampaignByIdAsync(Guid purposeId)
+    public async Task<Campaign> GetCampaignByIdAsync(Guid purposeId)
     {
         return await purposeRepository.GetCampaignByIdAsync(purposeId);
     }
@@ -53,4 +53,9 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
     {
         await purposeRepository.RemoveUnpaidContributionLogAsync(memberId, contributionPurposeId);
     }
+
+    //public async Task<ContributionPurpose> GetByNamesAsync(string purposeName, string fullName)
+    //{
+    //    return await purposeRepository.GetByNamesAsync(purposeName, fullName);
+    //}
 }

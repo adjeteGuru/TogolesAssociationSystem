@@ -34,7 +34,7 @@ public static class MemberExtensions
             }).ToList();
     }
 
-    public static List<MemberRead> ConvertToDto(this IEnumerable<Member> members, IEnumerable<MembershipContributionReadDto> membershipsDto, IEnumerable<ClaimReadDto> claimReadDtos)
+    public static List<MemberRead> ConvertToDto(this IEnumerable<Member> members, IEnumerable<ContributionReadDto> membershipsDto, IEnumerable<ClaimReadDto> claimReadDtos)
     {
         return members.Select(member => new MemberRead
         {
@@ -61,13 +61,13 @@ public static class MemberExtensions
         }).ToList();
     }
 
-    public static MembershipContributionReadDto ConvertToDto(this MembershipContribution membership, ContributionPurpose contributionPurpose)
+    public static ContributionReadDto ConvertToDto(this Contribution membership, Campaign contributionPurpose)
     {
-        return new MembershipContributionReadDto
+        return new ContributionReadDto
         {
             Id = membership.Id,
-            ContributionPurposeId = contributionPurpose.Id,
-            ContributionPurposeName = contributionPurpose.PurposeName,
+            CampaignId = contributionPurpose.Id,
+            CampaignName = contributionPurpose.CampaignName,
             Amount = membership.Amount,
             DateOfContribution = membership.DateOfContribution,
             MemberId = membership.MemberId,
@@ -84,16 +84,16 @@ public static class MemberExtensions
     //                 }
     //}
 
-    public static List<MembershipContributionReadDto> ConvertToDto(this IEnumerable<MembershipContribution> memberships, IEnumerable<ContributionPurpose> contributionPurposes)
+    public static List<ContributionReadDto> ConvertToDto(this IEnumerable<Contribution> memberships, IEnumerable<Campaign> contributionPurposes)
     {
         return memberships.Select(item =>
         {
-            var contributionPurpose = contributionPurposes.FirstOrDefault(p => p.Id == item.ContributionPurposeId);
-            return new MembershipContributionReadDto
+            var contributionPurpose = contributionPurposes.FirstOrDefault(p => p.Id == item.CampaignId);
+            return new ContributionReadDto
             {
                 Id = item.Id,
-                ContributionPurposeId = item.ContributionPurposeId,
-                ContributionPurposeName = contributionPurpose?.PurposeName ?? string.Empty,
+                CampaignId = item.CampaignId,
+                CampaignName = contributionPurpose?.CampaignName ?? string.Empty,
                 Amount = item.Amount,
                 DateOfContribution = item.DateOfContribution,
                 MemberId = item.MemberId,
@@ -117,7 +117,7 @@ public static class MemberExtensions
         }).ToList();
     }
 
-    public static Member ConvertToDto(this MembershipContributionToAdd membership)
+    public static Member ConvertToDto(this ContributionToAdd membership)
     {
         return new Member
         {

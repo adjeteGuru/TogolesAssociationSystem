@@ -2,10 +2,10 @@
 
 namespace TogoleseSolidarity.Application.DTOs;
 
-public class MembershipContributionToAdd
+public class ContributionToAdd
 {
-    public Guid ContributionPurposeId { get; set; }
-    public string ContributionPurposeName { get; set; } = string.Empty;
+    public Guid CampaignId { get; set; }
+    public string CampaignName { get; set; } = string.Empty;
     public long Amount { get; set; }
     public string? Currency { get; set; } = "GBP";
     public DateTime? DateOfContribution { get; set; }

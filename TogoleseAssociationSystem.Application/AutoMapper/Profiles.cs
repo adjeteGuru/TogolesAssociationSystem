@@ -15,14 +15,14 @@ public class Profiles : Profile
         CreateMap<Member, MemberToAdd>();
         CreateMap<Member, MemberUpdateDto>();
         CreateMap<MemberUpdateDto, Member>();
-        CreateMap<MembershipContribution, MembershipContributionReadDto>();
-        CreateMap<MembershipContributionReadDto, MembershipContribution>();
-        CreateMap<MembershipContribution, MembershipContributionToAdd>();
+        CreateMap<Contribution, ContributionReadDto>();
+        CreateMap<ContributionReadDto, Contribution>();
+        CreateMap<Contribution, ContributionToAdd>();
         CreateMap<Claim, ClaimReadDto>();
         CreateMap<ClaimReadDto, Claim>();
         CreateMap<Claim, ClaimToAdd>();
-        CreateMap<ContributionPurpose, ContributionPurposeReadDto>();
-        CreateMap<ContributionPurposeReadDto, ContributionPurpose>();
-        CreateMap<ContributionPurposeToAddDto, ContributionPurpose>();
+        CreateMap<Campaign, CampaignReadDto>();
+        CreateMap<CampaignReadDto, Campaign>();
+        CreateMap<CampaignToAddDto, Campaign>();
     }
 }

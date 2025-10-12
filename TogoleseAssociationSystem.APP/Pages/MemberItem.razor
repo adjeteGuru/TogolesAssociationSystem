@@ -105,10 +105,10 @@
                            @bind-Value="Member.MembershipDate" disabled="true" />
             </div>
             <div class="form-group col-md-3">
-                <label for="inputEmail"><b>Email Address</b></label>
+                <label for="inputEmail"><b>Email</b></label>
                 <InputText id="Email"
                            class="form-control form-control-lg"
-                           @bind-Value="Member.Email" />
+                           @bind-Value="Member.Email" disabled="true" />
                 <ValidationMessage For="() => Member.Email" />
             </div>
         </div>

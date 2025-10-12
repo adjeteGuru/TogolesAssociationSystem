@@ -1,20 +1,29 @@
 ﻿@page "/unpaid-campaign-history"
+@attribute [Authorize]
 @inherits UnpaidCampaignHistoryComponent
 
+<div class="my-3 d-flex flex-wrap justify-content-between">
+    <div class="btn-group" role="group">
+        <button id="Membership-create" class="btn btn-info" @onclick="@GoBack">Go Back</button>
+    </div>
+</div>
+<hr />
 @if (!Members.Any())
 {
     <Spinner></Spinner>
 }
 else
 {
-    <h3 class="nav-link">Unpaid Members by campaign history</h3>
-    @foreach (var memberGrp in GetGroupedMembersByUnpaidContributionPurpose())
+    <h3 class="nav-link">List of Members with Recorded Unpaid Contributions by Campaign History</h3>
+    <hr />
+
+    @foreach (var memberGrp in GetGroupedMembersByUnpaidCampaign())
     {
         <table class="table table-striped">
             <thead class="thead-light">
                 <tr>
-                    <th colspan="5" class="nav-link" style="font-size:1.5rem; font-weight:bold;">
-                        @GetContributionPurposeName(memberGrp) &nbsp; Total Collected: £@GetTotalCollectedForCampaign(memberGrp.Key)
+                    <th colspan="6" class="fw-bold" style="font-size:1.5rem;">
+                        <span class="text-danger fw-bold">@GetCampaignName(memberGrp)&nbsp;Total Collected: £@GetTotalCollectedForCampaign(memberGrp.Key)</span>
                     </th>
                 </tr>
                 <tr>

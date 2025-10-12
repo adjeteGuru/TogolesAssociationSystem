@@ -13,7 +13,7 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
 {
     private const string MembershipUri = "api/v1/memberships";
 
-    public async Task ConfirmMembershipPaymentAsync(MembershipContributionToUpdate contributionToUpdate)
+    public async Task ConfirmMembershipPaymentAsync(ContributionToUpdate contributionToUpdate)
     {
         logger.LogInformation("Request received to confirm membership payment for contribution ID: {ContributionId}", contributionToUpdate.Id);
         try
@@ -41,7 +41,7 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
         }
     }
 
-    public async Task<MembershipContributionReadDto> CreateMembershipAsync(MembershipContributionToAdd contributionToAdd)
+    public async Task<ContributionReadDto> CreateMembershipAsync(ContributionToAdd contributionToAdd)
     {
         logger.LogInformation("Request received to create membership contribution: {ContributionToAdd}", contributionToAdd);
 
@@ -56,10 +56,10 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return new MembershipContributionReadDto();
+                return new ContributionReadDto();
             }
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var membership = JsonConvert.DeserializeObject<MembershipContributionReadDto>(stringContent);
+            var membership = JsonConvert.DeserializeObject<ContributionReadDto>(stringContent);
 
             if (membership == null)
             {
@@ -72,7 +72,7 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
         {
             logger.LogError(e, "Error creating membership contribution: {ContributionToAdd}", contributionToAdd);
             alertService.ShowAlert(e.Message);
-            return new MembershipContributionReadDto();
+            return new ContributionReadDto();
         }
     }
 

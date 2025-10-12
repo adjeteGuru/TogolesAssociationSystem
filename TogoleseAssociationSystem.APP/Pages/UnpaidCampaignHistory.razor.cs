@@ -1,59 +1,84 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
-public class UnpaidCampaignHistoryComponent : ComponentBase
+public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 {
     [Inject]
-    public ICampaignService ContributionPurposeService { get; set; } = default!;
+    public ICampaignService CampaignService { get; set; } = default!;
 
     [Inject]
     public IMemberService MemberService { get; set; } = default!;
 
+    [Inject]
+    public NavigationManager Navigation { get; set; } = default!;
+
     public MemberRead CurrentMember { get; set; } = new MemberRead();
     public IEnumerable<MemberRead> Members { get; set; } = Enumerable.Empty<MemberRead>();
     public IEnumerable<UnpaidContributionLogDto> UnpaidContributionLogDtos { get; set; } = Enumerable.Empty<UnpaidContributionLogDto>();
-    public ContributionPurposeReadDto ContributionPurposeReadDto { get; set; } = new ContributionPurposeReadDto();
-    public IEnumerable<ContributionPurposeReadDto> ContributionPurposes { get; set; } = new List<ContributionPurposeReadDto>();
+    public CampaignReadDto Campaign { get; set; } = new CampaignReadDto();
+    public IEnumerable<CampaignReadDto> Campaigns { get; set; } = new List<CampaignReadDto>();
 
+    [Inject]
+    public IJSRuntime JSRuntime { get; set; } = default!;
+
+    [Inject]
+    public AdminState AdminState { get; set; } = default!;
+
+    // Track which member's input is visible and the entered amount
+    protected (MemberRead member, Guid campaignKey)? showAmountInputFor;
+    protected decimal amountInput = 0;
     protected bool showConfirmModal = false;
     protected MemberRead? confirmModalMember;
     protected Guid? confirmModalCampaignKey;
+
+    private bool isAdmin = false;
     protected decimal TotalCount { get; private set; }
+
+    private void AdminStateOnChange()
+    {
+        // Update local flag and request UI refresh
+        isAdmin = AdminState.IsAdmin;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
     protected override async Task OnInitializedAsync()
     {
-        ContributionPurposes = await ContributionPurposeService.GetAllClosedCampaignsAsync();
+        AdminState.OnChange += AdminStateOnChange;
+
+        isAdmin = AdminState.IsAdmin;
+
+        Campaigns = await CampaignService.GetAllClosedCampaignsAsync();
         Members = await MemberService.GetAllExistingMembersAsync();
-        UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
+        UnpaidContributionLogDtos = await CampaignService.FetchUnpaidContributionLogsAsync();
     }
 
-    protected string GetContributionPurposeName(IGrouping<Guid, MemberRead> groupedMember)
+    protected string GetCampaignName(IGrouping<Guid, MemberRead> groupedMember)
     {
-        // Find the CampaignDto with the matching key (purposeId)
-        var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == groupedMember.Key);
-        return purpose?.PurposeName ?? "Unknown";
+        var camapign = Campaigns.FirstOrDefault(cp => cp.Id == groupedMember.Key);
+        return camapign?.CampaignName ?? "Unknown";
     }
 
-    protected IOrderedEnumerable<IGrouping<Guid, MemberRead>> GetGroupedMembersByUnpaidContributionPurpose()
+    protected IOrderedEnumerable<IGrouping<Guid, MemberRead>> GetGroupedMembersByUnpaidCampaign()
     {
-        // Get all unpaid CampaignIds
-        var unpaidPurposeIds = UnpaidContributionLogDtos.Select(u => u.ContributionPurposeId).Distinct();
+        var unpaidCampaignIds = UnpaidContributionLogDtos.Select(u => u.CampaignId).Distinct();
 
-        // For each unpaid purpose, find members who have not contributed to it
-        var grouped = unpaidPurposeIds
-            .Select(purposeId =>
+        var grouped = unpaidCampaignIds
+            .Select(campaignId =>
                 new
                 {
-                    PurposeId = purposeId,
+                    CampaignId = campaignId,
                     Members = Members.Where(m =>
                         m.Memberships == null ||
-                        !m.Memberships.Any(mc => mc.ContributionPurposeId == purposeId && mc.DateOfContribution != null))
+                        !m.Memberships.Any(mc => mc.CampaignId == campaignId && mc.DateOfContribution != null))
                 })
             .Where(g => g.Members.Any())
-            .SelectMany(g => g.Members.Select(m => new { g.PurposeId, Member = m }))
-            .GroupBy(x => x.PurposeId, x => x.Member)
+            .SelectMany(g => g.Members.Select(m => new { g.CampaignId, Member = m }))
+            .GroupBy(x => x.CampaignId, x => x.Member)
             .OrderBy(g => g.Key);
 
         return grouped;
@@ -87,15 +112,16 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
     public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
     {
         var membership = member.Memberships?
-            .FirstOrDefault(mc => mc.ContributionPurposeId == campaignId);
+            .FirstOrDefault(mc => mc.CampaignId == campaignId);
 
         if (membership == null)
         {
-            membership = new MembershipContributionReadDto
+            membership = new ContributionReadDto
             {
                 Id = Guid.NewGuid(),
-                ContributionPurposeId = campaignId,
+                CampaignId = campaignId,
                 MemberId = member.Id,
+                MemberName = $"{member.FirstName} {member.LastName}",
                 Amount = (long)amount,
                 PaymentStatus = PaymentStatus.Paid,
                 DateOfContribution = DateTime.Today
@@ -103,7 +129,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
 
             if (member.Memberships == null)
             {
-                member.Memberships = new List<MembershipContributionReadDto>();
+                member.Memberships = [];
             }
             member.Memberships.Add(membership);
         }
@@ -116,35 +142,39 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
 
         await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
         {
-            MembershipContributionId = membership.Id,
+            ContributionId = membership.Id,
+            MemberId = member.Id,
+            CampaignId = campaignId,
             PaymentStatus = membership.PaymentStatus,
             Amount = membership.Amount,
+            Currency = membership.Currency ?? "GBP",
             DateOfContribution = membership.DateOfContribution ?? DateTime.Today
         });
 
-        await ContributionPurposeService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
+        await CampaignService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
         {
             MemberId = member.Id,
-            ContributionPurposeId = campaignId
+            CampaignId = campaignId
         });
 
-        UnpaidContributionLogDtos = await ContributionPurposeService.FetchUnpaidContributionLogsAsync();
+        UnpaidContributionLogDtos = await CampaignService.FetchUnpaidContributionLogsAsync();
 
         StateHasChanged();
     }
 
-
-    // Track which member's input is visible and the entered amount
-    protected (MemberRead member, Guid campaignKey)? showAmountInputFor;
-    protected decimal amountInput = 0;
+    protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
 
     protected void ShowAmountInput(MemberRead member, Guid campaignKey)
     {
+        if (!isAdmin)
+        {
+            Navigation.NavigateTo("/accessdenied", replace: true);
+            return;
+        }
         showAmountInputFor = (member, campaignKey);
         amountInput = 0;
     }
 
-    // Add a field to hold the validation message
     protected string? validationMessage;
 
     protected async Task ConfirmPaidAsync(MemberRead member, Guid campaignKey)
@@ -173,7 +203,20 @@ public class UnpaidCampaignHistoryComponent : ComponentBase
         return Members
             .Where(member => member.Memberships != null)
             .SelectMany(member => member.Memberships!)
-            .Where(m => m.ContributionPurposeId == campaignId && m.PaymentStatus == PaymentStatus.Paid)
+            .Where(m => m.CampaignId == campaignId && m.PaymentStatus == PaymentStatus.Paid)
             .Sum(m => (decimal)m.Amount);
+    }
+
+    // Unsubscribe from AdminState changes to avoid memory leaks
+    public void Dispose()
+    {
+        try
+        {
+            AdminState.OnChange -= AdminStateOnChange;
+        }
+        catch
+        {
+            // Ignore if AdminState is null or OnChange not present; defensive.
+        }
     }
 }

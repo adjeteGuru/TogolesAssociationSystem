@@ -3,12 +3,18 @@
 @attribute [Authorize]
 @inherits CreateMembershipComponent
 
-@* @if (IsAlertVisible)
+@if (IsAlertVisible)
 {
     <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
         @AlertMessage
+        <br />
+        <div>
+            <button class="btn btn-sm btn-outline-success" @onclick="NavigateToHome" title="Go to home">
+                <span class="fw-bold text-danger">Go Home</span>
+            </button>
+        </div>
     </div>
-} *@
+}
 <div class="my-3 d-flex flex-wrap justify-content-between">
 
     <h3 class="nav-link">Add Member's contribution</h3>
@@ -25,13 +31,13 @@
 
                 <InputSelect id="ContributionPurpose"
                              class="form-control form-control-lg"
-                             @bind-Value="ContributionToAdd.ContributionPurposeId">
+                             @bind-Value="ContributionToAdd.CampaignId">
                     <option value="">-- Select Campaign --</option>
-                    @if (ContributionPurposes != null)
+                    @if (FilteredCampaigns != null)
                     {
-                        @foreach (var purpose in ContributionPurposes)
+                        @foreach (var campaign in FilteredCampaigns)
                         {
-                            <option value="@purpose.Id">@purpose.PurposeName</option>
+                            <option value="@campaign.Id">@campaign.CampaignName</option>
                         }
                     }
                 </InputSelect>
@@ -72,10 +78,17 @@
     
         <br />
         <div class="btn-group" role="group">
-            <button id="member-update"
+           @*  <button id="contribution-pay"
                     class="btn btn-primary"
                     type="submit"
-                    title="Save member"
+                    @onclick="Submit"
+                    title="Pay contribution">
+                Pay
+            </button> *@
+            <button id="contribution-pay"
+                    class="btn btn-primary"
+                    type="submit"
+                    title="Pay contribution"
                     disabled="@isSubmitting">
                 Pay
             </button>

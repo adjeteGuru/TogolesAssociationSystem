@@ -8,32 +8,30 @@ using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
-using TogoleseSolidarity.Infrastructure.Repositories;
 
 namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
-[Authorize]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/memberships")]
 public class MembershipController(
     IMemberService memberService,
     IMembershipService membershipService,
     ICampaignService purposeService,
-    IMapper mapper,
     ILogger<MembershipController> logger,
     IStripePaymentService paymentService,
     IOptionsSnapshot<StripeSettings> options) : ControllerBase
 {
     private readonly string _endpointSecret = options.Value.WebhookSecret;
 
+    [Authorize]
     [HttpGet("{id}", Name = "GetMembershipById")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<MembershipContribution>> GetMembershipById(Guid id)
+    public async Task<ActionResult<Contribution>> GetMembershipById(Guid id)
     {
         logger.LogInformation("Request received to get membership contribution with id: {ID}", id);
         try
@@ -46,18 +44,6 @@ public class MembershipController(
                 return NotFound();
             }
 
-           // var campaign = await purposeService.GetCampaignByIdAsync(membership.ContributionPurposeId);
-
-            //var membershipDto = new MembershipContributionReadDto
-            //{
-            //    ContributionPurposeId = membership.ContributionPurposeId,
-            //    ContributionPurposeName = campaign.PurposeName,
-            //    Amount = membership.Amount,
-            //    Currency = membership.Currency,
-            //    DateOfContribution = membership.DateOfContribution,
-            //    PaymentStatus = membership.PaymentStatus
-            //};
-
             logger.LogInformation("Membership with id: {ID} found.", id);
 
             return Ok(membership);
@@ -69,13 +55,14 @@ public class MembershipController(
         }
     }
 
+    [Authorize]
     [HttpPost("create-membership")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<MembershipContribution>> CreateMembershipAsync([FromBody] MembershipContributionToAdd membershipToAdd)
+    public async Task<ActionResult<Contribution>> CreateMembershipAsync([FromBody] ContributionToAdd membershipToAdd)
     {
         logger.LogInformation("Request received to create a new membership contribution.");
 
@@ -85,7 +72,7 @@ public class MembershipController(
                 string.IsNullOrWhiteSpace(membershipToAdd.MemberFirstName) ||
                 string.IsNullOrWhiteSpace(membershipToAdd.MemberLastName) ||
                 membershipToAdd.Amount == null ||
-                membershipToAdd.ContributionPurposeId == Guid.Empty)
+                membershipToAdd.CampaignId == Guid.Empty)
             {
                 logger.LogWarning("Invalid membership contribution data provided.");
                 return BadRequest("Invalid membership contribution data.");
@@ -100,23 +87,23 @@ public class MembershipController(
 
             logger.LogInformation($"Member with id {member.Id} found.");
 
-            string campaignName = membershipToAdd.ContributionPurposeName;
+            string campaignName = membershipToAdd.CampaignName;
             if (string.IsNullOrWhiteSpace(campaignName))
             {
-                var purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.ContributionPurposeId);
+                var purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.CampaignId);
                 if (purpose == null)
                 {
-                    logger.LogWarning("No contribution purpose found with id: {CampaignId}", membershipToAdd.ContributionPurposeId);
+                    logger.LogWarning("No contribution purpose found with id: {CampaignId}", membershipToAdd.CampaignId);
                     return BadRequest();
                 }
-                campaignName = purpose.PurposeName;
+                campaignName = purpose.CampaignName;
             }
 
             var contributorName = $"{member.FirstName} {member.LastName} for {campaignName} on {membershipToAdd.DateOfContribution}";
 
-            var membership = new MembershipContribution
+            var membership = new Contribution
             {
-                ContributionPurposeId = membershipToAdd.ContributionPurposeId,
+                CampaignId = membershipToAdd.CampaignId,
                 MemberId = member.Id,
                 Amount = membershipToAdd.Amount,
                 Currency = membershipToAdd.Currency,
@@ -128,8 +115,10 @@ public class MembershipController(
 
             logger.LogInformation("Membership contribution is created successfully for member id: {MemberId}.", member.Id);
 
-            var successUrl = $"https://localhost:7031/payment-success/{membership.Id}";
-            var cancelUrl = "https://localhost:7031/payment-failure?status=failure";
+            // var successUrl = $"https://localhost:7031/payment-success/{membership.Id}";
+            //var cancelUrl = "https://localhost:7031/payment-failure?status=failure";
+            var successUrl = $"https://red-water-08711f00f.6.azurestaticapps.net/payment-success/{membership.Id}";
+            var cancelUrl = "https://red-water-08711f00f.6.azurestaticapps.net/payment-failure";
 
             var paymentSession = await paymentService.CreateCheckoutSession(
                 membershipToAdd.Amount,
@@ -156,13 +145,14 @@ public class MembershipController(
         }
     }
 
+    [Authorize]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult<IEnumerable<MembershipContribution>>> GetAllMembershipsAsync()
+    public async Task<ActionResult<IEnumerable<Contribution>>> GetAllMembershipsAsync()
     {
         logger.LogInformation("Request received to get all membership contributions.");
 
@@ -175,7 +165,6 @@ public class MembershipController(
                 logger.LogInformation("No memberships found");
                 return NotFound();
             }
-            //var membershipsDtos = mapper.Map<IEnumerable<MembershipContributionReadDto>>(memberships);
 
             logger.LogInformation("{MembershipCount} memberships found.", memberships.Count());
 
@@ -188,13 +177,14 @@ public class MembershipController(
         }
     }
 
+    [AllowAnonymous]
     [HttpPost("create-webhook")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Post([FromBody] MembershipContributionToUpdate contributionToUpdate)
+    public async Task<IActionResult> Post([FromBody] ContributionToUpdate contributionToUpdate)
     {
         logger.LogInformation("Request received for Stripe webhook event.");
 

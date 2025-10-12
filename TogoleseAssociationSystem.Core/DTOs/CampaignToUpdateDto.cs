@@ -1,11 +1,9 @@
-﻿using TogoleseSolidarity.Domain.Entities;
+﻿namespace TogoleseSolidarity.Core.DTOs;
 
-namespace TogoleseSolidarity.Application.DTOs;
-
-public class ContributionPurposeToUpdateDto
+public class CampaignToUpdateDto
 {
     public Guid Id { get; set; }
-    public string? PurposeName { get; set; }
+    public string? CampaignName { get; set; }
     public DateTime? StartDate { get; set; }
     public string? Description { get; set; }
     public DateTime? EndDate { get; set; }

@@ -15,9 +15,9 @@ public class CampaignService(
     IAccessTokenProvider tokenProvider,
     IAlertService alertService) : ICampaignService
 {
-    private readonly string PurposeUri = "api/v1/campaigns";
+    private readonly string CampaignUri = "api/v1/campaigns";
 
-    public async Task<ContributionPurposeReadDto> CreateAsync(ContributionPurposeToAddDto dto)
+    public async Task<CampaignReadDto> CreateAsync(CampaignToAddDto dto)
     {
         logger.LogInformation("Request received to create campaign: {CampaignToAdd}", dto);
 
@@ -29,7 +29,7 @@ public class CampaignService(
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
 
-            var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"{PurposeUri}/create-campaign", UriKind.Relative))
+            var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"{CampaignUri}/create-campaign", UriKind.Relative))
             {
                 Content = JsonContent.Create(dto)
             };
@@ -38,13 +38,14 @@ public class CampaignService(
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-                HandleErrorResponse(httpResponse);
+               // HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to create campaign. Status Code: {StatusCode}", httpResponse.StatusCode);
+                alertService.ShowAlert("Campaign with the same name already exist.");
                 return null;
             }
-
+            //no need to read because endpoint id not return
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var purposeReadDto = JsonConvert.DeserializeObject<ContributionPurposeReadDto>(stringContent);
+            var purposeReadDto = JsonConvert.DeserializeObject<CampaignReadDto>(stringContent);
 
             if (purposeReadDto == null)
             {
@@ -63,7 +64,7 @@ public class CampaignService(
         }
     }
 
-    public async Task<IEnumerable<ContributionPurposeReadDto>> GetAllOpenedCampaignsAsync()
+    public async Task<IEnumerable<CampaignReadDto>> GetAllOpenedCampaignsAsync()
     {
         try
         {
@@ -73,19 +74,19 @@ public class CampaignService(
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
 
-            var httpResponse = await httpClient.GetAsync($"{PurposeUri}/opened-campaigns");
+            var httpResponse = await httpClient.GetAsync($"{CampaignUri}/opened-campaigns");
 
             if (!httpResponse.IsSuccessStatusCode)
             {
                 logger.LogInformation("No contribution purpose found.");
                 HandleErrorResponse(httpResponse);
-                return Enumerable.Empty<ContributionPurposeReadDto>();
+                return Enumerable.Empty<CampaignReadDto>();
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var data = JsonConvert.DeserializeObject<IEnumerable<ContributionPurposeReadDto>>(stringContent);
+            var data = JsonConvert.DeserializeObject<IEnumerable<CampaignReadDto>>(stringContent);
             logger.LogInformation("Contribution purposes successfully found.");
-            return data ?? Enumerable.Empty<ContributionPurposeReadDto>();
+            return data ?? Enumerable.Empty<CampaignReadDto>();
         }
         catch (Exception ex)
         {
@@ -95,7 +96,7 @@ public class CampaignService(
         }
     }
 
-    public async Task<ContributionPurposeReadDto> GetCampaignByIdAsync(Guid id)
+    public async Task<CampaignReadDto> GetCampaignByIdAsync(Guid id)
     {
         try
         {
@@ -105,7 +106,7 @@ public class CampaignService(
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
 
-            var httpResponse = await httpClient.GetAsync($"{PurposeUri}/{id}");
+            var httpResponse = await httpClient.GetAsync($"{CampaignUri}/{id}");
 
             if (!httpResponse.IsSuccessStatusCode)
             {
@@ -115,7 +116,7 @@ public class CampaignService(
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var purposeReadDto = JsonConvert.DeserializeObject<ContributionPurposeReadDto>(stringContent);
+            var purposeReadDto = JsonConvert.DeserializeObject<CampaignReadDto>(stringContent);
 
             if (purposeReadDto == null)
             {
@@ -134,7 +135,7 @@ public class CampaignService(
         }
     }
 
-    public async Task CloseCampaignAsync(ContributionPurposeToUpdateDto purpose)
+    public async Task CloseCampaignAsync(CampaignToUpdateDto purpose)
     {
         try
         {
@@ -144,7 +145,7 @@ public class CampaignService(
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
 
-            var requestUri = $"{PurposeUri}/{purpose.Id}";
+            var requestUri = $"{CampaignUri}/{purpose.Id}";
             var httpResponse = await httpClient.PutAsJsonAsync(requestUri, purpose);
 
             if (!httpResponse.IsSuccessStatusCode)
@@ -174,7 +175,7 @@ public class CampaignService(
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
 
-            var httpResponse = await httpClient.GetAsync($"{PurposeUri}/unpaid-contributions");
+            var httpResponse = await httpClient.GetAsync($"{CampaignUri}/unpaid-contributions");
 
             if (!httpResponse.IsSuccessStatusCode)
             {
@@ -196,8 +197,9 @@ public class CampaignService(
         }
     }
 
-    public async Task<IEnumerable<ContributionPurposeReadDto>> GetAllClosedCampaignsAsync()
+    public async Task<IEnumerable<CampaignReadDto>> GetAllClosedCampaignsAsync()
     {
+        logger.LogInformation("Request received to retrieve all closed campaigns.");
         try
         {
             var tokenResult = await tokenProvider.RequestAccessToken();
@@ -206,18 +208,18 @@ public class CampaignService(
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
             }
 
-            var httpResponse = await httpClient.GetAsync($"{PurposeUri}/closed-campaigns");
+            var httpResponse = await httpClient.GetAsync($"{CampaignUri}/closed-campaigns");
             if (!httpResponse.IsSuccessStatusCode)
             {
                 logger.LogWarning("Failed to retrieve closed campaigns. Status Code: {StatusCode}", httpResponse.StatusCode);
                 HandleErrorResponse(httpResponse);
-                return Enumerable.Empty<ContributionPurposeReadDto>();
+                return Enumerable.Empty<CampaignReadDto>();
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var data = JsonConvert.DeserializeObject<IEnumerable<ContributionPurposeReadDto>>(stringContent);
+            var data = JsonConvert.DeserializeObject<IEnumerable<CampaignReadDto>>(stringContent);
             logger.LogInformation("Successfully retrieved closed campaigns.");
-            return data ?? Enumerable.Empty<ContributionPurposeReadDto>();
+            return data ?? Enumerable.Empty<CampaignReadDto>();
         }
         catch (Exception ex)
         {
@@ -225,6 +227,40 @@ public class CampaignService(
             alertService.ShowAlert(ex.Message);
             return [];
         }
+    }
+
+    public async Task RemoveUnpaidContributionLogAsync(UnpaidToRemoveDto unpaidToRemove)
+    {
+        logger.LogInformation("Request received to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
+        try
+        {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var requestUri = $"{CampaignUri}/remove-unpaid-log";
+
+            var httpResponse = await httpClient.PostAsJsonAsync(requestUri, unpaidToRemove);
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Failed to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}. Status Code: {StatusCode}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId, httpResponse.StatusCode);
+                HandleErrorResponse(httpResponse);
+            }
+            else
+            {
+                var message = $"Successfully removed unpaid contribution log for Member ID: {unpaidToRemove.MemberId} and Campaign ID: {unpaidToRemove.CampaignId}";
+                logger.LogInformation(message);
+                alertService.ShowAlert(message);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error removing unpaid contribution log.");
+            alertService.ShowAlert(ex.Message);
+            throw;
+        }
+
     }
 
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
@@ -253,27 +289,5 @@ public class CampaignService(
         {
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
-    }
-
-    public async Task RemoveUnpaidContributionLogAsync(UnpaidToRemoveDto unpaidToRemove)
-    {
-       var token = await tokenProvider.RequestAccessToken();
-         if (token.TryGetToken(out var accessToken))
-         {
-              httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
-        }
-         var requestUri = $"{PurposeUri}/remove-unpaid-log";
-            var httpResponse = await httpClient.PostAsJsonAsync(requestUri, unpaidToRemove);
-            if (!httpResponse.IsSuccessStatusCode)
-            {
-                logger.LogWarning("Failed to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}. Status Code: {StatusCode}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId, httpResponse.StatusCode);
-                HandleErrorResponse(httpResponse);
-            }
-            else
-            {
-                logger.LogInformation("Successfully removed unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
-        }
-
-
-    }
+    }   
 }

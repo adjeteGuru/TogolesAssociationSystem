@@ -1,4 +1,5 @@
 ﻿@page "/accessdenied"
+@inherits AccessDeniedComponent
 
 <h3 style="color:red">Access Denied</h3>
 
@@ -6,14 +7,8 @@
     @AlertMessage
 </div>
 
-@code {
-    [Parameter]
-    public string? Message { get; set; }
-    private string? AlertMessage { get; set; }
-
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        AlertMessage = string.IsNullOrEmpty(Message) ? "You do not have permission to access this page." : Message;
-    }
-}
+<div class="my-3 d-flex flex-wrap justify-content-between">
+    <div class="btn-group" role="group">
+        <button id="Membership-create" class="btn btn-info" @onclick="@GoBackAsync">Go Back</button>
+    </div>
+</div>

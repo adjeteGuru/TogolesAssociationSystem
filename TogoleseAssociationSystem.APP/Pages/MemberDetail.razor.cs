@@ -1,7 +1,10 @@
 ﻿using Abp.Web.Mvc.Alerts;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
+using System.Threading;
+using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -9,43 +12,107 @@ namespace TogoleseSolidarity.APP.Pages;
 
 public class MemberDetailComponent : ComponentBase, IDisposable
 {
-    [Inject]
-    public IMemberService MemberService { get; set; }
+    [Inject] public IMemberService MemberService { get; set; } = null!;
+    [Inject] public NavigationManager Navigation { get; set; } = null!;
+    [Inject] public IAlertService AlertService { get; set; } = null!;
+    [Inject] public IJSRuntime JSRuntime { get; set; } = null!;
 
-    [Inject]
-    public NavigationManager Navigation { get; set; }
+    [Parameter] public string AlertMessage { get; set; } = string.Empty;
+    [Parameter] public Guid Id { get; set; }
+    [Parameter] public bool IsAlertVisible { get; set; }
+    [Parameter] public bool IsVisible { get; set; }
+    [Inject] public AuthenticationStateProvider AuthenticationState { get; set; } = null!;
 
-    [Inject]
-    public IAlertService AlertService { get; set; }
-
-    [Inject]
-    public IJSRuntime JSRuntime { get; set; }
-
-    [Parameter]
-    public string AlertMessage { get; set; } = string.Empty;
-
-    [Parameter]
-    public Guid Id { get; set; }
-
-    [Parameter]
-    public bool IsAlertVisible { get; set; }
-
-    [Parameter]
-    public bool IsVisible { get; set; }
+    [Inject] public AdminState AdminState { get; set; } = default!;
 
     public MemberRead? Member { get; set; }
 
     protected decimal TotalCount { get; private set; } = 0;
-
     protected bool isSubmitting = false;
 
+    private readonly object _loadLock = new();
+    private readonly object _ctsLock = new();
+    private CancellationTokenSource _cts = new();
     private bool _hasLoaded = false;
+    private bool _isLoading = false;
+    private Guid _currentLoadedId = Guid.Empty;
+    private bool _disposed = false;
+    private bool _subscribedToEvents = false;
+    protected bool IsAdmin { get; private set; } = false;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        InitializeMember();
-        SubscribeToAlertService();
+        try
+        {
+            SubscribeEvents();
+            ResetCts();
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // cancellation expected: no-op
+        }
+        catch (Exception ex)
+        {
+            IsAdmin = false;
+            try { AlertService.ShowAlert(ex.Message); } catch { }
+        }
+    }
+
+    private void SubscribeEvents()
+    {
+        if (_subscribedToEvents) return;
+
+        AdminState.OnChange += HandleAdminStateChanged;
+        AlertService.OnAlert += HandleAlert;
         Navigation.LocationChanged += OnLocationChanged;
+        _subscribedToEvents = true;
+    }
+
+    private void UnsubscribeEvents()
+    {
+        if (!_subscribedToEvents) return;
+
+        try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
+        try { AlertService.OnAlert -= HandleAlert; } catch { }
+        try { Navigation.LocationChanged -= OnLocationChanged; } catch { }
+
+        _subscribedToEvents = false;
+    }
+
+    private void HandleAdminStateChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            IsAdmin = AdminState.IsAdmin;
+            StateHasChanged();
+        });
+    }
+
+    private void ResetCts()
+    {
+        lock (_ctsLock)
+        {
+            try { _cts.Cancel(); } catch { }
+            try { _cts.Dispose(); } catch { }
+            _cts = new CancellationTokenSource();
+        }
+    }
+
+    private CancellationToken GetTokenSafely()
+    {
+        lock (_ctsLock)
+        {
+            try
+            {
+                return _cts.Token;
+            }
+            catch (ObjectDisposedException)
+            {
+                _cts = new CancellationTokenSource();
+                return _cts.Token;
+            }
+        }
     }
 
     private void InitializeMember()
@@ -53,50 +120,140 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         Member = new MemberRead();
     }
 
-    private void SubscribeToAlertService()
-    {
-        AlertService.OnAlert += HandleAlert;
-    }
+    /* 
+    PSEUDOCODE (detailed plan)
+    - Validate Id: if it's empty, navigate home and return.
+    - If the currently loaded member matches the incoming Id and Member is not null:
+        - Ensure IsAdmin is synchronized with the loaded Member and update AdminState.
+        - Return early to avoid any network calls.
+    - Otherwise:
+        - Cancel any inflight loads and create a fresh cancellation token (ResetCts).
+        - Start the centralized SafeLoadMemberAsync using the fresh token so all loading logic,
+          error handling, and null/member-not-found handling remains in one place.
+    */
 
     protected override async Task OnParametersSetAsync()
     {
-        await LoadMemberAsync();
+        if (Id == Guid.Empty)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        // If we've already loaded this member, avoid re-fetching to prevent duplicate network calls.
+        if (_currentLoadedId == Id && Member != null)
+        {
+            IsAdmin = Member.IsAdmin;
+            AdminState.SetIsAdmin(IsAdmin);
+            return;
+        }
+
+        // Cancel any inflight operations and load via the centralized loader that handles errors/redirects.
+        ResetCts();
+        await SafeLoadMemberAsync(GetTokenSafely());
     }
 
-    private async Task LoadMemberAsync()
-    {
-        Member = await MemberService.GetMemberByIdAsync(Id);
-
-        if (Member is not null)
-        {
-            // Filter memberships where Amount != 0 and not null
-            Member.Memberships = Member.Memberships?
-                .Where(x => x != null && x.Amount != 0)
-                .ToList() ?? new List<MembershipContributionReadDto?>();
-
-            CalculateTotalContributionByMember();
-        }
-        else
-        {
-            AlertMessage = DisplayAlert();
-            ////Navigation.NavigateTo("/accessdenied");
-        }
-        StateHasChanged();
-    }
+    //protected override async Task OnParametersSetAsync()
+    //{
+    //    // Only reload when Id changes (prevents duplicate work)
+    //    if (_currentLoadedId != Id)
+    //    {
+    //        await SafeLoadMemberAsync(GetTokenSafely());
+    //    }
+    //}
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_hasLoaded)
+        if (firstRender && !_hasLoaded)
         {
             _hasLoaded = true;
-            await LoadMemberAsync();
+            await SafeLoadMemberAsync(GetTokenSafely());
         }
     }
 
-    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    // Safe wrapper to ensure only one load runs at a time and respects cancellation.
+    private async Task SafeLoadMemberAsync(CancellationToken cancellationToken)
     {
-        // Always reload member data when navigation occurs
-        await LoadMemberAsync();
+        // prevent overlapping loads
+        lock (_loadLock)
+        {
+            if (_isLoading) return;
+            _isLoading = true;
+        }
+
+        try
+        {
+            await LoadMemberAsync(cancellationToken);
+        }
+        finally
+        {
+            lock (_loadLock) { _isLoading = false; }
+        }
+    }
+
+    private async Task LoadMemberAsync(CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested) return;
+
+        try
+        {
+            InitializeMember();
+
+            try
+            {
+                var member = await MemberService.GetMemberByIdAsync(Id); // service will return null for 404
+                if (member is null)
+                {
+                    // explicit user-visible message before redirecting
+                    AlertService.ShowAlert($"Member with id {Id} not found (404). Redirecting...");
+                    Navigation.NavigateTo("/notfound");
+                    return;
+                }
+
+                Member = member;
+
+                // Defensive filtering: memberships might be null and Amount may be nullable
+                Member.Memberships = Member.Memberships?
+                    .Where(x => x != null && (GetAmountSafely(x) != 0m))
+                    .ToList() ?? new List<ContributionReadDto>();
+
+                CalculateTotalContributionByMember();
+                _currentLoadedId = Id;
+            }
+            catch (HttpRequestException hx)
+            {
+                AlertService.ShowAlert($"Server error while loading member: {hx.Message}");
+            }
+            catch (Exception ex)
+            {
+                AlertService.ShowAlert($"Failed to load member: {ex.Message}");
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // expected when cancellation occurs; swallow
+        }
+        catch (Exception ex)
+        {
+            AlertMessage = $"Failed to load member: {ex.Message}";
+            try { AlertService.ShowAlert(AlertMessage); } catch { /* ignore alert errors */ }
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // LocationChanged must be sync; use InvokeAsync to call the async loader.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        // Cancel any inflight loads and create a fresh token
+        ResetCts();
+
+        // Kick off load on UI synchronization context safely
+        _ = InvokeAsync(async () =>
+        {
+            await SafeLoadMemberAsync(GetTokenSafely());
+        });
     }
 
     protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
@@ -113,36 +270,57 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {
+        if (member is null) return;
+
         isSubmitting = true;
 
-        if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
+        try
+        {
+            if (string.IsNullOrWhiteSpace(member.Title)
+                || string.IsNullOrWhiteSpace(member.NextOfKin)
+                || string.IsNullOrWhiteSpace(member.Telephone)
+                || string.IsNullOrWhiteSpace(member.FirstName)
+                || string.IsNullOrWhiteSpace(member.LastName)
+                || string.IsNullOrWhiteSpace(member.Email))
+            {
+                AlertService.ShowAlert("Please fill in all required fields.");
+                return;
+            }
+
+            var memberUpdateDto = new MemberUpdateDto
+            {
+                Id = member.Id,
+                FirstName = member.FirstName,
+                LastName = member.LastName,
+                Title = member.Title,
+                Telephone = member.Telephone,
+                Address = member.Address,
+                Postcode = member.Postcode,
+                Email = member.Email,
+                City = member.City,
+                IsActive = member.IsActive,
+                NextOfKin = member.NextOfKin,
+                NextOfKinContact = member.NextOfKinContact,
+                Relationship = member.Relationship
+            };
+
+            await MemberService.UpdateMemberDetails(memberUpdateDto);
+
+            SetAlert($"{member.FirstName} {member.LastName} is updated successfully");
+
+            // Reload fresh data after update
+            ResetCts();
+            await SafeLoadMemberAsync(GetTokenSafely());
+        }
+        catch (Exception ex)
+        {
+            AlertService.ShowAlert($"Failed to update member: {ex.Message}");
+        }
+        finally
         {
             isSubmitting = false;
-            return;
+            await InvokeAsync(StateHasChanged);
         }
-
-        var memberUpdateDto = new MemberUpdateDto
-        {
-            Id = member.Id,
-            FirstName = member.FirstName,
-            LastName = member.LastName,
-            Title = member.Title,
-            Telephone = member.Telephone,
-            Address = member.Address,
-            Postcode = member.Postcode,
-            Email = member.Email,
-            City = member.City,
-            IsActive = member.IsActive,
-            NextOfKin = member.NextOfKin,
-            NextOfKinContact = member.NextOfKinContact,
-            Relationship = member.Relationship
-        };
-
-        await MemberService.UpdateMemberDetails(memberUpdateDto);
-        SetAlert($"{member.FirstName} {member.LastName} is updated successfully");
-
-        isSubmitting = false;
-        StateHasChanged();
     }
 
     public void SetAlert(string message)
@@ -154,15 +332,18 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     {
         IsAlertVisible = true;
         AlertMessage = message;
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private string DisplayAlert()
     {
-        if (AlertMessage.Contains("401 Unauthorized."))
+        if (string.IsNullOrEmpty(AlertMessage)) return string.Empty;
+
+        if (AlertMessage.Contains("401 Unauthorized.", StringComparison.OrdinalIgnoreCase))
         {
             return $"{AlertMessage}{AlertType.Warning}";
         }
-        else if (AlertMessage.Contains("403 Forbidden."))
+        else if (AlertMessage.Contains("403 Forbidden.", StringComparison.OrdinalIgnoreCase))
         {
             return $"{AlertMessage}{AlertType.Danger}";
         }
@@ -171,13 +352,37 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     private void CalculateTotalContributionByMember()
     {
-        TotalCount = Member.Memberships.Sum(m => m.Amount);
+        // Defensive: memberships or amount may be null
+        TotalCount = Member?.Memberships?.Sum(m => GetAmountSafely(m)) ?? 0m;
+    }
+
+    private decimal GetAmountSafely(ContributionReadDto? dto)
+    {
+        if (dto is null) return 0m;
+
+        // Try to access Amount property if present; otherwise default to 0
+        var prop = dto.GetType().GetProperty("Amount");
+        if (prop is null) return 0m;
+        var val = prop.GetValue(dto);
+        if (val is decimal dec) return dec;
+        if (val is double d) return Convert.ToDecimal(d);
+        if (val is float f) return Convert.ToDecimal(f);
+        if (val is int i) return i;
+        if (val is long l) return l;
+        return 0m;
     }
 
     public void Dispose()
     {
-        AlertService.OnAlert -= HandleAlert;
-        Navigation.LocationChanged -= OnLocationChanged;
+        if (_disposed) return;
+        _disposed = true;
+
+        UnsubscribeEvents();
+
+        try { lock (_ctsLock) { _cts.Cancel(); } } catch { /* ignore */ }
+
+        try { lock (_ctsLock) { _cts.Dispose(); } } catch { /* ignore */ }
+
         GC.SuppressFinalize(this);
     }
 }

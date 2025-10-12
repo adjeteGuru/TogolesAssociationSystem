@@ -16,6 +16,8 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
 
     public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname, string? email = null)
     {
+        var message = string.Empty;
+
         logger.LogInformation("Request received to check existing member");
         try
         {
@@ -138,7 +140,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     public async Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd)
     {
         logger.LogInformation("Request received to create member: {MemberToAdd}", memberToAdd);
-
+        var message = string.Empty;
         try
         {
             var token = await tokenProvider.RequestAccessToken();
@@ -148,7 +150,7 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             }
 
             var httpResponse = await httpClient.PostAsJsonAsync($"{MemberUri}/create-member", memberToAdd);
-
+           
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
@@ -159,9 +161,13 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
 
             if (member is null)
             {
-                alertService.ShowAlert("No member found");
+                message = "No member found";
+                logger.LogWarning(message);
+                alertService.ShowAlert(message);
             }
-            logger.LogInformation("Successfully created member with ID: {Id}", member.Id.ToString());
+            message = $"Successfully created member with ID: {member.Id.ToString()}";
+            logger.LogInformation(message);
+            alertService.ShowAlert(message);
             return member;
         }
         catch (Exception e)
@@ -301,6 +307,44 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         else
         {
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
+        }
+    }
+
+    public async Task<MemberRead?> CheckExistingMemberByEmailAsync(string email)
+    {
+        var message = string.Empty;
+        logger.LogInformation("Request received to check existing member by email: {Email}", email);
+        try
+        {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.GetAsync($"{MemberUri}/email?email={email}");
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                return default;
+            }
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
+            if (member is null)
+            {
+                message = "No member found";
+                logger.LogWarning(message);
+                alertService.ShowAlert(message);
+                return default;
+            }
+            message = $"Member exists with email: {email}";
+            logger.LogInformation(message);
+            return member;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error checking existing member by email: {Email}", email);
+            alertService.ShowAlert(ex.Message);
+            return default;
         }
     }
 }

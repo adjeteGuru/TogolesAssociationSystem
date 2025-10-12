@@ -2,34 +2,107 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.RegularExpressions;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.API.Controllers;
 
-[Authorize]
 [ApiController]
 [ApiVersion(1)]
 [Route("api/v{version:apiVersion}/campaigns")]
-
-public class CampaignController(ICampaignService purposeService, IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
+public class CampaignController(
+    ICampaignService purposeService,
+    IClaimService claimService,
+    IMemberService memberService,
+    IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
 {
+
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-campaign")]
-    public async Task<IActionResult> Post(ContributionPurposeToAddDto contributionPurposeToAdd)
+    public async Task<IActionResult> Post(CampaignToAddDto contributionPurposeToAdd)
     {
-        if (contributionPurposeToAdd == null || string.IsNullOrWhiteSpace(contributionPurposeToAdd.PurposeName))
+        try
         {
-            return BadRequest("Invalid campaign data.");
+            logger.LogInformation("Request received to create a new campaign.");
+
+            if (contributionPurposeToAdd == null || string.IsNullOrWhiteSpace(contributionPurposeToAdd.CampaignName))
+            {
+                return BadRequest("Invalid campaign data.");
+            }
+
+            var contributionPurpose = mapper.Map<Campaign>(contributionPurposeToAdd);
+
+            if (!TryParseFullName(contributionPurposeToAdd.FullName, out var firstName, out var lastName))
+            {
+                return BadRequest("FullName must include at least a first name and a last name.");
+            }
+
+            logger.LogDebug("Attempting to retrieve member by firstName='{FirstName}', lastName='{LastName}'.", firstName, lastName);
+
+            var member = await memberService.RetrieveMember(firstName, lastName);
+
+            if (member == null)
+            {
+                logger.LogInformation("Campaign cannot proceed because member is not found.");
+                return NotFound("Member not found.");
+            }
+
+            logger.LogInformation("Member with id {MemberId} found. Member.FullName='{FullName}'", member.Id, member.FullName);
+
+            var claimToAdd = new Claim
+            {
+                Name = contributionPurpose.CampaignName,
+                Description = contributionPurpose.Description,
+                ClaimType = contributionPurposeToAdd.ClaimType,
+                ClaimDate = contributionPurposeToAdd.StartDate,
+                MemberId = member.Id,
+                NextOfKinName = member.NextOfKin,
+                NextOfKinContact = member.NextOfKinContact
+            };
+
+            logger.LogInformation("Creating claim for member {MemberId} with purpose: {PurposeName}", member.Id, contributionPurpose.CampaignName);
+
+            var hasExistingClaim = member.Claims?.Any(c => c != null
+                                                           && c.MemberId == member.Id
+                                                           && c.ClaimType == contributionPurposeToAdd.ClaimType) ?? false;
+
+            if (hasExistingClaim)
+            {
+                logger.LogWarning("A claim of type {ClaimType} already exists for member {MemberId}. Cannot create duplicate claim.", contributionPurposeToAdd.ClaimType, member.Id);
+                // Return 409 Conflict to indicate the resource already exists
+                return Conflict("A claim of this type already exists for the member.");
+            }
+
+            await claimService.CreateClaimAsync(claimToAdd);
+
+            logger.LogInformation("Claim created successfully for member {MemberId}", member.Id);
+
+            var createdClaim = await claimService.GetClaimByIdAsync(claimToAdd.Id);
+            if (createdClaim == null)
+            {
+                logger.LogError("Failed to retrieve the newly created claim with id {ClaimId} for member {MemberId}", claimToAdd.Id, member.Id);
+                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+            }
+            contributionPurpose.Id = createdClaim.Id;
+
+            logger.LogInformation("Now Creating campaign for purpose: {CampaignId}", contributionPurpose.Id);
+
+            await purposeService.OpenNewCampaignAsync(contributionPurpose, member.FullName);
+
+            logger.LogInformation("Campaign created successfully with id: {CampaignId}", contributionPurpose.Id);
+
+            return CreatedAtAction(nameof(GetCampaignById), new { id = contributionPurpose.Id }, contributionPurpose);
         }
-
-        var contributionPurpose = mapper.Map<ContributionPurpose>(contributionPurposeToAdd);
-
-        await purposeService.OpenNewCampaignAsync(contributionPurpose);
-
-        return Ok();
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error creating a new campaign.");
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
     }
 
+    [Authorize]
     [HttpGet("opened-campaigns")]
     public async Task<IActionResult> GetAllOpenedCampaignsAsync()
     {
@@ -53,6 +126,7 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
         }
     }
 
+    [Authorize]
     [HttpGet("closed-campaigns")]
     public async Task<IActionResult> GetAllClosedCampaignsAsync()
     {
@@ -76,10 +150,15 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
         }
     }
 
+    [Authorize]
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetCampaignByIdAsync(Guid id)
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetCampaignById(Guid id)
     {
-        logger.LogInformation("Request receieved to retrieve campaign.");
+        logger.LogInformation("Request received to retrieve campaign.");
         try
         {
             var campaign = await purposeService.GetCampaignByIdAsync(id);
@@ -99,8 +178,9 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
         }
     }
 
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPut("{id}")]
-    public async Task<IActionResult> CloseCampaign(Guid id, ContributionPurposeToUpdateDto purposeToUpdateDto)
+    public async Task<IActionResult> CloseCampaign(Guid id, CampaignToUpdateDto purposeToUpdateDto)
     {
         logger.LogInformation("Request received to close campaign with ID: {Id}", purposeToUpdateDto.Id);
         try
@@ -122,6 +202,7 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
         }
     }
 
+    [Authorize]
     [HttpGet("unpaid-contributions")]
     public async Task<IActionResult> GetUnpaidContributionLogs()
     {
@@ -147,24 +228,46 @@ public class CampaignController(ICampaignService purposeService, IMapper mapper,
         }
     }
 
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpDelete("remove-unpaid-log")]
     public async Task<IActionResult> RemoveUnpaidContributionLog(UnpaidToRemoveDto unpaidToRemove)
     {
-        logger.LogInformation("Request received to remove unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
-        if (unpaidToRemove == null || unpaidToRemove.MemberId == Guid.Empty || unpaidToRemove.ContributionPurposeId == Guid.Empty)
+        logger.LogInformation("Request received to remove unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
+        if (unpaidToRemove == null || unpaidToRemove.MemberId == Guid.Empty || unpaidToRemove.CampaignId == Guid.Empty)
         {
             return BadRequest("Invalid data provided.");
         }
         try
         {
-            await purposeService.RemoveUnpaidContributionLogAsync(unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
-            logger.LogInformation("Successfully removed unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+            await purposeService.RemoveUnpaidContributionLogAsync(unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
+            logger.LogInformation("Successfully removed unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
             return Ok();
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error removing unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.ContributionPurposeId);
+            logger.LogError(ex, "Error removing unpaid contribution log for MemberId: {MemberId}, ContributionPurposeId: {ContributionPurposeId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
+    }
+
+    private static bool TryParseFullName(string? fullName, out string firstName, out string lastName)
+    {
+        firstName = string.Empty;
+        lastName = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(fullName))
+            return false;
+
+        // Split on any whitespace, remove empty entries
+        var parts = Regex.Split(fullName.Trim(), @"\s+")
+                         .Where(p => !string.IsNullOrWhiteSpace(p))
+                         .ToArray();
+
+        if (parts.Length < 2)
+            return false;
+
+        firstName = parts[0];
+        lastName = parts[^1]; // last token as last name (handles middle names)
+        return true;
     }
 }

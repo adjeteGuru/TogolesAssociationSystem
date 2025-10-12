@@ -44,6 +44,13 @@ public class Member : BaseEntity
     public string? Relationship { get; set; }
     public int TotalClaimRemain { get; set; } = 2;
     public DateTime? MembershipDate { get; set; }
+    public string FullName 
+    {
+        get
+        {
+            return $"{FirstName} {LastName}";
+        }
+    }
     public ICollection<Claim?> Claims { get; set; } = [];
-    public ICollection<MembershipContribution?> Memberships { get; set; } = [];
+    public ICollection<Contribution?> Memberships { get; set; } = [];
 }

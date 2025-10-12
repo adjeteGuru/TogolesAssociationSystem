@@ -74,11 +74,11 @@ public static class SeedData
         };
     }
 
-    public static List<MembershipContribution> Memberships()
+    public static List<Contribution> Memberships()
     {
-        return new List<MembershipContribution>
+        return new List<Contribution>
         {
-             new MembershipContribution()
+             new Contribution()
                 {
                     Id = Guid.Parse("0d32dd18-4be0-4a8d-9187-741f6e98ade7"),
                     //ContributionName = "Mr Brown funeral",
@@ -86,7 +86,7 @@ public static class SeedData
                     DateOfContribution = new DateTime(2023, 01, 15),
                     MemberId = Guid.Parse("f854fea5-35bd-4db4-9dc7-175b92e0cdc8")
                 },
-                new MembershipContribution()
+                new Contribution()
                 {
                     Id = Guid.Parse("d61ff624-9498-4d9c-a008-8863e1fe540b"),
                     //ContributionName = "Bartelemy Stroke",
@@ -94,7 +94,7 @@ public static class SeedData
                     DateOfContribution = new DateTime(2024, 12, 12),
                     MemberId = Guid.Parse("6451870a-f428-48b4-a839-1635b8cfd98a")
                 },
-                new MembershipContribution()
+                new Contribution()
                 {
                     Id = Guid.Parse("c38aae83-415a-4817-a364-a0af9491a5dd"),
                     //ContributionName = "John Illness",

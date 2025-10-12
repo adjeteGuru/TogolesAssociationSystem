@@ -7,24 +7,24 @@ namespace TogoleseSolidarity.Infrastructure.Repositories;
 
 public class MembershipRepository(AppDbContext dbContext) : IMembershipRepository
 {
-    public async Task CreateMembership(MembershipContribution membership)
+    public async Task CreateMembership(Contribution membership)
     {
         if (membership is null)
         {
             return;
         }
-        await dbContext.MembershipContributions.AddAsync(membership);
+        await dbContext.Contributions.AddAsync(membership);
 
         await SaveChangesAsync();
     }
 
-    public async Task<IEnumerable<MembershipContribution>> GetContributionsAsync()
+    public async Task<IEnumerable<Contribution>> GetContributionsAsync()
     {
-        return await dbContext.MembershipContributions.ToListAsync();
+        return await dbContext.Contributions.ToListAsync();
     }
 
 
-    public async Task<IEnumerable<MembershipContribution>> GetMemberContributionsByIdAsync(Guid memberId)
+    public async Task<IEnumerable<Contribution>> GetMemberContributionsByIdAsync(Guid memberId)
     {
         if (memberId == Guid.Empty) return [];
 
@@ -38,17 +38,17 @@ public class MembershipRepository(AppDbContext dbContext) : IMembershipRepositor
         {
             return [];
         }
-        return await dbContext.MembershipContributions.Where(x => x.MemberId.Equals(member.Id)).ToListAsync();
+        return await dbContext.Contributions.Where(x => x.MemberId.Equals(member.Id)).ToListAsync();
     }
 
-    public async Task<MembershipContribution?> GetMembershipByIdAsync(Guid id)
+    public async Task<Contribution?> GetMembershipByIdAsync(Guid id)
     {
-        return await dbContext.MembershipContributions.FindAsync(id);
+        return await dbContext.Contributions.FindAsync(id);
     }
 
     public async Task MarkContributionAsPaidAsync(Guid contributionId)
     {
-        await dbContext.MembershipContributions
+        await dbContext.Contributions
             .Where(c => c.Id == contributionId)
             .ExecuteUpdateAsync(c => c.SetProperty(p => p.PaymentStatus, PaymentStatus.Paid));
     }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using TogoleseSolidarity.APP;
+using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -37,6 +38,10 @@ builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 });
 #endif
 
+builder.Services.AddTransient<DedupHttpMessageHandler>();
+     builder.Services.AddHttpClient("TogoleseSolidarity.API", client => client.BaseAddress = new Uri("https://localhost:7203/"))
+            .AddHttpMessageHandler<DedupHttpMessageHandler>();
+
 // Register the HttpClient for general use
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
 
@@ -46,6 +51,8 @@ builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
+
+builder.Services.AddScoped<AdminState>();
 
 builder.Services.AddMsalAuthentication(options =>
 {

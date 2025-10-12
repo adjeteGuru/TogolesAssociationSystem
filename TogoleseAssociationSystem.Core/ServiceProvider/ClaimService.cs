@@ -92,6 +92,40 @@ public class ClaimService(HttpClient httpClient, IAlertService alertService, ILo
         }
     }
 
+    public async Task<IEnumerable<ClaimReadDto>> GetClaimsAsync()
+    {
+        logger.LogInformation("Request received to get all claims.");
+        try
+        {
+            var token = await tokenProvider.RequestAccessToken();
+            if (token.TryGetToken(out var accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+            }
+            var httpResponse = await httpClient.GetAsync($"{ClaimUri}/all");
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                return Enumerable.Empty<ClaimReadDto>();
+            }
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var claims = JsonConvert.DeserializeObject<IEnumerable<ClaimReadDto>>(stringContent);
+            if (claims is null || !claims.Any())
+            {
+                alertService.ShowAlert("No claims found");
+                return Enumerable.Empty<ClaimReadDto>();
+            }
+            logger.LogInformation("Successfully retrieved {Count} claims.", claims.Count());
+            return claims;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting all claims.");
+            alertService.ShowAlert(ex.Message);
+            return Enumerable.Empty<ClaimReadDto>();
+        }
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
