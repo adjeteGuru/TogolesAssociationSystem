@@ -10,20 +10,35 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-#if DEBUG
-//Register these for development environment
-builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7203/") });
-builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
-{
-    client.BaseAddress = new Uri("https://localhost:7203/");
-}).AddHttpMessageHandler(sp =>
-{
-    return sp.GetRequiredService<AuthorizationMessageHandler>()
-        .ConfigureHandler(
-            authorizedUrls: new[] { "https://localhost:7203/" },
-            scopes: new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" });
-});
-#else
+//#if DEBUG
+////Register these for development environment
+//builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://localhost:7203/") });
+//builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
+//{
+//    client.BaseAddress = new Uri("https://localhost:7203/");
+//}).AddHttpMessageHandler(sp =>
+//{
+//    return sp.GetRequiredService<AuthorizationMessageHandler>()
+//        .ConfigureHandler(
+//            authorizedUrls: new[] { "https://localhost:7203/" },
+//            scopes: new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" });
+//});
+//#else
+////Register these for production environment
+//builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/") });
+//builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
+//{
+//    client.BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/");
+//}).AddHttpMessageHandler(sp =>
+//{
+//    return sp.GetRequiredService<AuthorizationMessageHandler>()
+//        .ConfigureHandler(
+//            authorizedUrls: ["https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/"],
+//            scopes: ["https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite"]);
+//});
+//#endif
+
+//use this
 //Register these for production environment
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/") });
 builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
@@ -36,7 +51,6 @@ builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
             authorizedUrls: ["https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/"],
             scopes: ["https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite"]);
 });
-#endif
 
 builder.Services.AddTransient<DedupHttpMessageHandler>();
      builder.Services.AddHttpClient("TogoleseSolidarity.API", client => client.BaseAddress = new Uri("https://localhost:7203/"))
