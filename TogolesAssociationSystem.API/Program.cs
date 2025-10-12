@@ -84,6 +84,12 @@ builder.Services.AddControllers(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
 //builder.Services.AddApplicationInsightsTelemetry();
+// Register Application Insights SDK so ASP.NET Core telemetry (requests, exceptions, dependencies) is collected.
+// Use the connection string from appsettings.json; this is preferred over setting InstrumentationKey.
+builder.Services.AddApplicationInsightsTelemetry(options =>
+{
+    options.ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"];
+});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -129,11 +135,11 @@ builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
 
 builder.Services.AddMemoryCache();
 
-#if DEBUG
-builder.Services.AddScoped<IMailService, LocalMailService>();
-#else
-builder.Services.AddScoped<IMailService, CloudMailService>();
-#endif
+//#if DEBUG
+//builder.Services.AddScoped<IMailService, LocalMailService>();
+//#else
+//builder.Services.AddScoped<IMailService, CloudMailService>();
+//#endif
 
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 builder.Services.AddAuthorization(options =>
@@ -157,10 +163,12 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
-// Register DbContext using runtime environment and fail fast if connection string is missing
-var connectionString = builder.Environment.IsDevelopment()
-    ? builder.Configuration.GetConnectionString("DefaultConnectionString")
-    : builder.Configuration.GetConnectionString("WebConnectionString");
+//// Register DbContext using runtime environment and fail fast if connection string is missing
+//var connectionString = builder.Environment.IsDevelopment()
+//    ? builder.Configuration.GetConnectionString("DefaultConnectionString")
+//    : builder.Configuration.GetConnectionString("WebConnectionString");
+var connectionString = builder.Configuration.GetConnectionString("WebConnectionString");
+
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -348,6 +356,31 @@ app.MapControllers();
 
 app.UseMiddleware<ExceptionHandlerMiddleware>();
 
-app.Run();
+try
+{
+    app.Run();
+}
+catch (Exception ex)
+{
+    // Ensure startup exceptions are visible in Azure stdout and any attached logs
+    Console.Error.WriteLine("Unhandled exception during application startup: " + ex);
+    try
+    {
+        Serilog.Log.Fatal(ex, "Host terminated unexpectedly");
+    }
+    catch
+    {
+        // ignore Serilog failures to avoid masking the original exception
+    }
+    throw;
+}
+finally
+{
+    try
+    {
+        Serilog.Log.CloseAndFlush();
+    }
+    catch { }
+}
 
-public partial class Program { }
+//public partial class Program { }
