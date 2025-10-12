@@ -17,7 +17,8 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 //var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" };
 
-var apiBaseAddress = "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
+//var apiBaseAddress = "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
+var apiBaseAddress = "https://togolesesolidarityapi-togodiasposolidarity-e5aqhjbkd4bxamfk.canadacentral-01.azurewebsites.net/";
 
 var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" };
 
