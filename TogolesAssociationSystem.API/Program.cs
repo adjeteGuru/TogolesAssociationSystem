@@ -30,15 +30,15 @@ using TogoleseSolidarity.Infrastructure.Database;
 using TogoleseSolidarity.Infrastructure.Repositories;
 
 
-Log.Logger = new LoggerConfiguration()
-    .MinimumLevel.Debug()
-    .WriteTo.Console()
-    .CreateLogger();
+//Log.Logger = new LoggerConfiguration()
+//    .MinimumLevel.Debug()
+//    .WriteTo.Console()
+//    .CreateLogger();
 
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.Logging.AddConsole();
+builder.Host.UseSerilog();
+//builder.Logging.AddConsole();
 
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 if (environment == Environments.Development)
@@ -157,6 +157,24 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
+// Register DbContext using runtime environment and fail fast if connection string is missing
+var connectionString = builder.Environment.IsDevelopment()
+    ? builder.Configuration.GetConnectionString("DefaultConnectionString")
+    : builder.Configuration.GetConnectionString("WebConnectionString");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Database connection string is not configured. " +
+        "Ensure ConnectionStrings:DefaultConnectionString (for Development) or ConnectionStrings:WebConnectionString (for Production) " +
+        "is present in your appsettings and that the __ASPNETCORE_ENVIRONMENT__ is set correctly.");
+}
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseSqlServer(connectionString);
+});
+
 // Register CORS policy to ensure preflight requests receive proper Access-Control-Allow-* headers
 builder.Services.AddCors(options =>
 {
@@ -267,11 +285,11 @@ builder.Services.AddSingleton(mapperConfig.CreateMapper());
 //});
 //#endif
 
-//Registering this DbContext connection string for production environment
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
-});
+////Registering this DbContext connection string for production environment
+//builder.Services.AddDbContext<AppDbContext>(options =>
+//{
+//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
+//});
 
 static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
 {
