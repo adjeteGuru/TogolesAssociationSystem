@@ -11,9 +11,13 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 // Centralize API config
-var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
-    ? "https://localhost:7203/"
-    : "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
+//var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
+//    ? "https://localhost:7203/"
+//    : "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
+
+//var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" };
+
+var apiBaseAddress = "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
 
 var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" };
 
