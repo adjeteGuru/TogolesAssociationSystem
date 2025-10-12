@@ -52,9 +52,16 @@ builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
             scopes: ["https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite"]);
 });
 
+//this for production only - deduplicate identical requests
 builder.Services.AddTransient<DedupHttpMessageHandler>();
-     builder.Services.AddHttpClient("TogoleseSolidarity.API", client => client.BaseAddress = new Uri("https://localhost:7203/"))
-            .AddHttpMessageHandler<DedupHttpMessageHandler>();
+builder.Services.AddHttpClient("TogoleseSolidarity.API", client => client.BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net"))
+       .AddHttpMessageHandler<DedupHttpMessageHandler>();
+
+
+////this for local testing only - deduplicate identical requests
+//builder.Services.AddTransient<DedupHttpMessageHandler>();
+//     builder.Services.AddHttpClient("TogoleseSolidarity.API", client => client.BaseAddress = new Uri("https://localhost:7203/"))
+//            .AddHttpMessageHandler<DedupHttpMessageHandler>();
 
 // Register the HttpClient for general use
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
