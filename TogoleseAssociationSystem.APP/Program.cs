@@ -18,25 +18,29 @@ var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
 var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" };
 
 // Optional: register dedup only in development
-if (builder.HostEnvironment.IsDevelopment())
-{
-    builder.Services.AddTransient<DedupHttpMessageHandler>();
-}
+//if (builder.HostEnvironment.IsDevelopment())
+//{
+//    builder.Services.AddTransient<DedupHttpMessageHandler>();
+//}
 
 // Register named HttpClient for the API with the AuthorizationMessageHandler
 builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 {
     client.BaseAddress = new Uri(apiBaseAddress);
-})
-// If you registered DedupHttpMessageHandler above and want it in the pipeline in development:
-#if DEBUG
-    .AddHttpMessageHandler<DedupHttpMessageHandler>()
-#endif
-    .AddHttpMessageHandler(sp =>
+}).AddHttpMessageHandler(sp =>
         sp.GetRequiredService<AuthorizationMessageHandler>().ConfigureHandler(
             authorizedUrls: new[] { apiBaseAddress },
             scopes: apiScopes
         ));
+//// If you registered DedupHttpMessageHandler above and want it in the pipeline in development:
+//#if DEBUG
+//    .AddHttpMessageHandler<DedupHttpMessageHandler>()
+//#endif
+//    .AddHttpMessageHandler(sp =>
+//        sp.GetRequiredService<AuthorizationMessageHandler>().ConfigureHandler(
+//            authorizedUrls: new[] { apiBaseAddress },
+//            scopes: apiScopes
+//        ));
 
 // Provide the default HttpClient via the factory so components that inject HttpClient get the named API client
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
