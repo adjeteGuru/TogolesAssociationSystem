@@ -64,7 +64,7 @@ else
     .WriteTo.ApplicationInsights(
         new TelemetryConfiguration
         {
-            ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
+            InstrumentationKey = builder.Configuration["ApplicationInsightsInstrumentationKey"]
         }, TelemetryConverter.Traces));
 }
 
