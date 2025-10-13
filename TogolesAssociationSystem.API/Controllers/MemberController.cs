@@ -3,6 +3,7 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Stripe;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
@@ -90,7 +91,7 @@ public class MemberController(
             logger.LogWarning("Error retrieving members. Error: {ErrorMessage}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
-    }
+    }   
 
     [HttpGet("all-members")]
     [ProducesResponseType(StatusCodes.Status200OK)]

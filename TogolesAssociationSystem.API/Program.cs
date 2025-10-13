@@ -163,12 +163,10 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
-//// Register DbContext using runtime environment and fail fast if connection string is missing
-//var connectionString = builder.Environment.IsDevelopment()
-//    ? builder.Configuration.GetConnectionString("DefaultConnectionString")
-//    : builder.Configuration.GetConnectionString("WebConnectionString");
-var connectionString = builder.Configuration.GetConnectionString("WebConnectionString");
-
+// Register DbContext using runtime environment and fail fast if connection string is missing
+var connectionString = builder.Environment.IsDevelopment()
+    ? builder.Configuration.GetConnectionString("DefaultConnectionString")
+    : builder.Configuration.GetConnectionString("WebConnectionString");
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -278,27 +276,6 @@ var mapperConfig = new MapperConfiguration(mc =>
 });
 builder.Services.AddSingleton(mapperConfig.CreateMapper());
 
-//#if DEBUG
-////Registering this DbContext connection string for local development
-//builder.Services.AddDbContext<AppDbContext>(options =>
-//{
-//    //consider using secrets uri from appsettings.json linked to keyvault to fetch the connection string
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
-//});
-//#else
-////Registering this DbContext connection string for production environment
-//builder.Services.AddDbContext<AppDbContext>(options =>
-//{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
-//});
-//#endif
-
-////Registering this DbContext connection string for production environment
-//builder.Services.AddDbContext<AppDbContext>(options =>
-//{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
-//});
-
 static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
 {
     using var client = new HttpClient { BaseAddress = new Uri(adB2CSettings.SignInMetadataAddress) };
@@ -356,31 +333,6 @@ app.MapControllers();
 
 app.UseMiddleware<ExceptionHandlerMiddleware>();
 
-try
-{
-    app.Run();
-}
-catch (Exception ex)
-{
-    // Ensure startup exceptions are visible in Azure stdout and any attached logs
-    Console.Error.WriteLine("Unhandled exception during application startup: " + ex);
-    try
-    {
-        Serilog.Log.Fatal(ex, "Host terminated unexpectedly");
-    }
-    catch
-    {
-        // ignore Serilog failures to avoid masking the original exception
-    }
-    throw;
-}
-finally
-{
-    try
-    {
-        Serilog.Log.CloseAndFlush();
-    }
-    catch { }
-}
+app.Run();
 
 public partial class Program { }

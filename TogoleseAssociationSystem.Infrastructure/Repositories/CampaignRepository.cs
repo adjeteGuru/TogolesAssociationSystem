@@ -95,6 +95,8 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             CampaignName = purposeNameTrimmed,
             Description = contributionPurpose.Description,
             StartDate = contributionPurpose.StartDate,
+            EndDate = contributionPurpose.EndDate,
+            ClaimType = contributionPurpose.ClaimType,
             Status = Status.Opened,
             Contributions = new List<Contribution>()
         };
