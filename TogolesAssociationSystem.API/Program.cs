@@ -65,7 +65,7 @@ else
     .WriteTo.ApplicationInsights(
         new TelemetryConfiguration
         {
-            InstrumentationKey = builder.Configuration["ApplicationInsightsInstrumentationKey"]
+            ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
         }, TelemetryConverter.Traces));
 }
 
@@ -92,10 +92,10 @@ builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
 //builder.Services.AddApplicationInsightsTelemetry();
 // Register Application Insights SDK so ASP.NET Core telemetry (requests, exceptions, dependencies) is collected.
 // Use the connection string from appsettings.json; this is preferred over setting InstrumentationKey.
-builder.Services.AddApplicationInsightsTelemetry(options =>
-{
-    options.ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"];
-});
+//builder.Services.AddApplicationInsightsTelemetry(options =>
+//{
+//    options.ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"];
+//});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -309,13 +309,26 @@ static void AddSwaggerXmlComments(SwaggerGenOptions options)
 var app = builder.Build();
 var apiVersionDescriptionProvider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
 
-app.UseForwardedHeaders();
-
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
+    app.UseDeveloperExceptionPage();
+}
 
-    app.UseSwaggerUI(setupAction =>
+// Make the custom exception middleware one of the first middlewares
+app.UseForwardedHeaders();
+
+//TODO: add health check endpoint middleware here
+
+app.UseMiddleware<ExceptionHandlerMiddleware>();
+
+
+//app.UseForwardedHeaders();
+
+//if (app.Environment.IsDevelopment())
+//{
+//    app.UseSwagger();
+
+app.UseSwaggerUI(setupAction =>
     {
         foreach (var description in apiVersionDescriptionProvider.ApiVersionDescriptions)
         {
@@ -324,7 +337,7 @@ if (app.Environment.IsDevelopment())
                 description.GroupName.ToUpperInvariant());
         }
     });
-}
+//}
 
 app.UseHttpsRedirection();
 app.UseRouting();
@@ -336,8 +349,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
-app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 app.Run();
 

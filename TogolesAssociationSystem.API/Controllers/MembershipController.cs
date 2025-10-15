@@ -117,8 +117,10 @@ public class MembershipController(
 
             logger.LogInformation("Membership contribution is created successfully for member id: {MemberId}.", member.Id);
 
-            var successUrl = $"https://localhost:7031/payment-success/{membership.Id}";
-            var cancelUrl = "https://localhost:7031/payment-failure?status=failure";
+            //var successUrl = $"https://localhost:7031/payment-success/{membership.Id}";
+            //var cancelUrl = "https://localhost:7031/payment-failure?status=failure";
+            var successUrl = $"https://red-water-08711f00f.6.azurestaticapps.net/payment-success/{membership.Id}";
+            var cancelUrl = "https://red-water-08711f00f.6.azurestaticapps.net/payment-failure?status=failure";
 
             var paymentSession = await paymentService.CreateCheckoutSession(
                 membershipToAdd.Amount,
