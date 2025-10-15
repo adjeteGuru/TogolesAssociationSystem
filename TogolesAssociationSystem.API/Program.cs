@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -30,14 +31,14 @@ using TogoleseSolidarity.Infrastructure.Database;
 using TogoleseSolidarity.Infrastructure.Repositories;
 
 
-//Log.Logger = new LoggerConfiguration()
-//    .MinimumLevel.Debug()
-//    .WriteTo.Console()
-//    .CreateLogger();
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
+    .WriteTo.Console()
+    .CreateLogger();
 
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Host.UseSerilog();
+//builder.Host.UseSerilog();
 //builder.Logging.AddConsole();
 
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
@@ -73,13 +74,18 @@ var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureA
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
 builder.Services.AddControllers(options =>
-    {
+{
+    // ensure API returns 406 Not Acceptable when requested media type not supported
     options.ReturnHttpNotAcceptable = true;
-}).AddJsonOptions(options =>
-  {
-      options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
-      options.JsonSerializerOptions.WriteIndented = true;
-    });
+
+    // Apply [Produces("application/json")] globally so controllers don't need to decorate themselves.
+    options.Filters.Add(new ProducesAttribute("application/json"));
+})
+     .AddJsonOptions(options =>
+     {
+         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
+         options.JsonSerializerOptions.WriteIndented = true;
+     });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
