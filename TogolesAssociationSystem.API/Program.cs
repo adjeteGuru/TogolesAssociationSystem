@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Tokens;
@@ -30,14 +31,14 @@ using TogoleseSolidarity.Infrastructure.Database;
 using TogoleseSolidarity.Infrastructure.Repositories;
 
 
-//Log.Logger = new LoggerConfiguration()
-//    .MinimumLevel.Debug()
-//    .WriteTo.Console()
-//    .CreateLogger();
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
+    .WriteTo.Console()
+    .CreateLogger();
 
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Host.UseSerilog();
+//builder.Host.UseSerilog();
 //builder.Logging.AddConsole();
 
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
@@ -64,7 +65,7 @@ else
     .WriteTo.ApplicationInsights(
         new TelemetryConfiguration
         {
-            InstrumentationKey = builder.Configuration["ApplicationInsightsInstrumentationKey"]
+            ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
         }, TelemetryConverter.Traces));
 }
 
@@ -73,23 +74,28 @@ var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureA
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
 builder.Services.AddControllers(options =>
-    {
+{
+    // ensure API returns 406 Not Acceptable when requested media type not supported
     options.ReturnHttpNotAcceptable = true;
-}).AddJsonOptions(options =>
-  {
-      options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
-      options.JsonSerializerOptions.WriteIndented = true;
-    });
+
+    // Apply [Produces("application/json")] globally so controllers don't need to decorate themselves.
+    options.Filters.Add(new ProducesAttribute("application/json"));
+})
+     .AddJsonOptions(options =>
+     {
+         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
+         options.JsonSerializerOptions.WriteIndented = true;
+     });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
 //builder.Services.AddApplicationInsightsTelemetry();
 // Register Application Insights SDK so ASP.NET Core telemetry (requests, exceptions, dependencies) is collected.
 // Use the connection string from appsettings.json; this is preferred over setting InstrumentationKey.
-builder.Services.AddApplicationInsightsTelemetry(options =>
-{
-    options.ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"];
-});
+//builder.Services.AddApplicationInsightsTelemetry(options =>
+//{
+//    options.ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"];
+//});
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -163,12 +169,10 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
-//// Register DbContext using runtime environment and fail fast if connection string is missing
-//var connectionString = builder.Environment.IsDevelopment()
-//    ? builder.Configuration.GetConnectionString("DefaultConnectionString")
-//    : builder.Configuration.GetConnectionString("WebConnectionString");
-var connectionString = builder.Configuration.GetConnectionString("WebConnectionString");
-
+// Register DbContext using runtime environment and fail fast if connection string is missing
+var connectionString = builder.Environment.IsDevelopment()
+    ? builder.Configuration.GetConnectionString("DefaultConnectionString")
+    : builder.Configuration.GetConnectionString("WebConnectionString");
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -278,27 +282,6 @@ var mapperConfig = new MapperConfiguration(mc =>
 });
 builder.Services.AddSingleton(mapperConfig.CreateMapper());
 
-//#if DEBUG
-////Registering this DbContext connection string for local development
-//builder.Services.AddDbContext<AppDbContext>(options =>
-//{
-//    //consider using secrets uri from appsettings.json linked to keyvault to fetch the connection string
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnectionString"));
-//});
-//#else
-////Registering this DbContext connection string for production environment
-//builder.Services.AddDbContext<AppDbContext>(options =>
-//{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
-//});
-//#endif
-
-////Registering this DbContext connection string for production environment
-//builder.Services.AddDbContext<AppDbContext>(options =>
-//{
-//    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
-//});
-
 static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
 {
     using var client = new HttpClient { BaseAddress = new Uri(adB2CSettings.SignInMetadataAddress) };
@@ -326,13 +309,26 @@ static void AddSwaggerXmlComments(SwaggerGenOptions options)
 var app = builder.Build();
 var apiVersionDescriptionProvider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
 
-app.UseForwardedHeaders();
-
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
+    app.UseDeveloperExceptionPage();
+}
 
-    app.UseSwaggerUI(setupAction =>
+// Make the custom exception middleware one of the first middlewares
+app.UseForwardedHeaders();
+
+//TODO: add health check endpoint middleware here
+
+app.UseMiddleware<ExceptionHandlerMiddleware>();
+
+
+//app.UseForwardedHeaders();
+
+//if (app.Environment.IsDevelopment())
+//{
+//    app.UseSwagger();
+
+app.UseSwaggerUI(setupAction =>
     {
         foreach (var description in apiVersionDescriptionProvider.ApiVersionDescriptions)
         {
@@ -341,7 +337,7 @@ if (app.Environment.IsDevelopment())
                 description.GroupName.ToUpperInvariant());
         }
     });
-}
+//}
 
 app.UseHttpsRedirection();
 app.UseRouting();
@@ -354,33 +350,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.UseMiddleware<ExceptionHandlerMiddleware>();
-
-try
-{
-    app.Run();
-}
-catch (Exception ex)
-{
-    // Ensure startup exceptions are visible in Azure stdout and any attached logs
-    Console.Error.WriteLine("Unhandled exception during application startup: " + ex);
-    try
-    {
-        Serilog.Log.Fatal(ex, "Host terminated unexpectedly");
-    }
-    catch
-    {
-        // ignore Serilog failures to avoid masking the original exception
-    }
-    throw;
-}
-finally
-{
-    try
-    {
-        Serilog.Log.CloseAndFlush();
-    }
-    catch { }
-}
+app.Run();
 
 public partial class Program { }
