@@ -80,12 +80,11 @@ builder.Services.AddControllers(options =>
 
     // Apply [Produces("application/json")] globally so controllers don't need to decorate themselves.
     options.Filters.Add(new ProducesAttribute("application/json"));
-})
-     .AddJsonOptions(options =>
-     {
-         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
-         options.JsonSerializerOptions.WriteIndented = true;
-     });
+}).AddJsonOptions(options =>
+  {
+      options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
+      options.JsonSerializerOptions.WriteIndented = true;
+  });
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
