@@ -17,7 +17,6 @@ namespace TogoleseSolidarity.API.Controllers;
 public class MemberController(
     IMemberService memberService,
     IMembershipService membershipService,
-    ICampaignService contributionPurposeService,
     IClaimService claimService,
     IMapper mapper,
     ILogger<MemberController> logger) : ControllerBase

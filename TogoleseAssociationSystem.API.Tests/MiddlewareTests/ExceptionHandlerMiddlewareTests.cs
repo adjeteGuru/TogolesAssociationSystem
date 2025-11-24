@@ -1,18 +1,14 @@
 ﻿using FluentAssertions;
 using FluentAssertions.Execution;
 using FluentValidation;
-using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Moq;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using TogoleseSolidarity.API.Constants;
 using TogoleseSolidarity.API.Exceptions;
 using TogoleseSolidarity.API.Middleware;
-using TogoleseSolidarity.API.Tests.Extensions;
 using Xunit;
 
 namespace TogoleseSolidarity.API.Tests.MiddlewareTests;
@@ -31,7 +27,7 @@ public class ExceptionHandlerMiddlewareTests
     [Fact]
     public async Task Invoke_WhenCalled_ShouldCallNext()
     {
-       var requestDelegate = new Mock<RequestDelegate>();
+        var requestDelegate = new Mock<RequestDelegate>();
 
         var sut = Setup(requestDelegate.Object, out var context);
 

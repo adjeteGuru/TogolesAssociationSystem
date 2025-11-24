@@ -78,9 +78,4 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         }
         return member;
     }
-
-    //public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
-    //{
-    //    await memberRepository.UpdateContributionStatusAsync(contribution);
-    //}
 }

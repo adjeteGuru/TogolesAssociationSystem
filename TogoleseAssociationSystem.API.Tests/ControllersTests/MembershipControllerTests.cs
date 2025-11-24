@@ -1,170 +1,335 @@
-//using Xunit;
-//using Moq;
-//using Microsoft.Extensions.Logging;
-//using AutoMapper;
-//using Microsoft.AspNetCore.Mvc;
-//using System;
-//using System.Collections.Generic;
-//using System.Threading.Tasks;
-//using TogoleseSolidarity.API.Controllers;
-//using TogoleseSolidarity.Application.DTOs;
-//using TogoleseSolidarity.Domain.Interfaces;
-//using TogoleseSolidarity.Domain.Entities;
-//using TogoleseSolidarity.Application.Services;
-//using Microsoft.Extensions.Options;
-//using TogoleseSolidarity.Application.Configurations;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Moq;
+using Stripe;
+using Stripe.Checkout;
+using TogoleseSolidarity.API.Controllers;
+using TogoleseSolidarity.Application.Configurations;
+using TogoleseSolidarity.Application.DTOs;
+using TogoleseSolidarity.Domain.Entities;
+using TogoleseSolidarity.Domain.Interfaces;
+using Xunit;
 
-//namespace TogoleseSolidarity.API.Tests.ControllersTests;
+namespace TogoleseSolidarity.API.Tests.ControllersTests;
 
-//public class MembershipControllerTests
-//{
-//    private readonly Mock<IMemberService> _memberServiceMock;
-//    private readonly Mock<IMapper> _mapperMock;
-//    private readonly Mock<IStripePaymentService> _stripePaymentService;
-//    private readonly Mock<ILogger<MembershipController>> _loggerMock;
-//    private readonly MembershipController _controller;
-//    private readonly IOptionsSnapshot<StripeSettings> _stripeSettings;
+public class MembershipControllerTests
+{
+    private readonly Mock<IMemberService> _memberServiceMock;
+    private readonly Mock<IMembershipService> _membershipServiceMock;
+    private readonly Mock<ICampaignService> _campaignServiceMock;
+    private readonly Mock<ILogger<MembershipController>> _loggerMock;
+    private readonly Mock<IStripePaymentService> _paymentServiceMock;
+    private readonly Mock<IOptionsSnapshot<StripeSettings>> _optionsMock;
 
-//    public MembershipControllerTests()
-//    {
-//        _memberServiceMock = new Mock<IMemberService>();
-//        _mapperMock = new Mock<IMapper>();
-//        _loggerMock = new Mock<ILogger<MembershipController>>();
-//        _controller = new MembershipController(_memberServiceMock.Object, _mapperMock.Object, _loggerMock.Object, _stripePaymentService.Object, _stripeSettings);
-//    }
+    public MembershipControllerTests()
+    {
+        _memberServiceMock = new Mock<IMemberService>();
+        _membershipServiceMock = new Mock<IMembershipService>();
+        _campaignServiceMock = new Mock<ICampaignService>();
+        _loggerMock = new Mock<ILogger<MembershipController>>();
+        _paymentServiceMock = new Mock<IStripePaymentService>();
+        _optionsMock = new Mock<IOptionsSnapshot<StripeSettings>>();
+        _optionsMock.Setup(o => o.Value).Returns(new StripeSettings { WebhookSecret = "whsec_test" });
+    }
 
-//    [Fact]
-//    public async Task GetMembershipById_ReturnsOk_WhenMembershipExists()
-//    {
-//        var id = Guid.NewGuid();
-//        var membership = new MembershipContribution();
-//        var membershipDto = new MembershipContributionReadDto { Id = id };
+    [Fact]
+    public async Task GetMembershipById_ReturnsNotFound_WhenMembershipNotFound()
+    {
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//        _memberServiceMock.Setup(s => s.GetMembershipByIdAsync(id)).ReturnsAsync(membership);
-//        _mapperMock.Setup(m => m.Map<MembershipContributionReadDto>(membership)).Returns(membershipDto);
+        _membershipServiceMock.Setup(s => s.GetMembershipByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Contribution)null);
 
-//        var result = await _controller.GetMembershipById(id);
+        var result = await controller.GetMembershipById(Guid.NewGuid());
 
-//        var okResult = Assert.IsType<OkObjectResult>(result);
-//        Assert.Equal(membershipDto, okResult.Value);
-//    }
+        Assert.IsType<NotFoundResult>(result.Result);
+    }
 
-//    [Fact]
-//    public async Task GetMembershipById_ReturnsNotFound_WhenMembershipDoesNotExist()
-//    {
-//        var id = Guid.NewGuid();
-//        _memberServiceMock.Setup(s => s.GetMembershipByIdAsync(id)).ReturnsAsync((MembershipContribution)null);
+    [Fact]
+    public async Task GetMembershipById_ReturnsOk_WhenMembershipFound()
+    {
+        var membership = new Contribution { Id = Guid.NewGuid() };
+        _membershipServiceMock.Setup(s => s.GetMembershipByIdAsync(membership.Id)).ReturnsAsync(membership);
 
-//        var result = await _controller.GetMembershipById(id);
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//        Assert.IsType<NotFoundResult>(result);
-//    }
+        var result = await controller.GetMembershipById(membership.Id);
 
-//    [Fact]
-//    public async Task GetMembershipById_ReturnsServerError_OnException()
-//    {
-//        var id = Guid.NewGuid();
-//        _memberServiceMock.Setup(s => s.GetMembershipByIdAsync(id)).ThrowsAsync(new Exception());
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Equal(membership, ok.Value);
+    }
 
-//        var result = await _controller.GetMembershipById(id);
+    [Fact]
+    public async Task GetMembershipById_ReturnsInternalServerError_OnException()
+    {
+        _membershipServiceMock.Setup(s => s.GetMembershipByIdAsync(It.IsAny<Guid>())).ThrowsAsync(new Exception("Test"));
 
-//        var objectResult = Assert.IsType<ObjectResult>(result);
-//        Assert.Equal(500, objectResult.StatusCode);
-//    }
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//    [Fact]
-//    public async Task CreateMembershipAsync_ReturnsCreated_WhenMemberExists()
-//    {
-//        var membershipToAdd = new MembershipContributionToAdd
-//        {
-//            MemberFirstName = "John",
-//            MemberLastName = "Doe"
-//        };
-//        var member = new Member { Id = Guid.NewGuid(), FirstName = "John", LastName = "Doe" };
-//        var membership = new MembershipContribution() { Id = Guid.NewGuid(), MemberId = member.Id };
+        var result = await controller.GetMembershipById(Guid.NewGuid());
 
-//        // Simulate ConvertToDto methods
-//        var memberToFetch = new MemberToAdd { FirstName = "John", LastName = "Doe" };
-//        _memberServiceMock.Setup(s => s.RetrieveMember("John", "Doe")).ReturnsAsync(member);
+        var objectResult = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+    }
 
-//        // Simulate extension method ConvertToDto
-//        // You may need to adjust this if ConvertToDto is not static
-//        // For now, assume it returns a MembershipContribution
-//        // If not, use a helper or mock extension
+    [Fact]
+    public async Task CreateMembershipAsync_ReturnsBadRequest_WhenInputInvalid()
+    {
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//        _memberServiceMock.Setup(s => s.CreateMembership(It.IsAny<MembershipContribution>())).Returns(Task.CompletedTask);
+        var result = await controller.CreateMembershipAsync(null);
 
-//        var result = await _controller.CreateMembershipAsync(membershipToAdd);
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Equal("Invalid membership contribution data.", badRequest.Value);
+    }
 
-//        var createdResult = Assert.IsType<CreatedAtActionResult>(result);
-//        Assert.Equal(nameof(_controller.GetMembershipById), createdResult.ActionName);
-//    }
+    [Fact]
+    public async Task CreateMembershipAsync_ReturnsNotFound_WhenMemberNotFound()
+    {
+        var dto = new ContributionToAdd
+        {
+            MemberFirstName = "John",
+            MemberLastName = "Doe",
+            CampaignId = Guid.NewGuid(),
+            Amount = 100
+        };
+        _memberServiceMock.Setup(s => s.RetrieveMember("John", "Doe")).ReturnsAsync((Member)null);
 
-//    [Fact]
-//    public async Task CreateMembershipAsync_ReturnsNotFound_WhenMemberDoesNotExist()
-//    {
-//        var membershipToAdd = new MembershipContributionToAdd
-//        {
-//            MemberFirstName = "Jane",
-//            MemberLastName = "Smith"
-//        };
-//        var memberToFetch = new MemberToAdd { FirstName = "Jane", LastName = "Smith" };
-//        _memberServiceMock.Setup(s => s.RetrieveMember("Jane", "Smith")).ReturnsAsync((Member)null);
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//        var result = await _controller.CreateMembershipAsync(membershipToAdd);
+        var result = await controller.CreateMembershipAsync(dto);
 
-//        Assert.IsType<NotFoundResult>(result);
-//    }
+        var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
+        Assert.Equal("Member not found.", notFound.Value);
+    }
 
-//    [Fact]
-//    public async Task CreateMembershipAsync_ReturnsServerError_OnException()
-//    {
-//        var membershipToAdd = new MembershipContributionToAdd
-//        {
-//            MemberFirstName = "Error",
-//            MemberLastName = ("test")
-//        };
-//        _memberServiceMock.Setup(s => s.RetrieveMember(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception());
+    [Fact]
+    public async Task CreateMembershipAsync_ReturnsBadRequest_WhenCampaignNotFound()
+    {
+        var dto = new ContributionToAdd
+        {
+            MemberFirstName = "John",
+            MemberLastName = "Doe",
+            CampaignId = Guid.NewGuid(),
+            Amount = 100
+        };
+        var member = new Member { Id = Guid.NewGuid(), FirstName = "John", LastName = "Doe" };
+        _memberServiceMock.Setup(s => s.RetrieveMember("John", "Doe")).ReturnsAsync(member);
+        _campaignServiceMock.Setup(s => s.GetCampaignByIdAsync(dto.CampaignId)).ReturnsAsync((Campaign)null);
 
-//        var result = await _controller.CreateMembershipAsync(membershipToAdd);
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//        var objectResult = Assert.IsType<ObjectResult>(result);
-//        Assert.Equal(500, objectResult.StatusCode);
-//    }
+        var result = await controller.CreateMembershipAsync(dto);
 
-//    [Fact]
-//    public async Task GetAllMembershipsAsync_ReturnsOk_WhenMembershipsExist()
-//    {
-//        var memberships = new List<MembershipContribution> { new MembershipContribution() { Id = Guid.NewGuid() } };
-//        var membershipsDtos = new List<MembershipContributionReadDto> { new MembershipContributionReadDto { Id = memberships[0].Id } };
+        Assert.IsType<BadRequestResult>(result.Result);
+    }
 
-//        _memberServiceMock.Setup(s => s.GetContributionsAsync()).ReturnsAsync(memberships);
-//        _mapperMock.Setup(m => m.Map<IEnumerable<MembershipContributionReadDto>>(memberships)).Returns(membershipsDtos);
+    [Fact]
+    public async Task CreateMembershipAsync_ReturnsBadRequest_WhenPaymentSessionFails()
+    {
+        var dto = new ContributionToAdd
+        {
+            MemberFirstName = "John",
+            MemberLastName = "Doe",
+            CampaignId = Guid.NewGuid(),
+            Amount = 100,
+            DateOfContribution = DateTime.UtcNow
+        };
+        var member = new Member { Id = Guid.NewGuid(), FirstName = "John", LastName = "Doe" };
+        var campaign = new Campaign { CampaignName = "Test Campaign" };
+        _memberServiceMock.Setup(s => s.RetrieveMember("John", "Doe")).ReturnsAsync(member);
+        _campaignServiceMock.Setup(s => s.GetCampaignByIdAsync(dto.CampaignId)).ReturnsAsync(campaign);
+        _paymentServiceMock.Setup(s => s.CreateCheckoutSession(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync((Session)null);
 
-//        var result = await _controller.GetAllMembershipsAsync();
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//        var okResult = Assert.IsType<OkObjectResult>(result);
-//        Assert.Equal(membershipsDtos, okResult.Value);
-//    }
+        var result = await controller.CreateMembershipAsync(dto);
 
-//    [Fact]
-//    public async Task GetAllMembershipsAsync_ReturnsNotFound_WhenNoMembershipsExist()
-//    {
-//        _memberServiceMock.Setup(s => s.GetContributionsAsync()).ReturnsAsync(new List<MembershipContribution>());
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Equal("Payment could not be processed.", badRequest.Value);
+    }
 
-//        var result = await _controller.GetAllMembershipsAsync();
+    [Fact]
+    public async Task CreateMembershipAsync_ReturnsCreatedAtAction_WhenSuccess()
+    {
+        var dto = new ContributionToAdd
+        {
+            MemberFirstName = "John",
+            MemberLastName = "Doe",
+            CampaignId = Guid.NewGuid(),
+            Amount = 100,
+            DateOfContribution = DateTime.UtcNow
+        };
+        var member = new Member { Id = Guid.NewGuid(), FirstName = "John", LastName = "Doe" };
+        var campaign = new Campaign { CampaignName = "Test Campaign" };
+        var session = new Session { Id = "sess_123", Url = "https://stripe.com/session" };
+        _memberServiceMock.Setup(s => s.RetrieveMember("John", "Doe")).ReturnsAsync(member);
+        _campaignServiceMock.Setup(s => s.GetCampaignByIdAsync(dto.CampaignId)).ReturnsAsync(campaign);
+        _paymentServiceMock.Setup(s => s.CreateCheckoutSession(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(session);
 
-//        Assert.IsType<NotFoundResult>(result);
-//    }
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
 
-//    [Fact]
-//    public async Task GetAllMembershipsAsync_ReturnsServerError_OnException()
-//    {
-//        _memberServiceMock.Setup(s => s.GetContributionsAsync()).ThrowsAsync(new Exception("test"));
+        var result = await controller.CreateMembershipAsync(dto);
 
-//        var result = await _controller.GetAllMembershipsAsync();
+        var created = Assert.IsType<CreatedAtActionResult>(result.Result);
+        Assert.Equal(nameof(MembershipController.GetMembershipById), created.ActionName);
+        var returnedDto = Assert.IsType<ContributionReadDto>(created.Value);
+        Assert.Equal(session.Url, returnedDto.PaymentUrl);
+    }
 
-//        var objectResult = Assert.IsType<ObjectResult>(result);
-//        Assert.Equal(500, objectResult.StatusCode);
-//    }
-//}
+    [Fact]
+    public async Task CreateMembershipAsync_ReturnsInternalServerError_OnException()
+    {
+        var dto = new ContributionToAdd
+        {
+            MemberFirstName = "John",
+            MemberLastName = "Doe",
+            CampaignId = Guid.NewGuid(),
+            Amount = 100
+        };
+        _memberServiceMock.Setup(s => s.RetrieveMember(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test"));
+
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
+
+        var result = await controller.CreateMembershipAsync(dto);
+
+        var objectResult = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAllMembershipsAsync_ReturnsNotFound_WhenNoMemberships()
+    {
+        _membershipServiceMock.Setup(s => s.GetContributionsAsync()).ReturnsAsync(new List<Contribution>());
+
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
+
+        var result = await controller.GetAllMembershipsAsync();
+
+        Assert.IsType<NotFoundResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task GetAllMembershipsAsync_ReturnsOk_WhenMembershipsExist()
+    {
+        var memberships = new List<Contribution> { new Contribution { Id = Guid.NewGuid() } };
+        _membershipServiceMock.Setup(s => s.GetContributionsAsync()).ReturnsAsync(memberships);
+
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
+
+        var result = await controller.GetAllMembershipsAsync();
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Equal(memberships, ok.Value);
+    }
+
+    [Fact]
+    public async Task GetAllMembershipsAsync_ReturnsInternalServerError_OnException()
+    {
+        _membershipServiceMock.Setup(s => s.GetContributionsAsync()).ThrowsAsync(new Exception("Test"));
+
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
+
+        var result = await controller.GetAllMembershipsAsync();
+
+        var objectResult = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+    }
+
+    [Fact]
+    public async Task Post_CreateWebhook_ReturnsOk()
+    {
+        var dto = new ContributionToUpdate { Id = Guid.NewGuid() };
+
+        _membershipServiceMock.Setup(s => s.MarkContributionAsPaidAsync(dto.Id)).Returns(Task.CompletedTask);
+
+        var controller = new MembershipController(
+            _memberServiceMock.Object,
+            _membershipServiceMock.Object,
+            _campaignServiceMock.Object,
+            _loggerMock.Object,
+            _paymentServiceMock.Object,
+            _optionsMock.Object);
+
+        var result = await controller.Post(dto);
+
+        Assert.IsType<OkResult>(result);
+    }
+}
