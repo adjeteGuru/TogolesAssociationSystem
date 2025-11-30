@@ -50,14 +50,14 @@ if (environment == Environments.Development)
 }
 else
 {
-    //var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
-    //if (string.IsNullOrWhiteSpace(keyVaultUri))
-    //{
-    //    throw new ArgumentNullException("KeyVault:VaultUri");
-    //}
+    var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
+    if (string.IsNullOrWhiteSpace(keyVaultUri))
+    {
+        throw new ArgumentNullException("KeyVault:VaultUri");
+    }
 
-    //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
-    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+    var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
+    builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
     builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
     .MinimumLevel.Debug()
@@ -72,6 +72,7 @@ else
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
+
 
 builder.Services.AddControllers(options =>
 {
@@ -121,6 +122,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+builder.Services.Configure<AzureAdSettings>(builder.Configuration.GetSection("AzureAd"));
+builder.Services.Configure<KeyvaultSettings>(builder.Configuration.GetSection("KeyVault"));
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

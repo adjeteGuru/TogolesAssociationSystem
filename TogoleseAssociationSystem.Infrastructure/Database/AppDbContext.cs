@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Claim> Claims { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
     public DbSet<UnpaidContributionLog> UnpaidContributionLogs { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

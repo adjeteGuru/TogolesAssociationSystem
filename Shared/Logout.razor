@@ -1,0 +1,12 @@
+@inject TogoleseSolidarity.APP.Services.IAuthService AuthService
+@inject NavigationManager Navigation
+
+<button @onclick="Logout">Logout</button>
+
+@code {
+    private async Task Logout()
+    {
+        await AuthService.LogoutAsync();
+        Navigation.NavigateTo("/login");
+    }
+}

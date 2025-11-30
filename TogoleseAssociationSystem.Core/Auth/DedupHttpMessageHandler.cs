@@ -2,7 +2,7 @@
 using System.Net;
 using System.Text;
 
-namespace TogoleseSolidarity.APP.Services;
+namespace TogoleseSolidarity.Core.Auth;
 
 public sealed class DedupHttpMessageHandler : DelegatingHandler
 {

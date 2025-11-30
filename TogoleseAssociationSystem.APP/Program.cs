@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using TogoleseSolidarity.APP;
 using TogoleseSolidarity.APP.Services;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -17,11 +19,6 @@ var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
 
 var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" };
 
-//var apiBaseAddress = "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
-//var apiBaseAddress = "https://togolesesolidarityapi-togodiasposolidarity-e5aqhjbkd4bxamfk.canadacentral-01.azurewebsites.net/";
-//var apiBaseAddress = "https://togolesesolidarityapi-togodiasposolidarity-e5aqhjbkd4bxamfk.canadacentral-01.azurewebsites.net/";
-//var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Solidarity-API/User.ReadWrite" };
-
 // Optional: register dedup only in development
 //if (builder.HostEnvironment.IsDevelopment())
 //{
@@ -29,14 +26,12 @@ var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Sol
 //}
 
 // Register named HttpClient for the API with the AuthorizationMessageHandler
+builder.Services.AddTransient<CustomAuthorizationMessageHandler>();
 builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 {
     client.BaseAddress = new Uri(apiBaseAddress);
-}).AddHttpMessageHandler(sp =>
-        sp.GetRequiredService<AuthorizationMessageHandler>().ConfigureHandler(
-            authorizedUrls: new[] { apiBaseAddress },
-            scopes: apiScopes
-        ));
+}).AddHttpMessageHandler<CustomAuthorizationMessageHandler>();
+
 //// If you registered DedupHttpMessageHandler above and want it in the pipeline in development:
 //#if DEBUG
 //    .AddHttpMessageHandler<DedupHttpMessageHandler>()
@@ -59,11 +54,8 @@ builder.Services.AddScoped<IAlertService, AlertService>();
 
 builder.Services.AddScoped<AdminState>();
 
-builder.Services.AddMsalAuthentication(options =>
-{
-    options.ProviderOptions.Authentication.Authority = builder.Configuration["AzureAdB2C:Instance"] + builder.Configuration["AzureAdB2C:SignUpSignInPolicyId"];
-    options.ProviderOptions.Authentication.ClientId = builder.Configuration["AzureAdB2C:ClientId"];
-    options.ProviderOptions.DefaultAccessTokenScopes.Add(apiScopes[0]);
-});
+// Add this line before builder.Build()
+builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
+builder.Services.AddAuthorizationCore();
 
 await builder.Build().RunAsync();
