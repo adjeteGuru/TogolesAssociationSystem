@@ -42,11 +42,30 @@ var builder = WebApplication.CreateBuilder(args);
 //builder.Logging.AddConsole();
 
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
+
 if (environment == Environments.Development)
 {
     builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
     .MinimumLevel.Debug()
     .WriteTo.Console());
+
+    ////// Configure SecretClient with DefaultAzureCredential
+    //builder.Services.AddSingleton(_ =>
+    //{
+    //    var vaultUri = new Uri(builder.Configuration["KeyVault:VaultUri"]);
+    //    return new SecretClient(vaultUri, new DefaultAzureCredential());
+    //});
+
+    //// Get VaultUri from config
+    //string vaultUri = builder.Configuration["KeyVault:VaultUri"];
+
+    //var secretClient = new SecretClient(new Uri(vaultUri), new DefaultAzureCredential());
+    ////// Example: retrieve a secret
+    //KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
+    //secretValue = secret.Value;
+    
+    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 }
 else
 {
@@ -56,8 +75,8 @@ else
         throw new ArgumentNullException("KeyVault:VaultUri");
     }
 
-    var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
-    builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+    //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
+    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
     builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
     .MinimumLevel.Debug()
@@ -69,7 +88,7 @@ else
         }, TelemetryConverter.Traces));
 }
 
-var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
+//var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
@@ -97,28 +116,29 @@ builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
 //    options.ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"];
 //});
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.Authority = azureAdB2CConfig.Authority;
-        options.Audience = azureAdB2CConfig.ClientId;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuers = new[]
-            {
-                // policies issuers
-                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.SignUpSignInPolicyId}/v2.0/",
-                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.ResetPasswordPolicyId}/v2.0/",
-                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.EditProfilePolicyId}/v2.0/",
-                $"https://togolesesolidarity.b2clogin.com/{azureAdB2CConfig.TenantId}/v2.0/"
-            },
-            ValidateAudience = true,
-            ValidAudience = azureAdB2CConfig.ClientId,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true
-        };
-    });
+//REVIOUS B2C COMMENT OUT
+//builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+//    .AddJwtBearer(options =>
+//    {
+//        options.Authority = azureAdB2CConfig.Authority;
+//        options.Audience = azureAdB2CConfig.ClientId;
+//        options.TokenValidationParameters = new TokenValidationParameters
+//        {
+//            ValidateIssuer = true,
+//            ValidIssuers = new[]
+//            {
+//                // policies issuers
+//                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.SignUpSignInPolicyId}/v2.0/",
+//                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.ResetPasswordPolicyId}/v2.0/",
+//                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.EditProfilePolicyId}/v2.0/",
+//                $"https://togolesesolidarity.b2clogin.com/{azureAdB2CConfig.TenantId}/v2.0/"
+//            },
+//            ValidateAudience = true,
+//            ValidAudience = azureAdB2CConfig.ClientId,
+//            ValidateLifetime = true,
+//            ValidateIssuerSigningKey = true
+//        };
+//    });
 
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
@@ -139,6 +159,8 @@ builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
 builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
 builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
+builder.Services.AddScoped<ITokenService, TogoleseSolidarity.Application.Services.TokenService>();
+builder.Services.AddScoped<ITokenRepository, TokenRepository>();
 
 
 builder.Services.AddMemoryCache();
@@ -150,10 +172,71 @@ builder.Services.AddMemoryCache();
 //#endif
 
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
+
+//// Configure SecretClient with DefaultAzureCredential
+builder.Services.AddSingleton(_ =>
+{
+    var vaultUri = new Uri(builder.Configuration["KeyVault:VaultUri"]);
+    return new SecretClient(vaultUri, new DefaultAzureCredential());
+});
+
+// Get VaultUri from config
+string vaultUri = builder.Configuration["KeyVault:VaultUri"];
+
+var secretClient = new SecretClient(new Uri(vaultUri), new DefaultAzureCredential());
+//// Example: retrieve a secret
+KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
+
+builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+options.TokenValidationParameters = new TokenValidationParameters
+{
+    ValidateIssuer = true,
+    ValidateAudience = true,
+    ValidateLifetime = true,
+    ValidateIssuerSigningKey = true,
+
+    ValidIssuer = azureAdConfig.Issuer,
+    ValidAudience = azureAdConfig.Audience,
+    IssuerSigningKey = new SymmetricSecurityKey(
+        Convert.FromBase64String(secret.Value)) // must match CreateToken
+};
+});
+
+//builder.Services.AddAuthorization(options =>
+//{
+//    options.AddPolicy("AdminPrivilege", policy =>
+//    {
+//        policy.RequireAuthenticatedUser();
+//        policy.RequireClaim("city", "Antwerp");
+//    });
+//});
+
+//builder.Services.AddAuthentication("Bearer")
+//    .AddJwtBearer(options =>
+//    {
+//        options.TokenValidationParameters = new TokenValidationParameters
+//        {
+//            ValidateIssuer = true,
+//            ValidateAudience = true,
+//            ValidateIssuerSigningKey = true,
+//            ValidIssuer = builder.Configuration["Authentication:Issuer"], //authority value(only accept token created by the issuer which is our api)
+//            ValidAudience = builder.Configuration["Authentication:Audience"],//who is the intended recipient of the token
+//            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(builder.Configuration["Authentication:SecretForKey"] ?? string.Empty))
+//        };
+//    });
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>
-    {  
+    {
         //policy.AddRequirements(new PrivilegeRequirement { Role = "admin", ApplicationId = 1 });
         policy.Requirements.Add(new PrivilegeRequirement());
     });

@@ -19,6 +19,7 @@ public class MemberToAdd
     public string? Relationship { get; set; }
     public string? NextOfKinContact { get; set; }
     public int TotalClaimRemain { get; set; } = 2;
+    public string? Password { get; set; }
     public ICollection<ContributionToAdd>? Memberships { get; set; } = [];
     public ICollection<ClaimToAdd>? Claims { get; set; } = [];
 }

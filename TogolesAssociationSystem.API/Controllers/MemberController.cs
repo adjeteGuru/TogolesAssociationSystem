@@ -25,7 +25,8 @@ public class MemberController(
     private const int DefaultPageSize = 30;
     private const int DefaultPageNumber = 1;
 
-    [Authorize(Policy = "AdminPrivilege")]
+    //[Authorize(Policy = "AdminPrivilege")]
+    [Authorize]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

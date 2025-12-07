@@ -1,5 +1,10 @@
-﻿using Microsoft.AspNetCore.Identity.Data;
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TogoleseSolidarity.Application.DTOs;
+using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
 
@@ -11,13 +16,17 @@ namespace TogoleseSolidarity.API.Controllers;
 public class AuthenticationController : ControllerBase
 {
     private readonly IMemberService memberService;
-    //private readonly IJwtFactory _jwtFactory; // create short-lived JWTs
     private readonly ITokenService tokenService;
+    private readonly IMapper mapper;
 
-    public AuthenticationController(IMemberService memberService, ITokenService tokenService)
+    public AuthenticationController(
+        IMemberService memberService,
+        ITokenService tokenService,
+        IMapper mapper)
     {
         this.memberService = memberService;
         this.tokenService = tokenService;
+        this.mapper = mapper;
     }
 
     [HttpPost("login")]
@@ -26,10 +35,35 @@ public class AuthenticationController : ControllerBase
         if (req == null)
             return Unauthorized();
 
-        // Get member by email (or username if that's the intent)
+        // Get member by email/username
         var member = await memberService.GetMemberByEmail(req.Email);
-        if (member == null || !VerifyPassword(req.Email, req.Password))
-            return Unauthorized();
+
+        // Check lockout before login
+        if (member.LockoutEnd.HasValue && member.LockoutEnd > DateTime.UtcNow)
+        {
+            return Unauthorized(new { message = "Account locked. Try again later." });
+        }
+
+        if (member == null || !VerifyPassword(member, req.Password))
+        {
+            member.FailedLoginAttempts++;
+
+            if (member.FailedLoginAttempts >= 5)
+            {
+                member.LockoutEnd = DateTime.UtcNow.AddMinutes(15);
+                member.FailedLoginAttempts = 0; // reset after lockout
+            }
+
+            await memberService.UpdateMember(member);
+
+            return Unauthorized(new { message = "Invalid credentials." });
+        }
+
+        // Successful login → reset attempts
+        member.FailedLoginAttempts = 0;
+        member.LockoutEnd = null;
+
+        await memberService.UpdateMember(member);
 
         // create refresh token
         (string refreshToken, DateTime expireAt) = await tokenService.StoreRefreshToken(member.Email);
@@ -56,41 +90,80 @@ public class AuthenticationController : ControllerBase
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
-        //if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
-        //    return Unauthorized();
+        // 1. Read refresh token from HttpOnly cookie
+        if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
+        {
+            return Unauthorized(new { message = "Refresh token missing" });
+        }
 
-        //var hashed = Hash(refreshToken);
-        //var rt = await _db.RefreshTokens.Include(r => r.User)
-        //            .SingleOrDefaultAsync(r => r.TokenHash == hashed && !r.Revoked);
+        // 2. Hash the token (since you store hashed values in DB)
+        // 3. Look up the refresh token in DB
+        var storedToken = await tokenService.GetRefreshToken(refreshToken);
 
-        //if (rt == null || rt.ExpiresAt <= DateTime.UtcNow)
-        //    return Unauthorized();
+        if (storedToken == null || storedToken.ExpiresAt < DateTime.UtcNow)
+        {
+            return Unauthorized(new { message = "Invalid or expired refresh token" });
+        }
 
-        //// rotate: revoke old, insert new
-        //rt.Revoked = true;
-        //var newRefreshToken = GenerateSecureToken();
-        //var newRt = new RefreshToken(default, default, default, default, default)
-        //{
-        //    UserId = rt.UserId,
-        //    TokenHash = Hash(newRefreshToken),
-        //    ExpiresAt = DateTime.UtcNow.AddDays(30),
-        //    CreatedAt = DateTime.UtcNow
-        //};
-        //_db.RefreshTokens.Add(newRt);
-        //await _db.SaveChangesAsync();
+        // 4. Get the user
+        //var member = await dbContext.Members.FindAsync(storedToken.UserId);
+        var member = await memberService.GetMemberByIdAsync(storedToken.UserId);
+        if (member == null)
+        {
+            return Unauthorized(new { message = "User not found" });
+        }
+        //
+        // 🔒 Revoke the old refresh token
+        await tokenService.RevokeAsync(storedToken);
 
-        //// set new cookie
-        //Response.Cookies.Append("refreshToken", newRefreshToken, new CookieOptions
-        //{
-        //    HttpOnly = true,
-        //    Secure = true,
-        //    SameSite = SameSiteMode.Strict,
-        //    Expires = newRt.ExpiresAt
-        //});
+        // 🔑 Issue a new refresh token
+        (string newRefreshToken, DateTime newExpireAt) = await tokenService.StoreRefreshToken(member.Email);
 
-        //var accessToken = _jwtFactory.CreateToken(rt.UserId, rt.User.Username, expiresMinutes: 15);
-        return Ok(new { /*accessToken*/ });
+        Response.Cookies.Append("refreshToken", newRefreshToken, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = newExpireAt
+        });
+
+        // 🎟 Issue a new access token
+        var newAccessToken = await tokenService.CreateToken(member.Id, member.Email, expiresMinutes: 15);
+
+        return Ok(new { accessToken = newAccessToken });
     }
+
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] MemberToAdd req)
+    {
+        if (req == null || string.IsNullOrEmpty(req.Email) || string.IsNullOrEmpty(req.Password))
+            return BadRequest("Invalid registration request");
+
+        // Check if user already exists
+        var memberExists = await memberService.GetMemberByEmail(req.Email);
+        if (memberExists != null)
+            return Conflict("User already exists");
+
+        // Hash the password
+        var passwordHasher = new PasswordHasher<Member>();
+        //var member = new Member
+        //{
+        //    Email = req.Email,
+        //    FirstName = req.Password,
+        //    LastName = req.LastName,
+        //    IsAdmin = false
+        //};
+        var member = mapper.Map<Member>(req);
+
+        member.PasswordHash = passwordHasher.HashPassword(member, req.Password);
+
+        
+        await memberService.CreateMember(member);
+
+        return Ok("User registered successfully");
+    }
+
+
 
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
@@ -148,10 +221,15 @@ public class AuthenticationController : ControllerBase
     //    return Convert.ToHexString(bytes);
     //}
 
-    private bool VerifyPassword(string email, string password)
+    private static bool VerifyPassword(Member member, string password)
     {
-        /* verify hashed pwd */
-        return true;
+        if (member == null)
+            return false;
+
+        var passwordHasher = new PasswordHasher<Member>();
+        var result = passwordHasher.VerifyHashedPassword(member, member.PasswordHash, password);
+
+        return result == PasswordVerificationResult.Success;
     }
     //private Member ValidateUserCredentials(string email, string password)
     //{
