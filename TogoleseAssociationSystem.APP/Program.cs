@@ -1,6 +1,6 @@
+using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using TogoleseSolidarity.APP;
 using TogoleseSolidarity.APP.Services;
@@ -25,12 +25,16 @@ var apiScopes = new[] { "https://togolesesolidarity.onmicrosoft.com/Togolese-Sol
 //    builder.Services.AddTransient<DedupHttpMessageHandler>();
 //}
 
-// Register named HttpClient for the API with the AuthorizationMessageHandler
-builder.Services.AddTransient<CustomAuthorizationMessageHandler>();
+// Register named HttpClient for the API with the AuthorizationMessageHandler using CUSTOM AuthMessageHandler
+builder.Services.AddScoped<AuthMessageHandler>();
 builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 {
     client.BaseAddress = new Uri(apiBaseAddress);
-}).AddHttpMessageHandler<CustomAuthorizationMessageHandler>();
+})
+.AddHttpMessageHandler<AuthMessageHandler>();
+
+// Provide a typed client: the default HttpClient via the factory so components that inject HttpClient get the named API client
+builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
 
 //// If you registered DedupHttpMessageHandler above and want it in the pipeline in development:
 //#if DEBUG
@@ -42,8 +46,6 @@ builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 //            scopes: apiScopes
 //        ));
 
-// Provide the default HttpClient via the factory so components that inject HttpClient get the named API client
-builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
 
 // Register application services
 builder.Services.AddScoped<IMemberService, MemberService>();
@@ -51,11 +53,22 @@ builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
-
-builder.Services.AddScoped<AdminState>();
-
-// Add this line before builder.Build()
-builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
+builder.Services.AddScoped<ITokenStore, TokenStore>();
+builder.Services.AddScoped<AuthService>();
+//builder.Services.AddBlazoredLocalStorage();
+//builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
 builder.Services.AddAuthorizationCore();
+builder.Services.AddScoped<AdminState>();
+builder.Services.AddScoped<CustomAuthStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<CustomAuthStateProvider>());
 
-await builder.Build().RunAsync();
+
+
+var host = builder.Build();
+
+// Attempt silent bootstrap before rendering
+var auth = host.Services.GetRequiredService<AuthService>();
+await auth.TryBootstrapAsync();
+
+await host.RunAsync();
+
