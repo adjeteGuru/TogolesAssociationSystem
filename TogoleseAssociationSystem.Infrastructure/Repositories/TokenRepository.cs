@@ -12,39 +12,31 @@ using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.Infrastructure.Repositories;
 
-public class TokenRepository : ITokenRepository
+public class TokenRepository(
+    AppDbContext dbContext,
+    IOptions<KeyvaultSettings> options,
+    IOptions<AzureAdSettings> authOptions,
+    SecretClient secretClient,
+     IHashingService hashingService) : ITokenRepository
 {
-    private readonly AppDbContext dbContext;
-    private readonly IOptions<AzureAdSettings> authOptions;
-    private readonly SecretClient secretClient;
-
-    public TokenRepository(
-        AppDbContext dbContext,
-        IOptions<KeyvaultSettings> options,
-        IOptions<AzureAdSettings> authOptions,
-        SecretClient secretClient)
-    {
-        this.dbContext = dbContext;
-        this.authOptions = authOptions;
-        this.secretClient = secretClient;   
-    }
 
     public async Task<(string, DateTime)> StoreRefreshToken(string email)
     {
-        var member = await dbContext.Members.FirstOrDefaultAsync(m => m.Email == email);
+        var member = await dbContext.Members.SingleAsync(m => m.Email == email);
         // create refresh token
         if (member is null)
         {
             return default;
         }
         var refreshToken = GenerateSecureToken(member);
-        var hashed = Hash(refreshToken);
+
+        var hashed = hashingService.Hash(refreshToken);
 
         var rt = new RefreshToken()
         {
             UserId = member.Id,
             TokenHash = hashed,
-            ExpiresAt = DateTime.UtcNow.AddDays(30),
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
             CreatedAt = DateTime.UtcNow,
             Revoked = false
         };
@@ -133,31 +125,17 @@ public class TokenRepository : ITokenRepository
             throw;
         }
     }
-
-    private static string Hash(string value)
+    public async Task<RefreshToken?> GetRefreshToken(string rawToken)
     {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        return Convert.ToHexString(bytes);
-    }
-
-    public async Task<RefreshToken> GetRefreshToken(string refreshToken)
-    {
-        var hashed = Hash(refreshToken);
-
-        var storedToken = await dbContext.RefreshTokens
-          .FirstOrDefaultAsync(rt => rt.TokenHash == hashed && !rt.Revoked);
-        
-        if (storedToken == null)
-        {
-            return null;
-        }
-
-        return storedToken;
+        var hashed = hashingService.Hash(rawToken);
+        return await dbContext.RefreshTokens
+            .SingleOrDefaultAsync(r => r.TokenHash == hashed && !r.Revoked);
     }
 
     public async Task RevokeAsync(RefreshToken storedToken)
     {
         storedToken.Revoked = true;
+        storedToken.RevokedAt = DateTime.UtcNow;
         dbContext.RefreshTokens.Update(storedToken);
         await dbContext.SaveChangesAsync();      
     }

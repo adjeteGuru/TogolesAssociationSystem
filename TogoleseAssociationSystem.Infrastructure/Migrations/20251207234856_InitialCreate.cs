@@ -51,7 +51,10 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     NextOfKinContact = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     Relationship = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: true),
                     TotalClaimRemain = table.Column<int>(type: "int", nullable: false),
-                    MembershipDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                    MembershipDate = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    FailedLoginAttempts = table.Column<int>(type: "int", nullable: false),
+                    LockoutEnd = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -67,7 +70,8 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     TokenHash = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     ExpiresAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    Revoked = table.Column<bool>(type: "bit", nullable: false)
+                    Revoked = table.Column<bool>(type: "bit", nullable: false),
+                    RevokedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -143,12 +147,12 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
             migrationBuilder.InsertData(
                 table: "Members",
-                columns: new[] { "Id", "Address", "City", "DateOfBirth", "Email", "FirstName", "IsActive", "IsAdmin", "IsEligibleToClaim", "LastName", "MembershipDate", "NextOfKin", "NextOfKinContact", "Postcode", "Relationship", "Telephone", "Title", "TotalClaimRemain" },
+                columns: new[] { "Id", "Address", "City", "DateOfBirth", "Email", "FailedLoginAttempts", "FirstName", "IsActive", "IsAdmin", "IsEligibleToClaim", "LastName", "LockoutEnd", "MembershipDate", "NextOfKin", "NextOfKinContact", "PasswordHash", "Postcode", "Relationship", "Telephone", "Title", "TotalClaimRemain" },
                 values: new object[,]
                 {
-                    { new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"), "34 Bentley road", "Birmingham", new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified), "john@mail.com", "Brenda", true, false, true, "Love", new DateTime(2025, 12, 6, 0, 0, 0, 0, DateTimeKind.Local), "John", "07459999999", "BR3 1AS", "brother", "07126678342", "Miss", 2 },
-                    { new Guid("d050288a-90f0-4066-a266-aff20730d1c9"), "5 Batman garden", "Nottingham", new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), "jenny@mail.com", "Smith", true, false, true, "Joe", new DateTime(2025, 12, 6, 0, 0, 0, 0, DateTimeKind.Local), "Jenny", "07459999999", "NG5 9AQ", "wife", "07894432123", "Mr", 2 },
-                    { new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"), "34 Bentley road", "Birmingham", new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), "brandan@mail.com", "John", true, true, true, "Doe", new DateTime(2025, 12, 6, 0, 0, 0, 0, DateTimeKind.Local), "Brenda", "07459999999", "BR3 1AS", "sister", "07458893212", "Mr", 2 }
+                    { new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"), "34 Bentley road", "Birmingham", new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified), "john@mail.com", 0, "Brenda", true, false, true, "Love", null, new DateTime(2025, 12, 7, 0, 0, 0, 0, DateTimeKind.Local), "John", "07459999999", null, "BR3 1AS", "brother", "07126678342", "Miss", 2 },
+                    { new Guid("d050288a-90f0-4066-a266-aff20730d1c9"), "5 Batman garden", "Nottingham", new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified), "jenny@mail.com", 0, "Smith", true, false, true, "Joe", null, new DateTime(2025, 12, 7, 0, 0, 0, 0, DateTimeKind.Local), "Jenny", "07459999999", null, "NG5 9AQ", "wife", "07894432123", "Mr", 2 },
+                    { new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"), "34 Bentley road", "Birmingham", new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified), "brandan@mail.com", 0, "John", true, true, true, "Doe", null, new DateTime(2025, 12, 7, 0, 0, 0, 0, DateTimeKind.Local), "Brenda", "07459999999", null, "BR3 1AS", "sister", "07458893212", "Mr", 2 }
                 });
 
             migrationBuilder.CreateIndex(

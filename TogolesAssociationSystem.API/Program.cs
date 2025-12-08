@@ -161,6 +161,7 @@ builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
 builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
 builder.Services.AddScoped<ITokenService, TogoleseSolidarity.Application.Services.TokenService>();
 builder.Services.AddScoped<ITokenRepository, TokenRepository>();
+builder.Services.AddScoped<IHashingService, HashingService>();
 
 
 builder.Services.AddMemoryCache();

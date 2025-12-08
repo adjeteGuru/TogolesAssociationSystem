@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using System.Threading.Tasks;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
@@ -165,33 +166,38 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return dbContext.Members.Any(x => x.Id == member.Id && x.IsEligibleToClaim);
     }
 
-//    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
-//    {
-//        if (contribution == null || contribution.Id == Guid.Empty)
-//        {
-//            return;
-//        }
+    public async Task<bool> CheckMemberExists(string email)
+    {
+       return await dbContext.Members.AnyAsync(x => x.Email == email);
+    }
 
-//        var member = await dbContext.Members
-//            .Include(m => m.Memberships)
-//            .FirstOrDefaultAsync(m => m.Id == contribution.MemberId);
+    //    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
+    //    {
+    //        if (contribution == null || contribution.Id == Guid.Empty)
+    //        {
+    //            return;
+    //        }
 
-//        if (member?.Memberships == null)
-//        {
-//            return;
-//        }
+    //        var member = await dbContext.Members
+    //            .Include(m => m.Memberships)
+    //            .FirstOrDefaultAsync(m => m.Id == contribution.MemberId);
 
-//        var membershipContribution = member.Memberships.FirstOrDefault(mc => mc != null && mc.Id == contribution.Id);
-//        if (membershipContribution == null)
-//        {
-//            return;
-//        }
+    //        if (member?.Memberships == null)
+    //        {
+    //            return;
+    //        }
 
-//        //membershipContribution.PaymentStatus = contribution.PaymentStatus;
-//        //membershipContribution.Amount = contribution.Amount;
+    //        var membershipContribution = member.Memberships.FirstOrDefault(mc => mc != null && mc.Id == contribution.Id);
+    //        if (membershipContribution == null)
+    //        {
+    //            return;
+    //        }
 
-//       // dbContext.MembershipContributions.Update(membershipContribution);
-//        dbContext.Members.Update(member);
-//        await SaveChangesAsync();
-//    }
+    //        //membershipContribution.PaymentStatus = contribution.PaymentStatus;
+    //        //membershipContribution.Amount = contribution.Amount;
+
+    //       // dbContext.MembershipContributions.Update(membershipContribution);
+    //        dbContext.Members.Update(member);
+    //        await SaveChangesAsync();
+    //    }
 }

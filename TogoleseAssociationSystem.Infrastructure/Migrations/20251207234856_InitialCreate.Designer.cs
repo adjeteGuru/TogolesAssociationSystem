@@ -12,8 +12,8 @@ using TogoleseSolidarity.Infrastructure.Database;
 namespace TogoleseSolidarity.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20251207183601_addPasswordMechanism")]
-    partial class addPasswordMechanism
+    [Migration("20251207234856_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -293,6 +293,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
                     b.Property<bool>("Revoked")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()

@@ -78,4 +78,9 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
         }
         return member;
     }
+
+    public async Task<bool> CheckMemberExists(string email)
+    {
+        return await memberRepository.CheckMemberExists(email);
+    }
 }

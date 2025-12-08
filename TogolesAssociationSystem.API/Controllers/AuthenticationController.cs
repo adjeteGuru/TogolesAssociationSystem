@@ -1,8 +1,6 @@
 ﻿using AutoMapper;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
@@ -30,7 +28,7 @@ public class AuthenticationController : ControllerBase
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest req)
+    public async Task<IActionResult> Login([FromBody] MemberLoginRequest req)
     {
         if (req == null)
             return Unauthorized();
@@ -134,92 +132,65 @@ public class AuthenticationController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<IActionResult> Register([FromBody] MemberToAdd req)
+    public async Task<IActionResult> Register([FromBody] MemberRegisterRequest req)
     {
         if (req == null || string.IsNullOrEmpty(req.Email) || string.IsNullOrEmpty(req.Password))
             return BadRequest("Invalid registration request");
 
         // Check if user already exists
-        var memberExists = await memberService.GetMemberByEmail(req.Email);
-        if (memberExists != null)
+        var memberExists = await memberService.CheckMemberExists(req.Email);
+        if (memberExists)
             return Conflict("User already exists");
 
         // Hash the password
         var passwordHasher = new PasswordHasher<Member>();
-        //var member = new Member
-        //{
-        //    Email = req.Email,
-        //    FirstName = req.Password,
-        //    LastName = req.LastName,
-        //    IsAdmin = false
-        //};
-        var member = mapper.Map<Member>(req);
+        var member = new Member
+        {
+            Email = req.Email,
+            FirstName = req.FirstName,
+            LastName = req.LastName,
+            Telephone = req.Telephone,
+            Address = req.Address,
+            City = req.City,
+            Postcode = req.Postcode
+        };
 
         member.PasswordHash = passwordHasher.HashPassword(member, req.Password);
 
-        
         await memberService.CreateMember(member);
 
         return Ok("User registered successfully");
     }
 
 
-
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
-        //if (Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
-        //{
-        //    var hashed = Hash(refreshToken);
-        //    var rt = await _db.RefreshTokens.SingleOrDefaultAsync(r => r.TokenHash == hashed && !r.Revoked);
-        //    if (rt != null) { rt.Revoked = true; await _db.SaveChangesAsync(); }
-        //}
+        // 1. Read refresh token from cookie
+        if (Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
+        {
+            // 2. Look up the refresh token in DB via tokenService
+            var storedToken = await tokenService.GetRefreshToken(refreshToken);
 
-        // Remove cookie
-        Response.Cookies.Delete("refreshToken");
-        return Ok();
+            if (storedToken != null && !storedToken.Revoked)
+            {
+                // 3. Revoke the token
+                await tokenService.RevokeAsync(storedToken);
+            }
+        }
+
+        // 4. Remove cookie
+        Response.Cookies.Delete("refreshToken", new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict
+        });
+
+        return Ok(new { message = "Logged out successfully" });
     }
 
-    // helpers
-    //private string GenerateSecureToken(Member member)
-    //{
-    //    //var bytes = RandomNumberGenerator.GetBytes(64);
-    //    //return Convert.ToBase64String(bytes);
-    //    var secretForKey = _configuration["Authentication:SecretForKey"];
-    //    //if (string.IsNullOrEmpty(secretForKey))
-    //    //{
-    //    //    return StatusCode(500, "Authentication secret key is not configured.");
-    //    //}
-    //    var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretForKey));
 
-    //    var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-
-    //    var claimsForToken = new[]
-    //    {
-    //        new System.Security.Claims.Claim("sub", member.Id.ToString()),
-    //        new System.Security.Claims.Claim("given_name", member.FirstName),
-    //        new System.Security.Claims.Claim("family_name", member.LastName),
-    //        new System.Security.Claims.Claim("city", member.City)
-    //    };
-
-    //    var jwtSecurityToken = new JwtSecurityToken(
-    //        issuer: _configuration["Authentication:Issuer"],
-    //        audience: _configuration["Authentication:Audience"],
-    //        claims: claimsForToken,
-    //        notBefore: DateTime.UtcNow,
-    //        expires: DateTime.UtcNow.AddMinutes(60),
-    //        signingCredentials: signingCredentials);
-
-    //    var tokenToReturn = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
-
-    //    return tokenToReturn;
-    //}
-
-    //private static string Hash(string value)
-    //{
-    //    var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-    //    return Convert.ToHexString(bytes);
-    //}
 
     private static bool VerifyPassword(Member member, string password)
     {

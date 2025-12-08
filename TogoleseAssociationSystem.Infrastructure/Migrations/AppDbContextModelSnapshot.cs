@@ -291,6 +291,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<bool>("Revoked")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
