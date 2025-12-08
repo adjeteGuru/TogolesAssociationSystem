@@ -1,4 +1,6 @@
-﻿ @inherits LayoutComponentBase
+﻿@using TogoleseSolidarity.Core.Auth
+ @inherits LayoutComponentBase
+@inject IAuthService AuthService
 
 <header>
     <NavMenu />
@@ -10,3 +12,10 @@
 
 <br />
 <FooterMenu/>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthService.TryBootstrapAsync();
+    }
+}

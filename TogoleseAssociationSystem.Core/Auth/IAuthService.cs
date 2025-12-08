@@ -1,7 +1,11 @@
+using TogoleseSolidarity.Core.DTOs;
+
 namespace TogoleseSolidarity.Core.Auth;
 
 public interface IAuthService
 {
-    Task<bool> LoginAsync(string username, string password);
-    Task LogoutAsync();
+    Task<bool> Login(MemberLoginRequest loginRequest);
+    Task LogoutAsync(bool serverSide = true);
+    Task<bool> TryBootstrapAsync();
+    Task<string?> RefreshTokenAsync();
 }

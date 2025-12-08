@@ -1,5 +1,4 @@
-﻿using Blazored.LocalStorage;
-using System.IdentityModel.Tokens.Jwt;
+﻿using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 
@@ -8,9 +7,9 @@ namespace TogoleseSolidarity.Core.Auth;
 public class AuthMessageHandler : DelegatingHandler
 {
     private readonly ITokenStore _tokenStore;
-    private readonly AuthService _authService;
+    private readonly IAuthService _authService;
 
-    public AuthMessageHandler(ITokenStore tokenStore, AuthService authService)
+    public AuthMessageHandler(ITokenStore tokenStore, IAuthService authService)
     {
         _tokenStore = tokenStore;
         _authService = authService;

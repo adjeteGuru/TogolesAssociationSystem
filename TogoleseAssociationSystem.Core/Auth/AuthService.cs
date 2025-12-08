@@ -5,7 +5,7 @@ using TogoleseSolidarity.Core.DTOs;
 
 namespace TogoleseSolidarity.Core.Auth;
 
-public class AuthService
+public class AuthService : IAuthService
 {
     private readonly HttpClient _http;
     private readonly ITokenStore _tokenStore;
