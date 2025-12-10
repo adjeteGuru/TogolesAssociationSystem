@@ -143,14 +143,14 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
                 .FirstOrDefaultAsync();
         }
 
-        if (member == null && !string.IsNullOrWhiteSpace(firstName) && !string.IsNullOrWhiteSpace(lastName))
-        {
-            member = await dbContext.Members
-                .Where(x => x.FirstName != null && x.LastName != null &&
-                            x.FirstName.ToLower() == firstName.ToLower() &&
-                            x.LastName.ToLower() == lastName.ToLower())
-                .FirstOrDefaultAsync();
-        }
+        //if (member == null && !string.IsNullOrWhiteSpace(firstName) && !string.IsNullOrWhiteSpace(lastName))
+        //{
+        //    member = await dbContext.Members
+        //        .Where(x => x.FirstName != null && x.LastName != null &&
+        //                    x.FirstName.ToLower() == firstName.ToLower() &&
+        //                    x.LastName.ToLower() == lastName.ToLower())
+        //        .FirstOrDefaultAsync();
+        //}
 
         if (member != null && string.IsNullOrWhiteSpace(member.Email) && !string.IsNullOrWhiteSpace(email))
         {

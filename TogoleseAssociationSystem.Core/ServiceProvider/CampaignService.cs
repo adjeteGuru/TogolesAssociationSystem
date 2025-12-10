@@ -4,6 +4,7 @@ using Newtonsoft.Json;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -12,7 +13,7 @@ namespace TogoleseSolidarity.Core.ServiceProvider;
 public class CampaignService(
     HttpClient httpClient,
     ILogger<CampaignService> logger,
-    IAccessTokenProvider tokenProvider,
+    ITokenStore tokenStore,
     IAlertService alertService) : ICampaignService
 {
     private readonly string CampaignUri = "api/v1/campaigns";
@@ -23,10 +24,11 @@ public class CampaignService(
 
         try
         {
-            var tokenResult = await tokenProvider.RequestAccessToken();
-            if (tokenResult.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"{CampaignUri}/create-campaign", UriKind.Relative))
@@ -68,10 +70,11 @@ public class CampaignService(
     {
         try
         {
-            var tokenResult = await tokenProvider.RequestAccessToken();
-            if (tokenResult.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             var httpResponse = await httpClient.GetAsync($"{CampaignUri}/opened-campaigns");
@@ -100,10 +103,11 @@ public class CampaignService(
     {
         try
         {
-            var tokenResult = await tokenProvider.RequestAccessToken();
-            if (tokenResult.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             var httpResponse = await httpClient.GetAsync($"{CampaignUri}/{id}");
@@ -139,10 +143,11 @@ public class CampaignService(
     {
         try
         {
-            var tokenResult = await tokenProvider.RequestAccessToken();
-            if (tokenResult.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             var requestUri = $"{CampaignUri}/{purpose.Id}";
@@ -169,10 +174,11 @@ public class CampaignService(
     {
         try
         {
-            var tokenResult = await tokenProvider.RequestAccessToken();
-            if (tokenResult.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             var httpResponse = await httpClient.GetAsync($"{CampaignUri}/unpaid-contributions");
@@ -202,10 +208,11 @@ public class CampaignService(
         logger.LogInformation("Request received to retrieve all closed campaigns.");
         try
         {
-            var tokenResult = await tokenProvider.RequestAccessToken();
-            if (tokenResult.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             var httpResponse = await httpClient.GetAsync($"{CampaignUri}/closed-campaigns");
@@ -234,10 +241,11 @@ public class CampaignService(
         logger.LogInformation("Request received to remove unpaid contribution log for Member ID: {MemberId} and Campaign ID: {CampaignId}", unpaidToRemove.MemberId, unpaidToRemove.CampaignId);
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
             var requestUri = $"{CampaignUri}/remove-unpaid-log";
 

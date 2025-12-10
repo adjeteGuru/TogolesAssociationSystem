@@ -53,11 +53,11 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 //            scopes: apiScopes
 //        ));
 
-builder.Services.AddMsalAuthentication(options =>
-{
-    builder.Configuration.Bind("AzureAd", options.ProviderOptions.Authentication);
-    options.ProviderOptions.DefaultAccessTokenScopes.Add("api://dc95599a-a333-4de8-85d2-6ecc728095d5/Admin.Read");
-});
+//builder.Services.AddMsalAuthentication(options =>
+//{
+//    builder.Configuration.Bind("AzureAd", options.ProviderOptions.Authentication);
+//    options.ProviderOptions.DefaultAccessTokenScopes.Add("api://dc95599a-a333-4de8-85d2-6ecc728095d5/Admin.Read");
+//});
 
 
 // Register application services

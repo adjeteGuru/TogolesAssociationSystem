@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Components.Authorization;
-using System.Security.Claims;
-using System.Text.Json;
+﻿namespace TogoleseSolidarity.Core.Auth;
 
-namespace TogoleseSolidarity.Core.Auth;
+using Microsoft.AspNetCore.Components.Authorization;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 public class CustomAuthStateProvider : AuthenticationStateProvider
 {
@@ -16,137 +16,54 @@ public class CustomAuthStateProvider : AuthenticationStateProvider
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
         var token = _tokenStore.AccessToken;
-        ClaimsIdentity identity = string.IsNullOrEmpty(token)
-            ? new ClaimsIdentity()
-            : new ClaimsIdentity(ParseClaimsFromJwt(token), "jwt");
 
-        return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+        if (string.IsNullOrEmpty(token))
+        {
+            // No token → anonymous user
+            var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+            return Task.FromResult(new AuthenticationState(anonymous));
+        }
+
+        try
+        {
+            var handler = new JwtSecurityTokenHandler();
+            var jwt = handler.ReadJwtToken(token);
+
+            // Convert JWT claims into ClaimsIdentity
+            var identity = new ClaimsIdentity(jwt.Claims, "jwtAuthType");
+            var user = new ClaimsPrincipal(identity);
+
+            return Task.FromResult(new AuthenticationState(user));
+        }
+        catch
+        {
+            // Invalid token → anonymous user
+            var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+            return Task.FromResult(new AuthenticationState(anonymous));
+        }
     }
 
     public void NotifyUserAuthentication(string token)
     {
-        var identity = new ClaimsIdentity(ParseClaimsFromJwt(token), "jwt");
-        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity))));
+        _tokenStore.Set(token);
+
+        var handler = new JwtSecurityTokenHandler();
+        var jwt = handler.ReadJwtToken(token);
+        var identity = new ClaimsIdentity(jwt.Claims, "jwtAuthType");
+        var user = new ClaimsPrincipal(identity);
+
+        var authState = Task.FromResult(new AuthenticationState(user));
+        NotifyAuthenticationStateChanged(authState);
+        Console.WriteLine($"NotifyUserAuthentication called. User authenticated: {user.Identity.IsAuthenticated}");
+
     }
 
     public void NotifyUserLogout()
     {
-        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()))));
-    }
+        _tokenStore.Clear();
 
-    private static IEnumerable<Claim> ParseClaimsFromJwt(string jwt)
-    {
-        var payload = jwt.Split('.')[1];
-        var jsonBytes = Convert.FromBase64String(PadBase64(payload));
-        var kv = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonBytes)!;
-        return kv.Select(k => new Claim(k.Key, k.Value?.ToString() ?? ""));
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+        var authState = Task.FromResult(new AuthenticationState(anonymous));
+        NotifyAuthenticationStateChanged(authState);
     }
-
-    private static string PadBase64(string s) =>
-        s.Length % 4 == 0 ? s : s + new string('=', 4 - s.Length % 4);
 }
-
-
-//public class CustomAuthStateProvider : AuthenticationStateProvider
-//{
-//    private readonly ILocalStorageService _localStorage;
-
-//    public CustomAuthStateProvider(ILocalStorageService localStorage)
-//    {
-//        _localStorage = localStorage;
-//    }
-
-//    public override async Task<AuthenticationState> GetAuthenticationStateAsync()
-//    {
-//        var token = await _localStorage.GetItemAsync<string>("accessToken");
-
-//        ClaimsIdentity identity = string.IsNullOrEmpty(token)
-//            ? new ClaimsIdentity()
-//            : new ClaimsIdentity(ParseClaimsFromJwt(token), "jwt");
-
-//        var user = new ClaimsPrincipal(identity);
-//        return new AuthenticationState(user);
-//    }
-
-//    public void NotifyUserAuthentication(string token)
-//    {
-//        var identity = new ClaimsIdentity(ParseClaimsFromJwt(token), "jwt");
-//        var user = new ClaimsPrincipal(identity);
-//        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(user)));
-//    }
-
-//    public void NotifyUserLogout()
-//    {
-//        var identity = new ClaimsIdentity();
-//        var user = new ClaimsPrincipal(identity);
-//        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(user)));
-//    }
-
-//    private IEnumerable<Claim> ParseClaimsFromJwt(string jwt)
-//    {
-//        var payload = jwt.Split('.')[1];
-//        var jsonBytes = Convert.FromBase64String(PadBase64(payload));
-//        var keyValuePairs = JsonSerializer.Deserialize<Dictionary<string, object>>(jsonBytes);
-//        return keyValuePairs.Select(kvp => new Claim(kvp.Key, kvp.Value.ToString()));
-//    }
-
-//    private static string PadBase64(string base64) =>
-//        base64.Length % 4 == 0 ? base64 : base64 + new string('=', 4 - base64.Length % 4);
-//}
-
-
-//public class CustomAuthStateProvider : AuthenticationStateProvider
-//{
-//    private readonly ITokenService _tokenService;
-//    private readonly ClaimsPrincipal _anonymous = new(new ClaimsIdentity());
-
-//    public CustomAuthStateProvider(ITokenService tokenService)
-//    {
-//        _tokenService = tokenService;
-//    }
-
-//    public override async Task<AuthenticationState> GetAuthenticationStateAsync()
-//    {
-//        try
-//        {
-//            var token = await _tokenService.GetTokenAsync();
-//            if (string.IsNullOrWhiteSpace(token))
-//                return new AuthenticationState(_anonymous);
-
-//            var exp = await _tokenService.GetTokenExpirationAsync();
-//            if (exp == null || exp <= DateTime.UtcNow)
-//            {
-//                // Token expired
-//                await _tokenService.RemoveTokenAsync();
-//                return new AuthenticationState(_anonymous);
-//            }
-
-//            var claims = _tokenService.ParseClaimsFromJwt(token);
-//            var identity = new ClaimsIdentity(claims, "jwt");
-//            var user = new ClaimsPrincipal(identity);
-//            return new AuthenticationState(user);
-//        }
-//        catch
-//        {
-//            return new AuthenticationState(_anonymous);
-//        }
-//    }
-
-//    // Called after successful login to store token and notify components
-//    public async Task MarkUserAsAuthenticatedAsync(string jwt)
-//    {
-//        await _tokenService.SetTokenAsync(jwt);
-
-//        var claims = _tokenService.ParseClaimsFromJwt(jwt);
-//        var identity = new ClaimsIdentity(claims, "jwt");
-//        var user = new ClaimsPrincipal(identity);
-
-//        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(user)));
-//    }
-
-//    public async Task MarkUserAsLoggedOutAsync()
-//    {
-//        await _tokenService.RemoveTokenAsync();
-//        NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(_anonymous)));
-//    }
-//}

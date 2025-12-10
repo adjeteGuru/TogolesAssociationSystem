@@ -1,38 +1,37 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using TogoleseSolidarity.Core.DTOs;
+using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using System.Security.Claims;
-using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;
 
 public class CreateMemberComponent : ComponentBase, IDisposable
 {
-    [Inject] public AuthenticationStateProvider AuthenticationState { get; set; } = null!;
+    [Inject] public AuthenticationStateProvider AuthStateProvider { get; set; } = null!;
     [Inject] public NavigationManager Navigation { get; set; } = null!;
     [Inject] public IMemberService MemberService { get; set; } = null!;
     [Inject] public IAlertService AlertService { get; set; } = null!;
+
     [Parameter] public bool DisplayAlert { get; set; }
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
     [Parameter] public bool IsVisible { get; set; }
+
     protected bool isSubmitting = false;
 
-    [Parameter]
-    public MemberToAdd? Member { get; set; }
+    [Parameter] public MemberToAdd? Member { get; set; } = new MemberToAdd();
     private MemberRead memberRead { get; set; } = new MemberRead();
 
     private string? givenName;
     private string? surname;
     private string? email;
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
-        Member = new MemberToAdd();
-
-        var authState = await AuthenticationState.GetAuthenticationStateAsync();
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
 
-        if (!user.Identity?.IsAuthenticated == true)
+        if (user.Identity?.IsAuthenticated != true)
         {
             Navigation.NavigateTo("/login");
             return;
@@ -41,7 +40,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         ExtractUserClaims(user);
 
         var memberId = await MemberService.CheckExistingMemberByNameAsync(
-           Member?.FirstName ?? givenName!,
+            Member?.FirstName ?? givenName!,
             Member?.LastName ?? surname!,
             Member?.Email ?? email);
 
@@ -59,7 +58,8 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     private void ExtractUserClaims(ClaimsPrincipal user)
     {
-        email = user.Claims.FirstOrDefault(c => c.Type == "emails")?.Value?.Trim('[', ']');
+        // Adjust claim types to match your JWT
+        email = user.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
         givenName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
         surname = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
         var city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
@@ -69,7 +69,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         Member!.Address = address;
         Member.Postcode = postcode;
         Member.City = city;
-        Member.Email = email?.Trim('"') ?? string.Empty;
+        Member.Email = email ?? string.Empty;
     }
 
     private void InitializeMember()
@@ -78,39 +78,54 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         Member.LastName = surname;
     }
 
-    protected async void NavigateToMemberDetails()
+    protected async Task NavigateToMemberDetails()
     {
         var memberId = await MemberService.CheckExistingMemberByNameAsync(
             Member?.FirstName ?? givenName!,
             Member?.LastName ?? surname!);
-        Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+
+        if (memberId != null && memberId != Guid.Empty)
+        {
+            Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+        }
     }
 
     protected async Task Submit()
     {
         isSubmitting = true;
 
-        if (Member == null || string.IsNullOrEmpty(Member.Title) || string.IsNullOrEmpty(Member.NextOfKin) || string.IsNullOrEmpty(Member.Telephone) || (string.IsNullOrEmpty(Member.FirstName) || string.IsNullOrEmpty(Member.LastName) || string.IsNullOrEmpty(Member.Email)))
+        if (Member == null ||
+            string.IsNullOrEmpty(Member.Title) ||
+            string.IsNullOrEmpty(Member.NextOfKin) ||
+            string.IsNullOrEmpty(Member.Telephone) ||
+            string.IsNullOrEmpty(Member.FirstName) ||
+            string.IsNullOrEmpty(Member.LastName) ||
+            string.IsNullOrEmpty(Member.Email))
         {
+            isSubmitting = false;
             return;
         }
+
         var memberId = await MemberService.CheckExistingMemberByNameAsync(
-           Member?.FirstName ?? givenName!,
-           Member?.LastName ?? surname!);
-        if (memberId != null)
+            Member.FirstName, Member.LastName, Member.Email);
+
+        if (memberId != null && memberId != Guid.Empty)
         {
             Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
             return;
         }
 
         memberRead = await MemberService.CreateMemberAsync(Member);
+
         if (AlertMessage.Contains("401 Unauthorized.") || AlertMessage.Contains("403 Forbidden."))
         {
             Navigation.NavigateTo("/accessdenied");
             return;
         }
-        if (memberRead?.Id == Guid.Empty || memberRead is null)
+
+        if (memberRead == null || memberRead.Id == Guid.Empty)
         {
+            isSubmitting = false;
             return;
         }
 
@@ -132,10 +147,12 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     {
         DisplayAlert = true;
         AlertMessage = message;
+        StateHasChanged();
     }
+
     public void Dispose()
     {
         AlertService.OnAlert -= HandleAlert;
-        GC.SuppressFinalize(this);
     }
 }
+

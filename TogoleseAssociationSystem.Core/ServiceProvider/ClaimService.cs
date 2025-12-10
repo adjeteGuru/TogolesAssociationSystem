@@ -4,12 +4,13 @@ using Newtonsoft.Json;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Core.ServiceProvider;
 
-public class ClaimService(HttpClient httpClient, IAlertService alertService, ILogger<ClaimService> logger, IAccessTokenProvider tokenProvider) : IClaimService
+public class ClaimService(HttpClient httpClient, IAlertService alertService, ILogger<ClaimService> logger, ITokenStore tokenStore) : IClaimService
 {
 
     private const string ClaimUri = "api/v1/claims";
@@ -20,10 +21,11 @@ public class ClaimService(HttpClient httpClient, IAlertService alertService, ILo
 
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
             var httpResponse = await httpClient.SendAsync(new HttpRequestMessage
             {
@@ -62,10 +64,11 @@ public class ClaimService(HttpClient httpClient, IAlertService alertService, ILo
 
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
             var httpResponse = await httpClient.GetAsync($"{ClaimUri}/{id}");
 
@@ -97,10 +100,11 @@ public class ClaimService(HttpClient httpClient, IAlertService alertService, ILo
         logger.LogInformation("Request received to get all claims.");
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
             var httpResponse = await httpClient.GetAsync($"{ClaimUri}/all");
             if (!httpResponse.IsSuccessStatusCode)

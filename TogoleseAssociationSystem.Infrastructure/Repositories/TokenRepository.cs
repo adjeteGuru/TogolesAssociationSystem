@@ -46,7 +46,7 @@ public class TokenRepository(
         return (refreshToken, rt.ExpiresAt);
     }
 
-    public Task<string> CreateToken(Guid Id, string Email, int expiresMinutes = 15)
+    public Task<string> CreateToken(Guid Id, string Email, string firstName, string lastName, int expiresMinutes = 15)
     {
         try
         {
@@ -62,7 +62,9 @@ public class TokenRepository(
             var claimsForToken = new[]
             {
                 new System.Security.Claims.Claim("sub", Id.ToString()),
-                new System.Security.Claims.Claim("email", Email ?? string.Empty)
+                new System.Security.Claims.Claim("email", Email ?? string.Empty),
+                new System.Security.Claims.Claim("given_name", firstName, string.Empty),
+                new System.Security.Claims.Claim("family_name", lastName ?? string.Empty),
             };
 
             // 4. Create JWT
@@ -99,15 +101,15 @@ public class TokenRepository(
 
             var claimsForToken = new[]
             {
-            new System.Security.Claims.Claim("sub", member.Id.ToString()),
-            new System.Security.Claims.Claim("given_name", member.FirstName ?? string.Empty),
-            new System.Security.Claims.Claim("family_name", member.LastName ?? string.Empty),
-            new System.Security.Claims.Claim("admin", member.IsAdmin.ToString()),
-            new System.Security.Claims.Claim("email", member.Email ?? string.Empty)
-        };
+                new System.Security.Claims.Claim("sub", member.Id.ToString()),
+                new System.Security.Claims.Claim("given_name", member.FirstName ?? string.Empty),
+                new System.Security.Claims.Claim("family_name", member.LastName ?? string.Empty),
+               // new System.Security.Claims.Claim("admin", member.IsAdmin.ToString() ?? Convert.ToString(false)),
+                new System.Security.Claims.Claim("email", member.Email ?? string.Empty)
+            };
 
             var jwtSecurityToken = new JwtSecurityToken(
-                issuer: authOptions.Value.Issuer, //https://sts.windows.net/{tenantId}/.
+                issuer: authOptions.Value.Issuer,
                 audience: authOptions.Value.Audience,
                 claims: claimsForToken,
                 notBefore: DateTime.UtcNow,

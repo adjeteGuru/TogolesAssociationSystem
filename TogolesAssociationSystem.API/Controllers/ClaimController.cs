@@ -16,7 +16,7 @@ public class ClaimController(
     ILogger<ClaimController> logger) : ControllerBase
 {
 
-    [Authorize(Policy = "AdminPrivilege")]
+   // [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-claim")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -59,7 +59,7 @@ public class ClaimController(
         }
     }
 
-    [Authorize]
+   // [Authorize]
     [HttpGet("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -86,7 +86,7 @@ public class ClaimController(
         }
     }
 
-    [Authorize]
+   // [Authorize]
     [HttpGet("all")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

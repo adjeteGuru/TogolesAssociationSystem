@@ -49,23 +49,6 @@ if (environment == Environments.Development)
     builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
     .MinimumLevel.Debug()
     .WriteTo.Console());
-
-    ////// Configure SecretClient with DefaultAzureCredential
-    //builder.Services.AddSingleton(_ =>
-    //{
-    //    var vaultUri = new Uri(builder.Configuration["KeyVault:VaultUri"]);
-    //    return new SecretClient(vaultUri, new DefaultAzureCredential());
-    //});
-
-    //// Get VaultUri from config
-    //string vaultUri = builder.Configuration["KeyVault:VaultUri"];
-
-    //var secretClient = new SecretClient(new Uri(vaultUri), new DefaultAzureCredential());
-    ////// Example: retrieve a secret
-    //KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
-    //secretValue = secret.Value;
-    
-    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 }
 else
 {
@@ -108,38 +91,6 @@ builder.Services.AddControllers(options =>
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
-//builder.Services.AddApplicationInsightsTelemetry();
-// Register Application Insights SDK so ASP.NET Core telemetry (requests, exceptions, dependencies) is collected.
-// Use the connection string from appsettings.json; this is preferred over setting InstrumentationKey.
-//builder.Services.AddApplicationInsightsTelemetry(options =>
-//{
-//    options.ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"];
-//});
-
-//REVIOUS B2C COMMENT OUT
-//builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-//    .AddJwtBearer(options =>
-//    {
-//        options.Authority = azureAdB2CConfig.Authority;
-//        options.Audience = azureAdB2CConfig.ClientId;
-//        options.TokenValidationParameters = new TokenValidationParameters
-//        {
-//            ValidateIssuer = true,
-//            ValidIssuers = new[]
-//            {
-//                // policies issuers
-//                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.SignUpSignInPolicyId}/v2.0/",
-//                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.ResetPasswordPolicyId}/v2.0/",
-//                $"https://togolesesolidarity.b2clogin.com/togolesesolidarity.onmicrosoft.com/{azureAdB2CConfig.EditProfilePolicyId}/v2.0/",
-//                $"https://togolesesolidarity.b2clogin.com/{azureAdB2CConfig.TenantId}/v2.0/"
-//            },
-//            ValidateAudience = true,
-//            ValidAudience = azureAdB2CConfig.ClientId,
-//            ValidateLifetime = true,
-//            ValidateIssuerSigningKey = true
-//        };
-//    });
-
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
 builder.Services.Configure<AzureAdSettings>(builder.Configuration.GetSection("AzureAd"));
@@ -165,12 +116,6 @@ builder.Services.AddScoped<IHashingService, HashingService>();
 
 
 builder.Services.AddMemoryCache();
-
-//#if DEBUG
-//builder.Services.AddScoped<IMailService, LocalMailService>();
-//#else
-//builder.Services.AddScoped<IMailService, CloudMailService>();
-//#endif
 
 builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 
@@ -210,29 +155,6 @@ options.TokenValidationParameters = new TokenValidationParameters
         Convert.FromBase64String(secret.Value)) // must match CreateToken
 };
 });
-
-//builder.Services.AddAuthorization(options =>
-//{
-//    options.AddPolicy("AdminPrivilege", policy =>
-//    {
-//        policy.RequireAuthenticatedUser();
-//        policy.RequireClaim("city", "Antwerp");
-//    });
-//});
-
-//builder.Services.AddAuthentication("Bearer")
-//    .AddJwtBearer(options =>
-//    {
-//        options.TokenValidationParameters = new TokenValidationParameters
-//        {
-//            ValidateIssuer = true,
-//            ValidateAudience = true,
-//            ValidateIssuerSigningKey = true,
-//            ValidIssuer = builder.Configuration["Authentication:Issuer"], //authority value(only accept token created by the issuer which is our api)
-//            ValidAudience = builder.Configuration["Authentication:Audience"],//who is the intended recipient of the token
-//            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(builder.Configuration["Authentication:SecretForKey"] ?? string.Empty))
-//        };
-//    });
 
 builder.Services.AddAuthorization(options =>
 {
@@ -278,7 +200,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowSpecificOrigins", policy =>
     {
-        policy.WithOrigins("https://red-water-08711f00f.6.azurestaticapps.net", "https://localhost:7031")
+        policy.WithOrigins("", "https://localhost:7031")
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();
@@ -338,26 +260,7 @@ builder.Services.AddCors(options =>
 //    AddSwaggerXmlComments(o);
 //});
 
-//Adding OIDC authentication
-//builder.Services.AddAuthentication(options => 
-//{ 
-//    options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-//options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme; }
-//).AddOpenIdConnect(options =>
-//{
-//    options.ClientId = azureAdB2CConfig.ClientId;
-//    options.ClientSecret = "your-client-secret";
-//    options.Authority = "https://your-identity-provider.com";
-//    options.ResponseType = OpenIdConnectResponseType.Code;
-//    options.CallbackPath = "/signin-oidc";
-//    options.Scope.Add("openid");
-//    options.Scope.Add("profile");
-//    options.Scope.Add("email");
-//});
 
-//builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
-//    .AddSignIn("AzureAdB2C", builder.Configuration,
-//    options => Configuration.Bind("AzureAdB2C", options));
 
 //builder.Services.Configure<OpenIdConnectOptions>(builder.Configuration.GetSection("AzureAdB2C"));
 builder.Services.AddSwaggerGen();
@@ -438,4 +341,4 @@ app.MapControllers();
 
 app.Run();
 
-public partial class Program { }
+//public partial class Program { }

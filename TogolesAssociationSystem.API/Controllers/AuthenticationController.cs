@@ -74,7 +74,7 @@ public class AuthenticationController : ControllerBase
             SameSite = SameSiteMode.Strict,
             Expires = expireAt
         });
-        var accessToken = await tokenService.CreateToken(member.Id, member.Email, expiresMinutes: 15);
+        var accessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, expiresMinutes: 15);
         // Remove _configuration usage, always issue access token for now
         if (string.IsNullOrEmpty(accessToken))
         {
@@ -126,7 +126,7 @@ public class AuthenticationController : ControllerBase
         });
 
         // 🎟 Issue a new access token
-        var newAccessToken = await tokenService.CreateToken(member.Id, member.Email, expiresMinutes: 15);
+        var newAccessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, expiresMinutes: 15);
 
         return Ok(new { accessToken = newAccessToken });
     }

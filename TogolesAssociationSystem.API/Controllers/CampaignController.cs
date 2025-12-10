@@ -19,7 +19,7 @@ public class CampaignController(
     IMapper mapper, ILogger<CampaignController> logger) : ControllerBase
 {
 
-    [Authorize(Policy = "AdminPrivilege")]
+   // [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-campaign")]
     public async Task<IActionResult> Post(CampaignToAddDto contributionPurposeToAdd)
     {
@@ -102,7 +102,7 @@ public class CampaignController(
         }
     }
 
-    [Authorize]
+   // [Authorize]
     [HttpGet("opened-campaigns")]
     public async Task<IActionResult> GetAllOpenedCampaignsAsync()
     {
@@ -126,7 +126,7 @@ public class CampaignController(
         }
     }
 
-    [Authorize]
+   // [Authorize]
     [HttpGet("closed-campaigns")]
     public async Task<IActionResult> GetAllClosedCampaignsAsync()
     {
@@ -150,7 +150,7 @@ public class CampaignController(
         }
     }
 
-    [Authorize]
+   // [Authorize]
     [HttpGet("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -178,7 +178,7 @@ public class CampaignController(
         }
     }
 
-    [Authorize(Policy = "AdminPrivilege")]
+   // [Authorize(Policy = "AdminPrivilege")]
     [HttpPut("{id}")]
     public async Task<IActionResult> CloseCampaign(Guid id, CampaignToUpdateDto purposeToUpdateDto)
     {
@@ -202,7 +202,7 @@ public class CampaignController(
         }
     }
 
-    [Authorize]
+   // [Authorize]
     [HttpGet("unpaid-contributions")]
     public async Task<IActionResult> GetUnpaidContributionLogs()
     {
@@ -228,7 +228,7 @@ public class CampaignController(
         }
     }
 
-    [Authorize(Policy = "AdminPrivilege")]
+   // [Authorize(Policy = "AdminPrivilege")]
     [HttpDelete("remove-unpaid-log")]
     public async Task<IActionResult> RemoveUnpaidContributionLog(UnpaidToRemoveDto unpaidToRemove)
     {
