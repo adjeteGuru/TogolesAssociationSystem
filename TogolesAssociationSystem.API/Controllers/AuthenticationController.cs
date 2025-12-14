@@ -71,8 +71,10 @@ public class AuthenticationController : ControllerBase
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = expireAt
+            // Allow cross-site use from the Blazor client (different port/origin)
+            SameSite = SameSiteMode.None,
+            Expires = expireAt,
+            Path = "/"
         });
         var accessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, expiresMinutes: 15);
         // Remove _configuration usage, always issue access token for now
@@ -104,28 +106,28 @@ public class AuthenticationController : ControllerBase
         }
 
         // 4. Get the user
-        //var member = await dbContext.Members.FindAsync(storedToken.UserId);
         var member = await memberService.GetMemberByIdAsync(storedToken.UserId);
         if (member == null)
         {
             return Unauthorized(new { message = "User not found" });
         }
-        //
-        // 🔒 Revoke the old refresh token
+
+        // Revoke the old refresh token
         await tokenService.RevokeAsync(storedToken);
 
-        // 🔑 Issue a new refresh token
+        // Issue a new refresh token
         (string newRefreshToken, DateTime newExpireAt) = await tokenService.StoreRefreshToken(member.Email);
 
         Response.Cookies.Append("refreshToken", newRefreshToken, new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = newExpireAt
+            SameSite = SameSiteMode.None,
+            Expires = newExpireAt,
+            Path = "/"
         });
 
-        // 🎟 Issue a new access token
+        // Issue a new access token
         var newAccessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, expiresMinutes: 15);
 
         return Ok(new { accessToken = newAccessToken });
@@ -184,7 +186,8 @@ public class AuthenticationController : ControllerBase
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict
+            SameSite = SameSiteMode.None,
+            Path = "/"
         });
 
         return Ok(new { message = "Logged out successfully" });
@@ -202,15 +205,4 @@ public class AuthenticationController : ControllerBase
 
         return result == PasswordVerificationResult.Success;
     }
-    //private Member ValidateUserCredentials(string email, string password)
-    //{
-    //    var user = new Member
-    //    {
-    //        Email =  email,
-    //        FirstName = "John",
-    //        LastName = "Doe",
-    //        IsAdmin = false,
-    //    };
-    //    return user;
-    //}
 }

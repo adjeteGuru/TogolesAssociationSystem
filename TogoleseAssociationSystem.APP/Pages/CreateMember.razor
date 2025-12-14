@@ -1,6 +1,4 @@
-﻿@page "/"
-@page "/createmember"
-@attribute [Authorize]
+﻿@page "/createmember"
 @inherits CreateMemberComponent
 
 @if (DisplayAlert)
@@ -9,9 +7,6 @@
         @AlertMessage
     </div>
 }
-<div class="my-3 d-flex flex-wrap justify-content-between">
-    <h3 class="nav-link">Add new Member</h3>
-</div>
 <hr />
 @if (Member != null || (!string.IsNullOrEmpty(Member.FirstName) && !string.IsNullOrEmpty(Member.LastName)))
 {
@@ -65,7 +60,7 @@
                 <label for="inputEmail"><b>Email Address</b></label>
                 <InputText id="Email"
                            class="form-control form-control-lg"
-                           @bind-Value="Member.Email" disabled="true" />
+                           @bind-Value="Member.Email" disabled="@(!string.IsNullOrEmpty(Member.Email) && Member.Email != string.Empty)" />
                 <ValidationMessage For="() => Member.Email" />
             </div>
         </div>

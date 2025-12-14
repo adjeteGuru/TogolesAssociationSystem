@@ -10,6 +10,7 @@ using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 using TogoleseSolidarity.Domain.Entities;
@@ -23,7 +24,8 @@ public class GivenMemberServiceIsCalled
     private Mock<HttpMessageHandler> httpMessageHandler;
     private HttpClient httpClient;
     private Mock<IAlertService> mockAlertService;
-    private readonly Mock<IAccessTokenProvider> mockAccessTokenProvider;
+    //private readonly Mock<IAccessTokenProvider> mockAccessTokenProvider;
+    private readonly Mock<ITokenStore> _tokenStoreMock;
     private MemberService systemUnderTest;
     private const string memberUrl = "api/member";
 
@@ -75,12 +77,13 @@ public class GivenMemberServiceIsCalled
 
         mockAlertService = new Mock<IAlertService>();
         mockAlertService.Setup(x => x.ShowAlert(It.IsAny<string>()));
-        mockAccessTokenProvider = new Mock<IAccessTokenProvider>();
-        mockAccessTokenProvider
-            .Setup(x => x.RequestAccessToken())
-            .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
+        _tokenStoreMock = new Mock<ITokenStore>();
+        //mockAccessTokenProvider = new Mock<IAccessTokenProvider>();
+        //mockAccessTokenProvider
+        //    .Setup(x => x.RequestAccessToken())
+        //    .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
 
-        systemUnderTest = new MemberService(httpClient, mockAlertService.Object, Mock.Of<ILogger<MemberService>>(), mockAccessTokenProvider.Object);
+        systemUnderTest = new MemberService(httpClient, mockAlertService.Object, Mock.Of<ILogger<MemberService>>(), _tokenStoreMock.Object);
     }
 
     [Fact]

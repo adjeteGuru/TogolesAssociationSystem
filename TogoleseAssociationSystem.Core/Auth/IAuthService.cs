@@ -8,4 +8,5 @@ public interface IAuthService
     Task LogoutAsync(bool serverSide = true);
     Task<bool> TryBootstrapAsync();
     Task<string?> RefreshTokenAsync();
+    Task<bool> Register(MemberRegisterRequestModel registerRequest);
 }

@@ -1,3 +1,8 @@
+using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.Extensions.Logging;
+using Moq;
+using Moq.Protected;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,11 +12,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.Extensions.Logging;
-using Moq;
-using Moq.Protected;
-using Newtonsoft.Json;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -24,7 +25,7 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
         private readonly Mock<HttpMessageHandler> _httpMessageHandlerMock;
         private readonly Mock<IAlertService> _alertServiceMock;
         private readonly Mock<ILogger<ClaimService>> _loggerMock;
-        private readonly Mock<IAccessTokenProvider> _tokenProviderMock;
+        private readonly Mock<ITokenStore> _tokenStoreMock;
         private readonly HttpClient _httpClient;
         private readonly ClaimService _claimService;
 
@@ -33,16 +34,16 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
             _httpMessageHandlerMock = new Mock<HttpMessageHandler>();
             _alertServiceMock = new Mock<IAlertService>();
             _loggerMock = new Mock<ILogger<ClaimService>>();
-            _tokenProviderMock = new Mock<IAccessTokenProvider>();
-            _tokenProviderMock
-                .Setup(x => x.RequestAccessToken())
-                .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
+            _tokenStoreMock = new Mock<ITokenStore>();
+            //_tokenProviderMock
+            //    .Setup(x => x.RequestAccessToken())
+            //    .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
             _httpClient = new HttpClient(_httpMessageHandlerMock.Object)
             {
                 BaseAddress = new Uri("http://localhost/")
             };
 
-            _claimService = new ClaimService(_httpClient, _alertServiceMock.Object, _loggerMock.Object, _tokenProviderMock.Object);
+            _claimService = new ClaimService(_httpClient, _alertServiceMock.Object, _loggerMock.Object, _tokenStoreMock.Object);
         }
 
         [Fact]

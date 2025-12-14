@@ -25,8 +25,7 @@ public class MemberController(
     private const int DefaultPageSize = 30;
     private const int DefaultPageNumber = 1;
 
-    //[Authorize(Policy = "AdminPrivilege")]
-    //[Authorize]
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -91,8 +90,9 @@ public class MemberController(
             logger.LogWarning("Error retrieving members. Error: {ErrorMessage}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
-    }   
+    }
 
+    [Authorize]
     [HttpGet("all-members")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -121,7 +121,7 @@ public class MemberController(
         }
     }
 
-    //[Authorize]
+    [Authorize]
     [HttpGet("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -150,7 +150,7 @@ public class MemberController(
         }
     }
 
-    //[Authorize]
+    [Authorize]
     [HttpPost("create-member")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -190,7 +190,7 @@ public class MemberController(
         }
     }
 
-    //[Authorize]
+    [Authorize]
     [HttpGet("name")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -220,7 +220,7 @@ public class MemberController(
         }
     }
 
-    //[Authorize]
+    [Authorize]
     [HttpPatch("{id}/update-member")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -269,7 +269,7 @@ public class MemberController(
         }
     }
 
-    //[Authorize(Policy = "AdminPrivilege")]
+    [Authorize(Policy = "AdminPrivilege")]
     [HttpPatch("update-status")]
     public async Task<ActionResult<Member>> UpdateContributionStatus(UpdateUnpaidMemberContributionStatusDto dto)
     {
@@ -316,7 +316,7 @@ public class MemberController(
         }
     }
 
-   // [Authorize]
+    [Authorize]
     [HttpGet("email")]
     public async Task<ActionResult<Member>> GetMemberByEmail(string email)
     {

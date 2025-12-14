@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Moq.Protected;
 using Newtonsoft.Json;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -24,6 +25,7 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
         private readonly Mock<ILogger<CampaignService>> _loggerMock;
         private readonly Mock<IAccessTokenProvider> _tokenProviderMock;
         private readonly Mock<IAlertService> _alertServiceMock;
+        private readonly Mock<ITokenStore> _tokenStoreMock;
         private readonly HttpClient _httpClient;
         private readonly CampaignService _service;
 
@@ -38,6 +40,7 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
                 .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
 
             _alertServiceMock = new Mock<IAlertService>();
+            _tokenStoreMock = new Mock<ITokenStore>();
             _httpClient = new HttpClient(_httpMessageHandlerMock.Object)
             {
                 BaseAddress = new Uri("https://localhost/")
@@ -54,7 +57,7 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
             //_tokenProviderMock.Setup(t => t.RequestAccessToken(It.IsAny<AccessTokenRequestOptions>()))
             //    .ReturnsAsync(tokenResultMock.Object);
 
-            _service = new CampaignService(_httpClient, _loggerMock.Object, _tokenProviderMock.Object, _alertServiceMock.Object);
+            _service = new CampaignService(_httpClient, _loggerMock.Object, _tokenStoreMock.Object, _alertServiceMock.Object);
         }
 
         [Fact]

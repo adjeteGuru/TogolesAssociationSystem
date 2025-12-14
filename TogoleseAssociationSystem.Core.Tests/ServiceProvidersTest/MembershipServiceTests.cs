@@ -1,14 +1,15 @@
+using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.Extensions.Logging;
+using Moq;
+using Moq.Protected;
+using Newtonsoft.Json;
 using System;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.Extensions.Logging;
-using Moq;
-using Moq.Protected;
-using Newtonsoft.Json;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -20,7 +21,9 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
     {
         private readonly Mock<IAlertService> _alertServiceMock;
         private readonly Mock<ILogger<MembershipService>> _loggerMock;
-        private readonly Mock<IAccessTokenProvider> _tokenProviderMock;
+        private readonly Mock<ITokenStore> _tokenStoreMock;
+
+        //private readonly Mock<IAccessTokenProvider> _tokenProviderMock;
         private readonly Mock<AccessTokenResult> _accessTokenResultMock;
         private readonly Mock<HttpMessageHandler> _httpMessageHandlerMock;
         private readonly HttpClient _httpClient;
@@ -30,10 +33,11 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
         {
             _alertServiceMock = new Mock<IAlertService>();
             _loggerMock = new Mock<ILogger<MembershipService>>();
-            _tokenProviderMock = new Mock<IAccessTokenProvider>();
-            _tokenProviderMock
-                .Setup(x => x.RequestAccessToken())
-                .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
+            _tokenStoreMock = new Mock<ITokenStore>();
+            //_tokenProviderMock = new Mock<IAccessTokenProvider>();
+            //_tokenProviderMock
+            //    .Setup(x => x.RequestAccessToken())
+            //    .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
             _accessTokenResultMock = new Mock<AccessTokenResult>();
             _httpMessageHandlerMock = new Mock<HttpMessageHandler>(MockBehavior.Strict);
 
@@ -42,7 +46,7 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
                 BaseAddress = new Uri("https://localhost/")
             };
 
-            _service = new MembershipService(_httpClient, _alertServiceMock.Object, _loggerMock.Object, _tokenProviderMock.Object);
+            _service = new MembershipService(_httpClient, _alertServiceMock.Object, _loggerMock.Object, _tokenStoreMock.Object);
         }
 
         [Fact]

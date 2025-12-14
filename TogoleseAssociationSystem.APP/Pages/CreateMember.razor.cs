@@ -2,6 +2,8 @@
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.AspNetCore.Components.Web;
 using System.Security.Claims;
 
 namespace TogoleseSolidarity.APP.Pages;
@@ -12,6 +14,17 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     [Inject] public NavigationManager Navigation { get; set; } = null!;
     [Inject] public IMemberService MemberService { get; set; } = null!;
     [Inject] public IAlertService AlertService { get; set; } = null!;
+
+    // Query-string prefill parameters (supplied when registration redirects)
+    [Parameter] [SupplyParameterFromQuery(Name = "email")] public string? PrefillEmail { get; set; }
+    [Parameter] [SupplyParameterFromQuery(Name = "firstName")] public string? PrefillFirstName { get; set; }
+    [Parameter] [SupplyParameterFromQuery(Name = "lastName")] public string? PrefillLastName { get; set; }
+
+    // Additional prefill fields from registration (excluding password)
+    [Parameter] [SupplyParameterFromQuery(Name = "telephone")] public string? PrefillTelephone { get; set; }
+    [Parameter] [SupplyParameterFromQuery(Name = "address")] public string? PrefillAddress { get; set; }
+    [Parameter] [SupplyParameterFromQuery(Name = "city")] public string? PrefillCity { get; set; }
+    [Parameter] [SupplyParameterFromQuery(Name = "postcode")] public string? PrefillPostcode { get; set; }
 
     [Parameter] public bool DisplayAlert { get; set; }
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
@@ -26,33 +39,38 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     private string? surname;
     private string? email;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        // allow anonymous access to the createmember page (used for registration)
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
 
-        if (user.Identity?.IsAuthenticated != true)
+        if (user.Identity?.IsAuthenticated == true)
         {
-            Navigation.NavigateTo("/login");
-            return;
-        }
+            // existing authenticated flow: prefill from claims and check existing member
+            ExtractUserClaims(user);
 
-        ExtractUserClaims(user);
+            var memberId = await MemberService.CheckExistingMemberByNameAsync(
+                Member?.FirstName ?? givenName!,
+                Member?.LastName ?? surname!,
+                Member?.Email ?? email);
 
-        var memberId = await MemberService.CheckExistingMemberByNameAsync(
-            Member?.FirstName ?? givenName!,
-            Member?.LastName ?? surname!,
-            Member?.Email ?? email);
-
-        if (memberId != null && memberId != Guid.Empty)
-        {
-            Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+            if (memberId != null && memberId != Guid.Empty)
+            {
+                Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+            }
+            else
+            {
+                InitializeMemberFromQueryOrClaims();
+            }
         }
         else
         {
-            InitializeMember();
+            // anonymous (registration) flow: show empty form to collect user details
+            InitializeMemberFromQueryOrClaims();
         }
 
+        // always subscribe to alerts
         AlertService.OnAlert += HandleAlert;
     }
 
@@ -74,8 +92,36 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     private void InitializeMember()
     {
-        Member.FirstName = givenName;
-        Member.LastName = surname;
+        Member = new MemberToAdd();
+    }
+
+    private void InitializeMemberFromQueryOrClaims()
+    {
+        // ensure Member exists
+        Member ??= new MemberToAdd();
+
+        // prefer authenticated claims (if available) otherwise use query prefill values
+        if (!string.IsNullOrEmpty(givenName)) Member.FirstName = givenName;
+        else if (!string.IsNullOrEmpty(PrefillFirstName)) Member.FirstName = PrefillFirstName;
+
+        if (!string.IsNullOrEmpty(surname)) Member.LastName = surname;
+        else if (!string.IsNullOrEmpty(PrefillLastName)) Member.LastName = PrefillLastName;
+
+        if (!string.IsNullOrEmpty(email)) Member.Email = email;
+        else if (!string.IsNullOrEmpty(PrefillEmail)) Member.Email = PrefillEmail;
+
+        // Additional fields from registration (only used when claims not available)
+        if (string.IsNullOrEmpty(Member.Telephone) && !string.IsNullOrEmpty(PrefillTelephone))
+            Member.Telephone = PrefillTelephone;
+
+        if (string.IsNullOrEmpty(Member.Address) && !string.IsNullOrEmpty(PrefillAddress))
+            Member.Address = PrefillAddress;
+
+        if (string.IsNullOrEmpty(Member.City) && !string.IsNullOrEmpty(PrefillCity))
+            Member.City = PrefillCity;
+
+        if (string.IsNullOrEmpty(Member.Postcode) && !string.IsNullOrEmpty(PrefillPostcode))
+            Member.Postcode = PrefillPostcode;
     }
 
     protected async Task NavigateToMemberDetails()
@@ -87,6 +133,11 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         if (memberId != null && memberId != Guid.Empty)
         {
             Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+        }
+        else
+        {
+            // No existing member and user clicked Cancel -> return to login/home page
+            Navigation.NavigateTo("/");
         }
     }
 
