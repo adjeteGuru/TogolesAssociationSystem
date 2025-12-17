@@ -33,7 +33,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     protected bool isSubmitting = false;
 
     [Parameter] public MemberToAdd? Member { get; set; } = new MemberToAdd();
-    private MemberRead memberRead { get; set; } = new MemberRead();
+    private MemberRead MemberRead { get; set; } = new MemberRead();
 
     private string? givenName;
     private string? surname;
@@ -166,7 +166,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             return;
         }
 
-        memberRead = await MemberService.CreateMemberAsync(Member);
+        MemberRead = await MemberService.CreateMemberAsync(Member);
 
         if (AlertMessage.Contains("401 Unauthorized.") || AlertMessage.Contains("403 Forbidden."))
         {
@@ -174,17 +174,17 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             return;
         }
 
-        if (memberRead == null || memberRead.Id == Guid.Empty)
+        if (MemberRead == null || MemberRead.Id == Guid.Empty)
         {
             isSubmitting = false;
             return;
         }
 
-        AlertMessage = $"{memberRead.FirstName} {memberRead.LastName}'s account is created successfully";
+        AlertMessage = $"{MemberRead.FirstName} {MemberRead.LastName}'s account is created successfully";
         AlertService.ShowAlert(AlertMessage);
 
         Reset();
-        Navigation.NavigateTo($"/memberdetail/{memberRead.Id}/edit");
+        Navigation.NavigateTo($"/memberdetail/{MemberRead.Id}/edit");
     }
 
     private void Reset()

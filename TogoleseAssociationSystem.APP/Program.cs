@@ -42,8 +42,8 @@ builder.Services.AddTransient<BrowserCredentialsHandler>();
 
 // Register TokenStore and AuthStateProvider (single implementation)
 builder.Services.AddScoped<ITokenStore, TokenStore>();
-builder.Services.AddScoped<CustomAuthStateProvider>();
-builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<CustomAuthStateProvider>());
+builder.Services.AddScoped<TogoleseSolidarity.Core.Auth.CustomAuthStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<TogoleseSolidarity.Core.Auth.CustomAuthStateProvider>());
 
 // -----------------------------------------------------------------------------
 // HttpClient registrations (renamed for clarity)
@@ -80,7 +80,7 @@ builder.Services.AddScoped<IAuthService>(sp =>
     var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthAPI");
     return new AuthService(http,
         sp.GetRequiredService<ITokenStore>(),
-        sp.GetRequiredService<CustomAuthStateProvider>(),
+        sp.GetRequiredService<TogoleseSolidarity.Core.Auth.CustomAuthStateProvider>(),
         sp.GetRequiredService<NavigationManager>());
 });
 

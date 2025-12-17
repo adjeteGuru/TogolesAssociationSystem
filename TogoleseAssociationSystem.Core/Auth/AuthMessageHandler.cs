@@ -6,7 +6,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Components;
 using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 
@@ -18,7 +17,9 @@ public class AuthMessageHandler : DelegatingHandler
     private readonly ITokenStore _tokenStore;
     private readonly CustomAuthStateProvider _authStateProvider;
 
-    // Use IHttpClientFactory to create a plain client for refresh calls to avoid circular DI
+    // Name must match registration in Program.cs: "TogoleseSolidarity.AuthAPI"
+    private const string AuthClientName = "TogoleseSolidarity.AuthAPI";
+
     public AuthMessageHandler(IHttpClientFactory httpFactory, ITokenStore tokenStore, CustomAuthStateProvider authStateProvider)
     {
         _httpFactory = httpFactory ?? throw new ArgumentNullException(nameof(httpFactory));
@@ -30,14 +31,28 @@ public class AuthMessageHandler : DelegatingHandler
     {
         var token = _tokenStore.AccessToken;
 
+        // Use the plain auth client (registered with BaseAddress) for refresh calls.
+        var plain = _httpFactory.CreateClient(AuthClientName);
+
+        // Helper that uses absolute URI to avoid "relative URI on client with no BaseAddress" problems.
+        async Task<HttpResponseMessage> PostRefreshAsync()
+        {
+            if (plain.BaseAddress == null)
+            {
+                // Defensive: avoid using relative URIs on a client without BaseAddress
+                throw new InvalidOperationException($"HttpClient '{AuthClientName}' does not have a BaseAddress configured.");
+            }
+
+            var refreshUri = new Uri(plain.BaseAddress, "api/authentication/refresh");
+            return await plain.PostAsync(refreshUri, null);
+        }
+
         if (!string.IsNullOrEmpty(token))
         {
             var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
             if (jwt.ValidTo <= DateTime.UtcNow)
             {
-                // Use a plain client (no AuthMessageHandler) to call refresh and avoid recursion
-                var plain = _httpFactory.CreateClient("TogoleseSolidarity.PlainAPI");
-                var refreshResponse = await plain.PostAsync("api/authentication/refresh", null);
+                var refreshResponse = await PostRefreshAsync();
                 if (refreshResponse.IsSuccessStatusCode)
                 {
                     var dto = await refreshResponse.Content.ReadFromJsonAsync<LoginResponse>();
@@ -50,7 +65,7 @@ public class AuthMessageHandler : DelegatingHandler
                 }
                 else
                 {
-                    // Could not refresh → log out locally and short-circuit
+                    // failed refresh → logout locally and short-circuit
                     _authStateProvider.NotifyUserLogout();
                     return new HttpResponseMessage(HttpStatusCode.Unauthorized) { RequestMessage = request };
                 }
@@ -58,9 +73,8 @@ public class AuthMessageHandler : DelegatingHandler
         }
         else
         {
-            // No token → try bootstrap-refresh once using plain client
-            var plain = _httpFactory.CreateClient("TogoleseSolidarity.PlainAPI");
-            var refreshResponse = await plain.PostAsync("api/authentication/refresh", null);
+            // try bootstrap refresh once
+            var refreshResponse = await PostRefreshAsync();
             if (refreshResponse.IsSuccessStatusCode)
             {
                 var dto = await refreshResponse.Content.ReadFromJsonAsync<LoginResponse>();
@@ -70,10 +84,6 @@ public class AuthMessageHandler : DelegatingHandler
                     _authStateProvider.NotifyUserAuthentication(dto.AccessToken);
                     token = dto.AccessToken;
                 }
-            }
-            else
-            {
-                // still anonymous — continue but ensure no infinite refresh loop
             }
         }
 

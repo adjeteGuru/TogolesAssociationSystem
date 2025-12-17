@@ -7,24 +7,6 @@ namespace TogoleseSolidarity.Core.Auth;
 
 public class AuthService : IAuthService
 {
-    /*
-    Pseudocode / Plan (detailed):
-    - Send POST to "api/authentication/register" with the provided registerRequest.
-    - If the HTTP response is not successful, return false.
-    - Read the response content as a string.
-      - If the content is empty or whitespace: registration succeeded but server returned no body -> return true.
-      - If there is content:
-        - Attempt to deserialize the content to LoginResponse using case-insensitive JSON options.
-        - If deserialization succeeds and contains an AccessToken:
-          - Store the token in the token store.
-          - Notify the authentication state provider of the authentication.
-        - If deserialization fails (JsonException) or token is missing:
-          - Treat as successful registration but without automatic sign-in.
-    - Return true on successful registration handling.
-    - Keep existing behavior for Login, TryBootstrapAsync, RefreshTokenAsync, and LogoutAsync unchanged.
-    - Add appropriate using for System.Text.Json and handle JSON parsing errors gracefully to avoid the conversion exception observed.
-    */
-
     private readonly HttpClient _http;
     private readonly ITokenStore _tokenStore;
     private readonly CustomAuthStateProvider _authStateProvider;
@@ -56,7 +38,7 @@ public class AuthService : IAuthService
         _authStateProvider.NotifyUserAuthentication(dto.AccessToken);
 
         // Navigate client-side so Blazor re-renders and routes correctly
-        _nav.NavigateTo("/createmember");
+        //_nav.NavigateTo("/createmember");
         return true;
     }
 

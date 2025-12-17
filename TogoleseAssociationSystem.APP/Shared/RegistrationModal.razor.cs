@@ -27,7 +27,7 @@ public class RegistrationModalComponent : ComponentBase
         return InvokeAsync(StateHasChanged);
     }
 
-    // make Close awaitable so callers can ensure UI updates before navigation
+    // Simple Blazor-only Close (no JS)
     public Task Close()
     {
         Visible = false;
@@ -67,10 +67,10 @@ public class RegistrationModalComponent : ComponentBase
                 return;
             }
 
-            // ensure modal is closed and UI updated before navigating
+            // Close via Blazor and wait for render
             await Close();
 
-            // small yield to ensure render completes and other auth-state notifications propagate
+            // small yield to allow auth-state propagation / render
             await Task.Yield();
 
             // Pass all registration values (except password) via query string for prefill
@@ -104,7 +104,7 @@ public class RegistrationModalComponent : ComponentBase
         if (firstRender)
         {
             // If user navigated directly to /register, open the modal automatically
-            if (NavigationManager.Uri.TrimEnd('/').EndsWith("/register", System.StringComparison.OrdinalIgnoreCase))
+            if (NavigationManager.Uri.TrimEnd('/').EndsWith("/register", StringComparison.OrdinalIgnoreCase))
             {
                 await Show();
             }

@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
+using System;
+using System.Linq;
 using System.Threading;
 using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
@@ -64,6 +66,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         if (_subscribedToEvents) return;
 
         AdminState.OnChange += HandleAdminStateChanged;
+        // Action<string?> in IAlertService requires a nullable parameter
         AlertService.OnAlert += HandleAlert;
         Navigation.LocationChanged += OnLocationChanged;
         _subscribedToEvents = true;
@@ -120,24 +123,23 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         Member = new MemberRead();
     }
 
-    /* 
-    PSEUDOCODE (detailed plan)
-    - Validate Id: if it's empty, navigate home and return.
-    - If the currently loaded member matches the incoming Id and Member is not null:
-        - Ensure IsAdmin is synchronized with the loaded Member and update AdminState.
-        - Return early to avoid any network calls.
-    - Otherwise:
-        - Cancel any inflight loads and create a fresh cancellation token (ResetCts).
-        - Start the centralized SafeLoadMemberAsync using the fresh token so all loading logic,
-          error handling, and null/member-not-found handling remains in one place.
-    */
-
     protected override async Task OnParametersSetAsync()
     {
+        // If no id provided, try resolve current logged-in member id and load it
         if (Id == Guid.Empty)
         {
-            Navigation.NavigateTo("/");
-            return;
+            var resolved = await ResolveCurrentMemberIdAsync();
+            if (resolved != Guid.Empty)
+            {
+                Id = resolved;
+                // fall through to normal loading
+            }
+            else
+            {
+                // no id and no logged-in member -> navigate home
+                Navigation.NavigateTo("/");
+                return;
+            }
         }
 
         // If we've already loaded this member, avoid re-fetching to prevent duplicate network calls.
@@ -153,14 +155,38 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         await SafeLoadMemberAsync(GetTokenSafely());
     }
 
-    //protected override async Task OnParametersSetAsync()
-    //{
-    //    // Only reload when Id changes (prevents duplicate work)
-    //    if (_currentLoadedId != Id)
-    //    {
-    //        await SafeLoadMemberAsync(GetTokenSafely());
-    //    }
-    //}
+    private async Task<Guid> ResolveCurrentMemberIdAsync()
+    {
+        try
+        {
+            var authState = await AuthenticationState.GetAuthenticationStateAsync();
+            var user = authState.User;
+            if (user?.Identity?.IsAuthenticated != true) return Guid.Empty;
+
+            // Prefer 'sub' claim (token subject) which your API issues
+            var sub = user.Claims.FirstOrDefault(c => c.Type == "sub")?.Value
+                ?? user.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+            if (!string.IsNullOrEmpty(sub) && Guid.TryParse(sub, out var parsedId))
+            {
+                return parsedId;
+            }
+
+            // Fallback: try to locate the member by email claim
+            var email = user.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
+            if (!string.IsNullOrEmpty(email))
+            {
+                var member = await MemberService.CheckExistingMemberByEmailAsync(email);
+                if (member != null) return member.Id;
+            }
+        }
+        catch
+        {
+            // ignore and return empty to let caller handle navigation
+        }
+
+        return Guid.Empty;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -215,7 +241,8 @@ public class MemberDetailComponent : ComponentBase, IDisposable
                 // Defensive filtering: memberships might be null and Amount may be nullable
                 Member.Memberships = Member.Memberships?
                     .Where(x => x != null && (GetAmountSafely(x) != 0m))
-                    .ToList() ?? new List<ContributionReadDto>();
+                    .Select(x => (ContributionReadDto?)x)
+                    .ToList() ?? new List<ContributionReadDto?>();
 
                 CalculateTotalContributionByMember();
                 _currentLoadedId = Id;
@@ -328,10 +355,11 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         AlertService.ShowAlert(message);
     }
 
-    private void HandleAlert(string message)
+    // Accept nullable message to match Action<string?> delegate in IAlertService
+    private void HandleAlert(string? message)
     {
         IsAlertVisible = true;
-        AlertMessage = message;
+        AlertMessage = message ?? string.Empty;
         _ = InvokeAsync(StateHasChanged);
     }
 

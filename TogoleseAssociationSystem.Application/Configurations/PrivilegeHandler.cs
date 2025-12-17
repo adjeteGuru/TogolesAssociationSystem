@@ -14,7 +14,7 @@ public class PrivilegeHandler(IMemberService serviceProvider) : AuthorizationHan
         }
 
         var email = httpContext.User.Claims
-         .FirstOrDefault(c => c.Type == "emailaddress" || c.Type == "emails")?.Value.Trim('[', ']');
+             .FirstOrDefault(c => c.Type == "emailaddress" || c.Type == "emails" || c.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress")?.Value.Trim('[', ']');
 
         if (string.IsNullOrEmpty(email))
         {
