@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.DTOs;
+using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.APP.Pages;

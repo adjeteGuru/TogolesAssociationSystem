@@ -1,0 +1,328 @@
+﻿using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using TogoleseSolidarity.Core.DTOs;
+using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
+
+namespace TogoleseSolidarity.Web.Pages;
+
+public class CreateMembershipComponent : ComponentBase, IDisposable
+{
+    [Inject]
+    public NavigationManager Navigation { get; set; } = default!;
+
+    [Inject]
+    public IMembershipService MembershipService { get; set; } = default!;
+
+    [Inject]
+    public IMemberService MemberService { get; set; } = default!;
+
+    [Inject]
+    public ICampaignService CampaignService { get; set; } = default!;
+
+    [Inject]
+    public IJSRuntime JSRuntime { get; set; } = default!;
+
+    [Inject]
+    public IAlertService AlertService { get; set; } = default!;
+
+    [Inject]
+    public IClaimService ClaimService { get; set; } = default!;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public ContributionToAdd ContributionToAdd { get; set; } = new();
+
+    [Parameter]
+    public bool Edit { get; set; }
+
+    [Parameter]
+    public bool IsAlertVisible { get; set; }
+
+    [Parameter]
+    public bool IsVisible { get; set; }
+
+    [Parameter]
+    public MemberRead? Member { get; set; }
+
+    [Parameter]
+    public string? AlertMessage { get; set; }
+
+    [Parameter]
+    public Guid ContributionId { get; set; }
+
+    protected bool isSubmitting = false;
+
+    public List<CampaignReadDto> Campaigns { get; set; } = new();
+    public List<ClaimReadDto> Claims { get; set; } = new();
+    public List<CampaignReadDto> FilteredCampaigns { get; set; } = new();
+
+    // Cancellation token management for async operations
+    private readonly CancellationTokenSource _cts = new();
+
+    protected async override Task OnInitializedAsync()
+    {
+        // Subscribe once to avoid duplicate handlers on parameter updates.
+        AlertService.OnAlert += HandleAlert;
+
+        try
+        {
+            var campaigns = await CampaignService.GetAllOpenedCampaignsAsync();
+            Campaigns = campaigns?.ToList() ?? new List<CampaignReadDto>();
+            var claims = await ClaimService.GetClaimsAsync();
+            Claims = claims?.ToList() ?? new List<ClaimReadDto>();
+        }
+        catch
+        {
+            Campaigns = new List<CampaignReadDto>();
+        }
+
+        ContributionToAdd ??= new ContributionToAdd();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        AlertMessage = string.Empty;
+
+        SetEditMode();
+
+        if (Edit)
+        {
+            if (Member == null && Id != Guid.Empty)
+            {
+                try
+                {
+                    Member = await MemberService.GetMemberByIdAsync(Id);
+                }
+                catch
+                {
+                    Member = null;
+                }
+            }
+            FilteredCampaigns = FilteredAndRemoveCampaignNameMatchingMemberClaimNameAsync() ?? new List<CampaignReadDto>();
+            SetCurrentMemberToContributeDetails();
+        }
+        else
+        {
+            ContributionToAdd = new ContributionToAdd();
+        }
+    }
+
+    protected List<CampaignReadDto> FilteredAndRemoveCampaignNameMatchingMemberClaimNameAsync()
+    {
+        var campaigns = Campaigns?.ToList() ?? new List<CampaignReadDto>();
+
+        // If there's no member or no member claims, nothing to remove
+        if (Member?.Claims == null || Member.Claims.Count == 0)
+            return campaigns;
+
+        // Build a set of claim names that the member already has (case-insensitive)
+        var memberClaimNames = new HashSet<string>(
+            Member.Claims
+                .Where(c => c?.Name is not null && !string.IsNullOrWhiteSpace(c.Name))
+                .Select(c => c!.Name!.Trim()),
+            StringComparer.OrdinalIgnoreCase
+        );
+
+        if (memberClaimNames.Count == 0)
+            return campaigns;
+
+        // Return campaigns that do NOT match any of the member's claim names
+        var filtered = campaigns
+            .Where(c => string.IsNullOrWhiteSpace(c?.CampaignName) ||
+                        !memberClaimNames.Contains(c.CampaignName.Trim()))
+            .ToList();
+
+        return filtered;
+    }
+
+    private void HandleAlert(string message)
+    {
+        // Ensure UI updates happen on the renderer thread
+        _ = InvokeAsync(() =>
+        {
+            IsAlertVisible = true;
+            AlertMessage = message;
+            StateHasChanged();
+        });
+    }
+
+    protected async Task Submit()
+    {
+        if (isSubmitting)
+            return;
+
+        isSubmitting = true;
+        try
+        {
+            var selectedCampaign = Campaigns?.FirstOrDefault(x => x.Id == ContributionToAdd.CampaignId);
+            if (selectedCampaign != null)
+            {
+                ContributionToAdd.CampaignName = selectedCampaign.CampaignName ?? ContributionToAdd.CampaignName;
+            }
+
+            if (ContributionToAdd.MemberId == Guid.Empty && string.IsNullOrEmpty(ContributionToAdd.CampaignName))
+            {
+                // Show validation alert and stop submitting
+                IsAlertVisible = true;
+                AlertMessage = "Please select a member or a campaign.";
+                await InvokeAsync(StateHasChanged);
+                return;
+            }
+
+            // Check if a member with the provided name exists.
+            var existingMemberIdResult = await MemberService.CheckExistingMemberByNameAsync(ContributionToAdd.MemberFirstName, ContributionToAdd.MemberLastName, null);
+
+            // Derive existingMemberId safely from the possibly-null Guid? result.
+            Guid existingMemberId = existingMemberIdResult ?? Guid.Empty;
+
+            // If we found an existing member, load their contributions and check for a paid contribution for the selected campaign.
+            if (existingMemberId != Guid.Empty)
+            {
+                MemberRead? foundMember = null;
+                try
+                {
+                    // Attempt to get the member's details (memberships) to check payment history.
+                    foundMember = await MemberService.GetMemberByIdAsync(existingMemberId);
+                }
+                catch
+                {
+                    foundMember = null;
+                }
+
+                var alreadyPaid = foundMember?.Memberships?.Any(m =>
+                    m != null &&
+                    m.CampaignId == ContributionToAdd.CampaignId &&
+                    m.PaymentStatus == PaymentStatus.Paid) ?? false;
+
+                if (alreadyPaid)
+                {
+                    IsAlertVisible = true;
+                    var displayName = $"{ContributionToAdd.MemberFirstName} {ContributionToAdd.MemberLastName}".Trim();
+                    if (string.IsNullOrWhiteSpace(displayName))
+                    {
+                        displayName = $"{foundMember?.FirstName} {foundMember?.LastName}".Trim();
+                    }
+
+                    AlertMessage = $"{displayName} has already paid for the selected campaign. Please select another campaign or click Go back Home.";
+                    await InvokeAsync(StateHasChanged);
+                    return;
+                }
+            }
+
+            // No paid contribution exists for that member + campaign => proceed to create membership.
+            var contributionReadDto = await MembershipService.CreateMembershipAsync(ContributionToAdd);
+
+            if (contributionReadDto == null)
+            {
+                IsAlertVisible = true;
+                AlertMessage = "Failed to create membership contribution.";
+                await InvokeAsync(StateHasChanged);
+                return;
+            }
+
+            ContributionId = contributionReadDto.Id;
+
+            Member ??= new MemberRead();
+            Member.Memberships ??= new List<ContributionReadDto?>();
+            Member.Memberships.Add(contributionReadDto);
+
+            // Navigate to payment URL. Use forceLoad only for absolute/external URLs.
+            if (!string.IsNullOrWhiteSpace(contributionReadDto.PaymentUrl))
+            {
+                var paymentUrl = contributionReadDto.PaymentUrl!;
+                var isExternal = Uri.TryCreate(paymentUrl, UriKind.Absolute, out var uri) &&
+                                 (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+                Navigation.NavigateTo(paymentUrl, forceLoad: isExternal);
+            }
+
+            await ResetAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore cancellation
+        }
+        catch (Exception ex)
+        {
+            IsAlertVisible = true;
+            AlertMessage = ex.Message;
+            await InvokeAsync(StateHasChanged);
+        }
+        finally
+        {
+            isSubmitting = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    protected async Task NavigateToHome()
+    {
+        await JSRuntime.InvokeVoidAsync("history.back");
+    }
+
+    // Replacement method implementation follows.
+    private async Task ResetAsync()
+    {
+        // 1. Reset the contribution input model
+        ContributionToAdd = new ContributionToAdd();
+
+        // 2. Ensure submitting flag is cleared
+        isSubmitting = false;
+
+        // 3. Inform the user that the task is complete and they should use the Go Back home button
+        IsAlertVisible = true;
+        AlertMessage = "You have paid your contribution successfully. Please click the 'Go Back home' button to return.";
+
+        // 4. Ensure UI updates happen on the Blazor renderer thread
+        await InvokeAsync(StateHasChanged);
+    }
+
+    protected async Task GoBack()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("history.back");
+        }
+        catch
+        {
+            // Fallback: navigate to root if JS interop fails
+            Navigation.NavigateTo("/", forceLoad: false);
+        }
+    }
+
+    private bool SetEditMode()
+    {
+        Edit = Id != Guid.Empty;
+        return Edit;
+    }
+
+    private void SetCurrentMemberToContributeDetails()
+    {
+        if (Member != null)
+        {
+            ContributionToAdd.MemberFirstName = Member.FirstName;
+            ContributionToAdd.MemberLastName = Member.LastName;
+        }
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            AlertService.OnAlert -= HandleAlert;
+        }
+        catch
+        {
+            // ignore if already removed or disposed
+        }
+
+        if (!_cts.IsCancellationRequested)
+        {
+            _cts.Cancel();
+            _cts.Dispose();
+        }
+
+        GC.SuppressFinalize(this);
+    }
+}

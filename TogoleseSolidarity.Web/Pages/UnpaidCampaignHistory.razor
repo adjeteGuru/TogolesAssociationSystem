@@ -1,0 +1,101 @@
+﻿@page "/unpaid-campaign-history"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inherits UnpaidCampaignHistoryComponent
+
+<div class="my-3 d-flex flex-wrap justify-content-between">
+    <div class="btn-group" role="group">
+        <button id="Membership-create" class="btn btn-info" @onclick="@GoBack">Go Back</button>
+    </div>
+</div>
+<hr />
+@if (!Members.Any())
+{
+    <Spinner></Spinner>
+}
+else
+{
+    <h3 class="nav-link">Historical List of Members with Outstanding Contributions from Closed Campaigns</h3>
+    <hr />
+
+    @foreach (var memberGrp in GetGroupedMembersByUnpaidCampaign())
+    {
+        <table class="table table-striped">
+            <thead class="thead-light">
+                <tr>
+                    <th colspan="6" class="fw-bold" style="font-size:1.5rem;">
+                        <span class="text-danger fw-bold">@GetCampaignName(memberGrp)&nbsp;Total Collected: £@GetTotalCollectedForCampaign(memberGrp.Key)</span>
+                    </th>
+                </tr>
+                <tr>
+                    <th>Row No</th>
+                    <th>Member FirstName</th>
+                    <th>Member LastName</th>
+                    <th>Member Email</th>
+                    <th>Member contact</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (memberGrp != null && memberGrp.Any())
+                {
+                    int index = 1;
+                    foreach (var member in memberGrp)
+                    {
+                        <tr>
+                            <td>@index</td>
+                            <td>@member.FirstName</td>
+                            <td>@member.LastName</td>
+                            <td>@member.Email</td>
+                            <td>@member.Telephone</td>
+                            <td>
+                                @if (showAmountInputFor?.member == member && showAmountInputFor?.campaignKey == memberGrp.Key)
+                                {
+                                    <input type="number" class="form-control form-control-sm d-inline w-auto"
+                                           @bind="amountInput" placeholder="Amount" min="0" step="0.01" />
+                                    <button class="btn btn-sm btn-success ms-1" @onclick="() => ShowConfirmModal(member, memberGrp.Key)">OK</button>
+                                    <button class="btn btn-sm btn-secondary ms-1" @onclick="CancelAmountInput">Cancel</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-danger" @onclick="() => ShowAmountInput(member, memberGrp.Key)">
+                                        ✓Paid
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                        index++;
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6">No unpaid members for this campaign.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@if (showConfirmModal)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,0.5);" role="dialog">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Payment</h5>
+                    <button type="button" class="btn-close" aria-label="Close" @onclick="CloseConfirmModal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure <strong>@showAmountInputFor?.member?.FirstName</strong> has paid?</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" @onclick="ConfirmModalYes">Yes</button>
+                    <button class="btn btn-secondary" @onclick="CloseConfirmModal">No</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+}

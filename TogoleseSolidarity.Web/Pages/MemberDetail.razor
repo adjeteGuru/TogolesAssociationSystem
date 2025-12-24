@@ -1,0 +1,109 @@
+﻿@page "/memberdetail/{id:guid}/edit"
+@inherits MemberDetailComponent
+
+<style>
+    .scrollable-content {
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+    .grid-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+</style>
+
+<div class="my-3 d-flex flex-wrap justify-content-between">
+    <div class="btn-group" role="group">
+        <button id="Membership-create" class="btn btn-info" @onclick="@(()=>NavigateToAddContribution(Member.Id))">Pay Contribution to a Campaign</button>     
+    </div>
+</div>
+<hr />
+@if (Member == null)
+{
+    <Spinner/>
+}
+else
+{
+    <EditForm Model="@Member">
+        <DataAnnotationsValidator />
+
+        <MemberItem Member=@Member />
+        <div class="btn-group" role="group">
+            <button id="member-update"
+                    class="btn btn-primary"
+                    @onclick="@(() => UpdateMemberDetails(Member))"
+                    title="Update member"
+                    disabled="@isSubmitting">
+                Update
+            </button>
+            &nbsp;
+            <button id="member-delete"
+                    class="btn btn-danger"
+                    @onclick="@GoBack"
+                    title="Cancel member">
+                Cancel
+            </button>
+        </div>
+        <hr />
+
+        <div class="scrollable-content">
+            <div class="grid-container">
+                <div class="table-responsive">                    
+                    <h4 class="nav-link">Contribution history report: <span class="redTextOverride"><b>£@TotalCount</b></span></h4>
+                    <table class="table table-bordered table-hover">
+                        <thead class="thead-light">
+                            <tr class="table-info">
+                                <th>Campaign Name</th>
+                                <th>Campaign status</th>
+                                <th>Amount</th>
+                                <th>Payment Status</th>
+                                <th>Payment date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var contribution in Member.Memberships)
+                            {
+                                @if (contribution == null)
+                                {
+                                    <Spinner/>
+                                }
+                                else
+                                {
+                                    <MembershipItem Membership=@contribution />
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-responsive">
+                    <h4 class="nav-link">Claim history report: <span class="redTextOverride"><b>@Member.TotalClaimRemain claim remains</b></span></h4>
+                    <table class="table table-bordered table-hover">
+                        <thead class="thead-light">
+                            <tr class="table-warning">
+                                <th>Claim name</th>
+                                <th>Claim type</th>
+                                <th>Date claimed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var claim in Member.Claims)
+                            {
+                                @if (claim == null)
+                                {
+                                    <Spinner/>
+                                }
+                                else
+                                {
+                                    <ClaimItem Claim=@claim />
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </EditForm>
+}
+

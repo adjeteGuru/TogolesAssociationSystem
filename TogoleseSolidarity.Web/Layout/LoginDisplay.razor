@@ -1,0 +1,22 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using TogoleseSolidarity.Core.Auth
+@inherits LoginDisplayComponent
+@* @using Microsoft.AspNetCore.Components.WebAssembly.Authentication *@
+
+@* <AuthorizeView>
+    <Authorized>
+        <button class="nav-link btn btn-link" @onclick="BeginLogOut">Log out</button>
+    </Authorized>
+    <NotAuthorized>
+        <a class="nav-link" @onclick="@(() => Navigation.NavigateTo("/authentication/login"))">Log in</a>
+    </NotAuthorized>
+</AuthorizeView> *@
+
+<AuthorizeView>
+    <Authorized>
+        <button class="nav-link btn btn-outline-primary" @onclick="BeginLogOut"><b>Log out</b></button>
+    </Authorized>
+    <NotAuthorized>
+        <button class="nav-link btn btn-outline-primary" @onclick="BeginLogIn"><b>Log in</b></button>
+    </NotAuthorized>
+</AuthorizeView>

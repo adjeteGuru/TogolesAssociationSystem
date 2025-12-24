@@ -1,4 +1,4 @@
-﻿namespace TogoleseSolidarity.APP.Services;
+﻿namespace TogoleseSolidarity.Core.ServiceProvider;
 
 /// <summary>
 /// Scoped service that holds the IsAdmin flag and notifies subscribers when it changes.

@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using System;
-using System.Threading.Tasks;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 
 namespace TogoleseSolidarity.APP.Shared;
@@ -9,7 +8,7 @@ namespace TogoleseSolidarity.APP.Shared;
 public class RegistrationModalComponent : ComponentBase
 {
     [Inject] public HttpClient Http { get; set; } = default!;
-    [Inject] public TogoleseSolidarity.Core.Auth.IAuthService AuthService { get; set; } = default!;
+    [Inject] public IAuthService AuthService { get; set; } = default!;
     [Inject] public AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
     [Inject] public NavigationManager NavigationManager { get; set; } = default!;
 

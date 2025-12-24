@@ -1,0 +1,109 @@
+﻿@page "/membershipcreate/{id:guid}/edit"
+@page "/membershipcreate"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inherits CreateMembershipComponent
+
+@if (IsAlertVisible)
+{
+    <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
+        @AlertMessage
+        <br />
+        <div>
+            <button class="btn btn-sm btn-outline-success" @onclick="NavigateToHome" title="Go to home">
+                <span class="fw-bold text-danger">Go Home</span>
+            </button>
+        </div>
+    </div>
+}
+<div class="my-3 d-flex flex-wrap justify-content-between">
+
+    <h3 class="nav-link">Add Member's contribution</h3>
+</div>
+<hr />
+@if (ContributionToAdd != null)
+{
+    <EditForm Model="@ContributionToAdd" OnValidSubmit="Submit">
+        <DataAnnotationsValidator />
+
+        <div class="mb-4 row">
+            <div class="form-group col-md-4">
+                <label for="inputContributionName"><b>Contribution purpose</b></label>
+
+                <InputSelect id="ContributionPurpose"
+                             class="form-control form-control-lg"
+                             @bind-Value="ContributionToAdd.CampaignId">
+                    <option value="">-- Select Campaign --</option>
+                    @if (FilteredCampaigns != null)
+                    {
+                        @foreach (var campaign in FilteredCampaigns)
+                        {
+                            <option value="@campaign.Id">@campaign.CampaignName</option>
+                        }
+                    }
+                </InputSelect>
+            </div>
+            <div class="form-group col-md-2">
+                <label for="inputZip"><b>Amount contributed</b></label>
+                <InputNumber id="Amount"
+                             class="form-control form-control-lg"
+                             @bind-Value="ContributionToAdd.Amount" />
+                <ValidationMessage For="() => ContributionToAdd.Amount" />
+            </div>
+            <div class="form-group col-md-3">
+                <label for="inputCity"><b>Member Firstname</b></label>
+                <InputText id="Title"
+                           class="form-control form-control-lg"
+                           @bind-Value="ContributionToAdd.MemberFirstName"
+                           disabled="@Edit" />
+                <ValidationMessage For="() => ContributionToAdd.MemberFirstName" />
+            </div>
+            <div class="form-group col-md-3">
+                <label for="inputCity"><b>Member Surname</b></label>
+                <InputText id="Title"
+                           class="form-control form-control-lg"
+                           @bind-Value="ContributionToAdd.MemberLastName"
+                           disabled="@Edit" />
+                <ValidationMessage For="() => ContributionToAdd.MemberLastName" />
+            </div>
+        </div>
+        <div class="mb-3 row">
+            <div class="form-group col-md-4">
+                <label for="inputCity"><b>Date of Contribution</b></label>
+                <InputDate id="DateOfBirth"
+                           class="form-control-lg"
+                           @bind-Value="ContributionToAdd.DateOfContribution" />
+                <ValidationMessage For="() => ContributionToAdd.DateOfContribution" />
+            </div>
+        </div>
+    
+        <br />
+        <div class="btn-group" role="group">
+           @*  <button id="contribution-pay"
+                    class="btn btn-primary"
+                    type="submit"
+                    @onclick="Submit"
+                    title="Pay contribution">
+                Pay
+            </button> *@
+            <button id="contribution-pay"
+                    class="btn btn-primary"
+                    type="submit"
+                    title="Pay contribution"
+                    disabled="@isSubmitting">
+                Pay
+            </button>
+            &nbsp;
+            <button id="member-delete"
+                    class="btn btn-danger"
+                    @onclick="@GoBack"
+                    title="Cancel member">
+                Cancel
+            </button>
+        </div>
+        </EditForm>
+}
+else
+{
+    <Spinner/>
+}

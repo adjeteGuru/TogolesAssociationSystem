@@ -1,29 +1,15 @@
-// PSEUDOCODE / PLAN:
-// 1. Rename the "plain" auth HttpClient registration from "TogoleseSolidarity.PlainAPI" to "TogoleseSolidarity.AuthAPI"
-//    - This client is used by AuthService and must NOT have the AuthMessageHandler attached.
-//    - Keep BrowserCredentialsHandler so cookies are included.
-// 2. Rename the main API client registration from "TogoleseSolidarity.API" to "TogoleseSolidarity.AuthedAPI"
-//    - This client will continue to attach AuthMessageHandler so application services get automatic token handling.
-// 3. Update the default HttpClient injection so it resolves the authed client.
-// 4. Update the explicit IAuthService factory to request the new auth client name.
-// 5. Add concise comments near registrations explaining the intent to avoid circular refresh issues.
-// 6. Do not change other DI registrations or runtime behavior.
-// 7. Keep BrowserCredentialsHandler implementation intact.
-
-// NOTE: If other project files reference the old client names, update those references accordingly.
-
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.AspNetCore.Components.WebAssembly.Http;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Microsoft.AspNetCore.Components.WebAssembly.Http;
-using Microsoft.Extensions.DependencyInjection;
 using TogoleseSolidarity.APP;
-using TogoleseSolidarity.APP.Services;
 using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -64,25 +50,34 @@ builder.Services.AddHttpClient("TogoleseSolidarity.AuthAPI", client =>
 builder.Services.AddTransient<AuthMessageHandler>();
 
 // API client used by most services — attaches AuthMessageHandler so tokens are added and 401->refresh logic runs.
-builder.Services.AddHttpClient("TogoleseSolidarity.AuthedAPI", client =>
+//builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
+//{
+//    client.BaseAddress = new Uri(apiBaseAddress);
+//})
+//.AddHttpMessageHandler<BrowserCredentialsHandler>()
+//.AddHttpMessageHandler<AuthMessageHandler>();
+
+//builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.API"));
+
+builder.Services.AddHttpClient("TogoleseSolidarity.API", client =>
 {
     client.BaseAddress = new Uri(apiBaseAddress);
-})
-.AddHttpMessageHandler<BrowserCredentialsHandler>()
-.AddHttpMessageHandler<AuthMessageHandler>();
-
+}).AddHttpMessageHandler(sp =>
+        sp.GetRequiredService<AuthorizationMessageHandler>().ConfigureHandler(
+            authorizedUrls: new[] { apiBaseAddress }
+        ));
 // Default HttpClient to be injected into services is the authed API client (with AuthMessageHandler)
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthedAPI"));
 
 // Register IAuthService explicitly to use the auth-only client (prevents circular refresh)
-builder.Services.AddScoped<IAuthService>(sp =>
-{
-    var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthAPI");
-    return new AuthService(http,
-        sp.GetRequiredService<ITokenStore>(),
-        sp.GetRequiredService<TogoleseSolidarity.Core.Auth.CustomAuthStateProvider>(),
-        sp.GetRequiredService<NavigationManager>());
-});
+//builder.Services.AddScoped<IAuthService>(sp =>
+//{
+//    var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthAPI");
+//    return new TogoleseSolidarity.Core.Auth.AuthService(http,
+//        sp.GetRequiredService<ITokenStore>(),
+//        sp.GetRequiredService<TogoleseSolidarity.Core.Auth.CustomAuthStateProvider>(),
+//        sp.GetRequiredService<NavigationManager>());
+//});
 
 // App services
 builder.Services.AddScoped<IMemberService, MemberService>();

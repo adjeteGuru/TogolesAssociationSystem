@@ -200,7 +200,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowSpecificOrigins", policy =>
     {
-        policy.WithOrigins("", "https://localhost:7031")
+        policy.WithOrigins("", "https://localhost:7214")
               .AllowAnyMethod()
               .AllowAnyHeader()
               .AllowCredentials();

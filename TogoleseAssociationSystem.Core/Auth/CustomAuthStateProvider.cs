@@ -54,7 +54,7 @@ public class CustomAuthStateProvider : AuthenticationStateProvider
 
         var authState = Task.FromResult(new AuthenticationState(user));
         NotifyAuthenticationStateChanged(authState);
-        Console.WriteLine($"NotifyUserAuthentication called. User authenticated: {user.Identity.IsAuthenticated}");
+        //Console.WriteLine($"NotifyUserAuthentication called. User authenticated: {user.Identity.IsAuthenticated}");
 
     }
 

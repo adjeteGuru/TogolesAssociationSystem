@@ -1,9 +1,11 @@
-﻿namespace TogoleseSolidarity.Core.Auth;
+using TogoleseSolidarity.Core.Auth;
+
+namespace TogoleseSolidarity.Core.Auth;
 
 public class TokenStore : ITokenStore
 {
-    private string? _token;
-    public string? AccessToken => _token;
-    public void Set(string token) => _token = token;
-    public void Clear() => _token = null;
+    private string? _accessToken;
+    public string? AccessToken => _accessToken;
+    public void Set(string token) => _accessToken = token;
+    public void Clear() => _accessToken = null;
 }

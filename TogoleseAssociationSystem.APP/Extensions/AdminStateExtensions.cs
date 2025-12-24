@@ -1,4 +1,4 @@
-﻿using TogoleseSolidarity.APP.Services;
+﻿using TogoleseSolidarity.Core.ServiceProvider;
 
 namespace TogoleseSolidarity.APP.Extensions;
 

@@ -1,0 +1,15 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using TogoleseSolidarity.Core.Auth
+@inject IAuthService AuthService
+@inherits LayoutComponentBase
+
+<header>
+    <NavMenu />
+</header>
+
+<div class="container">
+    @Body
+</div>
+
+<br />
+<FooterMenu/>

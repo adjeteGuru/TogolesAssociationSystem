@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Text.Json;
 using TogoleseSolidarity.Core.DTOs;
 
@@ -10,20 +9,19 @@ public class AuthService : IAuthService
     private readonly HttpClient _http;
     private readonly ITokenStore _tokenStore;
     private readonly CustomAuthStateProvider _authStateProvider;
-    private readonly NavigationManager _nav;
+    //private readonly NavigationManager _nav;
 
     // Accept HttpClient directly so the instance configured in the WASM app
     // (with BrowserRequestCredentials.Include) is used and cookies are sent.
     public AuthService(
         HttpClient http,
         ITokenStore tokenStore,
-        CustomAuthStateProvider authStateProvider,
-        NavigationManager nav)
+        CustomAuthStateProvider authStateProvider)
     {
         _http = http;
         _tokenStore = tokenStore;
         _authStateProvider = authStateProvider;
-        _nav = nav;
+        //_nav = nav;
     }
 
     public async Task<bool> Login(MemberLoginRequest loginRequest)
@@ -37,8 +35,6 @@ public class AuthService : IAuthService
         _tokenStore.Set(dto!.AccessToken);
         _authStateProvider.NotifyUserAuthentication(dto.AccessToken);
 
-        // Navigate client-side so Blazor re-renders and routes correctly
-        //_nav.NavigateTo("/createmember");
         return true;
     }
 
@@ -114,6 +110,12 @@ public class AuthService : IAuthService
         _authStateProvider.NotifyUserLogout();
 
         // Use client-side navigation (no forceLoad) so Blazor routing and component rendering remain intact
-        _nav.NavigateTo("/login");
+        //_nav.NavigateTo("/login");
+    }
+
+    public async Task<bool> IsUserAuthenticatedAsync()
+    {
+        var state = await _authStateProvider.GetAuthenticationStateAsync();
+        return state.User?.Identity?.IsAuthenticated ?? false;
     }
 }
