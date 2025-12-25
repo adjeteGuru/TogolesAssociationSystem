@@ -1,0 +1,38 @@
+﻿@inherits AuthModalComponent
+
+@* Render the modal only when visible so nothing (including the "Login Modal" header) stays on screen after close *@
+@if (IsVisible)
+{
+    <div class="modal show" tabindex="-1" style="display:block;" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Login</h5>
+                    <button type="button" class="btn-close" @onclick="Close" aria-label="Close"></button>
+                </div>
+
+                <EditForm Model="MemberLogin" OnValidSubmit="HandleSubmitAsync">
+                    <div class="modal-body">
+                        <div>
+                            <label class="form-label">Email</label>
+                            <InputText type="email" class="form-control" @bind-Value="MemberLogin.Email" />
+                        </div>
+                        <div>
+                            <label class="form-label">Password</label>
+                            <InputText type="password" class="form-control" @bind-Value="MemberLogin.Password" />
+                        </div>
+                        @if (!string.IsNullOrEmpty(Error))
+                        {
+                            <div class="text-danger">@Error</div>
+                        }
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" @onclick="Close">Cancel</button>
+                        <button type="submit" class="btn btn-primary" disabled="@IsProcessing">Sign in</button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

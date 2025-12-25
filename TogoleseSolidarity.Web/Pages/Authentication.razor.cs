@@ -7,11 +7,13 @@ namespace TogoleseSolidarity.Web.Pages;
 public class AuthenticationComponent : ComponentBase
 {
     [Inject] public NavigationManager Navigation { get; set; } = default!;
-    
     [Inject] public IAuthService AuthService { get; set; } = default!;
-    
+
     [Parameter]
     public string? Action { get; set; }
+
+    // bind target for the modal visibility
+    public bool IsModalVisible { get; set; } = true;
 
     public MemberLoginRequest MemberLogin { get; set; } = new MemberLoginRequest();
 
@@ -20,6 +22,12 @@ public class AuthenticationComponent : ComponentBase
 
     protected override async Task OnParametersSetAsync()
     {
+        // ensure modal opens when route indicates login; query changes also re-run this
+        if (string.Equals(Action, "login", StringComparison.OrdinalIgnoreCase))
+        {
+            IsModalVisible = true;
+        }
+
         if (string.Equals(Action, "logout", StringComparison.OrdinalIgnoreCase))
         {
             IsProcessing = true;
@@ -43,29 +51,9 @@ public class AuthenticationComponent : ComponentBase
         }
         else
         {
-            Error = "Invalid username or password.";
+            Error = "Oops! something wrong happened, please try again.";
+            IsModalVisible = true; // keep modal open so user sees the error
         }
     }
-
-    //protected override async Task OnInitializedAsync()
-    //{
-    //    var action = (Action ?? string.Empty).ToLowerInvariant();
-
-    //    if (action == "login")
-    //    {
-    //        // Redirect to your Login page (or show component), adjust route as needed
-    //        Navigation.NavigateTo("/login");
-    //    }
-    //    else if (action == "logout")
-    //    {
-    //        // Use your custom logout which clears tokens & cookie on API
-    //        await AuthService.LogoutAsync();
-    //        Navigation.NavigateTo("/login", forceLoad: true);
-    //    }
-    //    else
-    //    {
-    //        Navigation.NavigateTo("/", forceLoad: false);
-    //    }
-    //}
 }
 

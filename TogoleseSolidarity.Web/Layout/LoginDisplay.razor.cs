@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using TogoleseSolidarity.Core.Auth;
@@ -10,6 +11,7 @@ public class LoginDisplayComponent : ComponentBase
     [Inject] public IAuthService AuthService { get; set; } = default!;
     [Inject] public NavigationManager Navigation { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+
     protected async Task BeginLogOut()
     {
         await AuthService.LogoutAsync();
@@ -18,17 +20,10 @@ public class LoginDisplayComponent : ComponentBase
 
     public void BeginLogIn()
     {
-        StateHasChanged();
-        InteractiveRequestOptions requestOptions = new()
-        {
-            Interaction = InteractionType.SignIn,
-            ReturnUrl = Navigation.Uri,
-        };
-
-        requestOptions.TryAddAdditionalParameter("prompt", "login");
-        requestOptions.TryAddAdditionalParameter("loginHint", string.Empty);
-
-        Navigation.NavigateToLogin("authentication/login", requestOptions);
+        // Append a small unique query so navigation changes the URL every time
+        // This forces the Router to run and lets the Authentication page reopen the modal
+        var uri = $"/authentication/login?ts={DateTime.UtcNow.Ticks}";
+        Navigation.NavigateTo(uri);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

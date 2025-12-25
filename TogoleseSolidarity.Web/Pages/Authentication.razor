@@ -3,7 +3,6 @@
 
 @if (IsProcessing)
 {
-    @* <p>Processing please wait…</p> *@
     <Spinner />
 }
 else if (string.Equals(Action, "logout", StringComparison.OrdinalIgnoreCase))
@@ -12,57 +11,9 @@ else if (string.Equals(Action, "logout", StringComparison.OrdinalIgnoreCase))
 }
 else
 {
-    <EditForm Model="MemberLogin" OnValidSubmit="HandleValidSubmit">
-        <div class="mb-3">
-            <label class="form-label">Username</label>
-            <InputText class="form-control" @bind-Value="MemberLogin.Email" />
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Password</label>
-            <InputText type="password" class="form-control" @bind-Value="MemberLogin.Password" />
-        </div>
-        @if (!string.IsNullOrEmpty(Error))
-        {
-            <div class="text-danger">@Error</div>
-        }
-        <button type="submit" class="btn btn-primary" disabled="@IsProcessing">Log in</button>
-    </EditForm>
+    <AuthModal @bind-IsVisible="IsModalVisible"
+               OnValidSubmit="HandleValidSubmit"
+               MemberLogin="@MemberLogin"
+               Error="@Error"
+               IsProcessing="@IsProcessing" />
 }
-@* 
-@code {
-    [Parameter] public string? Action { get; set; }
-
-    public MemberLoginRequest MemberLogin { get; set; } = new MemberLoginRequest();
-    
-    private bool IsProcessing;
-    private string? Error;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (string.Equals(Action, "logout", StringComparison.OrdinalIgnoreCase))
-        {
-            IsProcessing = true;
-            await AuthService.LogoutAsync();
-            IsProcessing = false;
-            Navigation.NavigateTo("/");
-        }
-    }
-
-    private async Task HandleValidSubmit()
-    {
-        Error = null;
-        IsProcessing = true;
-  
-        var ok = await AuthService.Login(MemberLogin);
-        IsProcessing = false;
-
-        if (ok)
-        {
-            Navigation.NavigateTo("/");
-        }
-        else
-        {
-            Error = "Invalid username or password.";
-        }
-    }
-} *@
