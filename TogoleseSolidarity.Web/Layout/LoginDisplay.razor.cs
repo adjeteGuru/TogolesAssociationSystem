@@ -1,7 +1,5 @@
-﻿using System;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using TogoleseSolidarity.Core.Auth;
 
 namespace TogoleseSolidarity.Web.Layout;
@@ -20,8 +18,6 @@ public class LoginDisplayComponent : ComponentBase
 
     public void BeginLogIn()
     {
-        // Append a small unique query so navigation changes the URL every time
-        // This forces the Router to run and lets the Authentication page reopen the modal
         var uri = $"/authentication/login?ts={DateTime.UtcNow.Ticks}";
         Navigation.NavigateTo(uri);
     }

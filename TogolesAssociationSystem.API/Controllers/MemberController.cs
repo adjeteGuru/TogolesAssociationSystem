@@ -173,10 +173,20 @@ public class MemberController(
 
             if (existingMemberId is not null && existingMemberId != Guid.Empty)
             {
-                logger.LogInformation("Member already exists with ID: {Id}", existingMemberId);
+                // Update the existing member instead of creating a duplicate
+                var existingMember = await memberService.GetMemberByIdAsync(existingMemberId.Value);
+                if (existingMember != null)
+                {
+                    mapper.Map(memberToAdd, existingMember);
+                    await memberService.UpdateMember(existingMember);
 
-                return Ok(new { Id = existingMemberId });
+                    logger.LogInformation("Existing member updated successfully with ID: {Id}", existingMember.Id);
+                    return Ok(existingMember);
+                }
+                // If lookup failed unexpectedly, fall through to create new
+                logger.LogWarning("Member existence reported but member fetch returned null for ID: {Id}", existingMemberId);
             }
+
             var member = mapper.Map<Member>(memberToAdd);
             await memberService.CreateMember(member);
 

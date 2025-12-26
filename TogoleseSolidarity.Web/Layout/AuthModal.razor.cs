@@ -35,7 +35,7 @@ namespace TogoleseSolidarity.Web.Layout
             }
         }
 
-        protected async Task Close(MouseEventArgs args)
+        protected async Task Close()
         {
             // update child state
             IsVisible = false;

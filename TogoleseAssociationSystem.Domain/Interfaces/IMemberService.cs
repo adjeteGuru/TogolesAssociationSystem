@@ -8,8 +8,8 @@ public interface IMemberService
     Task<Member?> GetMemberByIdAsync(Guid id);
     Task<Member?> RetrieveMember(string firstname, string lastname);
     Task UpdateMember(Member member);
-    Task<IEnumerable<Member?>> GetAllExistingMembersAsync();    
-    Task CreateMember(Member member);
+    Task<IEnumerable<Member?>> GetAllExistingMembersAsync();
+    Task<(string, DateTime)> CreateMember(Member member);
     Task<Guid?> CheckExistMemberByDetailsAsync(string? firstname = null, string? lastname = null, string? email = null);
     Task<Member?> GetMemberByEmail(string email);
     Task<bool> CheckMemberExists(string email);

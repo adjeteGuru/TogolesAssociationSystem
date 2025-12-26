@@ -1,0 +1,90 @@
+@page "/register"
+@using Microsoft.AspNetCore.Components.Authorization
+@using TogoleseSolidarity.Core.DTOs
+@inherits RegistrationModalComponent
+
+@* <div class="modal-backdrop fade show" style="@(Visible ? "display:block" : "display:none")"></div> *@
+
+@if (IsVisible)
+{
+    @* <div id="registrationModal" class="modal fade show" tabindex="-1" role="dialog"> *@
+    <div class="modal show" tabindex="-1" style="display:block;" role="dialog">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Register Form</h5>
+                    <button type="button" class="btn-close" aria-label="Close"></button>
+                </div>
+
+                <EditForm Model="RegisterRequest" OnValidSubmit="HandleSubmitAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+                <div class="modal-body">
+                   
+
+                        <div class="mb-2">
+                            <label class="form-label">Email</label>
+                            <InputText class="form-control" @bind-Value="RegisterRequest.Email" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Password</label>
+                            <InputText type="password" class="form-control" @bind-Value="RegisterRequest.Password" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">First name</label>
+                            <InputText class="form-control" @bind-Value="RegisterRequest.FirstName" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Last name</label>
+                            <InputText class="form-control" @bind-Value="RegisterRequest.LastName" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Telephone</label>
+                            <InputText class="form-control" @bind-Value="RegisterRequest.Telephone" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Address</label>
+                            <InputText class="form-control" @bind-Value="RegisterRequest.Address" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">City</label>
+                            <InputText class="form-control" @bind-Value="RegisterRequest.City" />
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Postcode</label>
+                            <InputText class="form-control" @bind-Value="RegisterRequest.Postcode" />
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(ErrorMessage))
+                        {
+                            <div class="alert alert-danger">@ErrorMessage</div>
+                        }
+                   
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" disabled="@IsBusy">Cancel</button>
+                    <button class="btn btn-primary" type="submit" disabled="@IsBusy">
+                        @if (IsBusy)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span class="ms-2">Working...</span>
+                        }
+                        else
+                        {
+                            <span>Register</span>
+                        }
+                    </button>
+                </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}

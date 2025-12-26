@@ -1,32 +1,61 @@
-﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Core.ServiceProvider;
 
-public class MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger, ITokenStore tokenStore) : IMemberService
+public class MemberService : IMemberService
 {
     private const string MemberUri = "api/v1/members";
+    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+    private readonly HttpClient httpClient;
+    private readonly IAlertService alertService;
+    private readonly ILogger<MemberService> logger;
+    private readonly ITokenStore tokenStore;
+    private readonly CustomAuthStateProvider authStateProvider;
+    private readonly IRegistrationTokenStore registrationTokenStore;
+
+    public MemberService(
+        HttpClient httpClient,
+        IAlertService alertService,
+        ILogger<MemberService> logger,
+        ITokenStore tokenStore,
+        CustomAuthStateProvider authStateProvider,
+        IRegistrationTokenStore registrationTokenStore)
+    {
+        this.httpClient = httpClient;
+        this.alertService = alertService;
+        this.logger = logger;
+        this.tokenStore = tokenStore;
+        this.authStateProvider = authStateProvider;
+        this.registrationTokenStore = registrationTokenStore;
+    }
 
     public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname, string? email = null)
     {
-        var message = string.Empty;
-
         logger.LogInformation("Request received to check existing member");
         try
         {
             var accessToken = tokenStore.AccessToken;
             if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", accessToken);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            else
+            {
+                // fallback to registration token (limited-scope)
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
             }
 
             string uri = $"{MemberUri}/name?firstname={firstname}&lastname={lastname}";
@@ -72,9 +101,18 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             var accessToken = tokenStore.AccessToken;
             if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", accessToken);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             }
+            else
+            {
+                // fallback to registration token (limited-scope)
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
+            }
+
             var httpResponse = await httpClient.GetAsync($"{MemberUri}/{id}");
 
             if (!httpResponse.IsSuccessStatusCode)
@@ -107,10 +145,19 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         {
             logger.LogInformation("Request received to get members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
             var accessToken = tokenStore.AccessToken;
+
             if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", accessToken);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            else
+            {
+                // fallback to registration token (limited-scope)
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
             }
 
             var httpResponse = await httpClient.GetAsync($"{MemberUri}?filter={filter}&currentPage={currentPage}&itemsPerPage={itemsPerPage}");
@@ -153,22 +200,46 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
                 httpClient.DefaultRequestHeaders.Authorization =
                     new AuthenticationHeaderValue("Bearer", accessToken);
             }
+
             var httpResponse = await httpClient.PostAsJsonAsync($"{MemberUri}/create-member", memberToAdd);
-           
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
                 return new MemberRead();
             }
-            var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
 
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+
+            // If the API returns a LoginResponse (access token) after creating the member,
+            // capture and apply it so UI auth state updates.
+            try
+            {
+                var loginDto = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(stringContent, _jsonOptions);
+                if (loginDto?.AccessToken != null)
+                {
+                    tokenStore.Set(loginDto.AccessToken);
+                    authStateProvider.NotifyUserAuthentication(loginDto.AccessToken);
+
+                    // Optionally: If the response also contains member info, try parse that too.
+                    // fall through to attempt parse MemberRead below
+                }
+            }
+            catch
+            {
+                // ignore deserialize failure, proceed to parse MemberRead
+            }
+
+            // Parse member payload (API might return member JSON)
+            var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
             if (member is null)
             {
                 message = "No member found";
                 logger.LogWarning(message);
                 alertService.ShowAlert(message);
+                return new MemberRead();
             }
+
             message = $"Successfully created member with ID: {member.Id.ToString()}";
             logger.LogInformation(message);
             alertService.ShowAlert(message);
@@ -224,8 +295,16 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             var accessToken = tokenStore.AccessToken;
             if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", accessToken);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            else
+            {
+                // fallback to registration token (limited-scope)
+                var regToken = registrationTokenStore.RegistrationToken; // inject IRegistrationTokenStore
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
             }
             var httpResponse = await httpClient.GetAsync($"{MemberUri}/all-members");
 

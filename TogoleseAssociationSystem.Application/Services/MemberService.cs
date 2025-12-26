@@ -7,9 +7,9 @@ namespace TogoleseSolidarity.Application.Services;
 
 public class MemberService(IMemberRepository memberRepository, IMemoryCache memoryCache) : IMemberService
 {
-    public async Task CreateMember(Member member)
+    public async Task<(string, DateTime)> CreateMember(Member member)
     {
-        await memberRepository.CreateMember(member);
+        return await memberRepository.CreateMember(member);
     }
 
     public async Task<Member?> GetMemberByIdAsync(Guid id)

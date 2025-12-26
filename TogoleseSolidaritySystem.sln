@@ -11,8 +11,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Applicat
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.API.Tests", "TogoleseAssociationSystem.API.Tests\TogoleseSolidarity.API.Tests.csproj", "{C6237377-81CC-4845-894F-79BE55E1CF0F}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.APP", "TogoleseAssociationSystem.APP\TogoleseSolidarity.APP.csproj", "{244CFFB5-ABB6-45B7-BDAB-6A0BE8FFF624}"
-EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Core", "TogoleseAssociationSystem.Core\TogoleseSolidarity.Core.csproj", "{C394B846-345C-4B61-8EC8-C5CA27F9E60D}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Core.Tests", "TogoleseAssociationSystem.Core.Tests\TogoleseSolidarity.Core.Tests.csproj", "{9D9822A7-61BA-4E2C-A619-8F45E85B6549}"
@@ -26,8 +24,6 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Infrastructure.Test", "TogoleseAssociationSytem.Infrastructure.Test\TogoleseSolidarity.Infrastructure.Test.csproj", "{6D6F0CC7-2C78-42E5-806F-9BD59DD461AC}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TogoleseSolidarity.Domain.Tests", "TogoleseAssociationSystem.Domain.Tests\TogoleseSolidarity.Domain.Tests.csproj", "{3FC55C70-35FD-40FF-871A-D8CF0D780280}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TogoleseSolidarity.APP.Tests", "TogoleseSolidarity.APP.Tests\TogoleseSolidarity.APP.Tests.csproj", "{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TogoleseSolidarity.Application.Tests", "TogoleseSolidarity.Application.Tests\TogoleseSolidarity.Application.Tests.csproj", "{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}"
 EndProject
@@ -57,10 +53,6 @@ Global
 		{C6237377-81CC-4845-894F-79BE55E1CF0F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C6237377-81CC-4845-894F-79BE55E1CF0F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C6237377-81CC-4845-894F-79BE55E1CF0F}.Release|Any CPU.Build.0 = Release|Any CPU
-		{244CFFB5-ABB6-45B7-BDAB-6A0BE8FFF624}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{244CFFB5-ABB6-45B7-BDAB-6A0BE8FFF624}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{244CFFB5-ABB6-45B7-BDAB-6A0BE8FFF624}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{244CFFB5-ABB6-45B7-BDAB-6A0BE8FFF624}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C394B846-345C-4B61-8EC8-C5CA27F9E60D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{C394B846-345C-4B61-8EC8-C5CA27F9E60D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C394B846-345C-4B61-8EC8-C5CA27F9E60D}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -89,10 +81,6 @@ Global
 		{3FC55C70-35FD-40FF-871A-D8CF0D780280}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3FC55C70-35FD-40FF-871A-D8CF0D780280}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3FC55C70-35FD-40FF-871A-D8CF0D780280}.Release|Any CPU.Build.0 = Release|Any CPU
-		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{8D3A4E94-AA1A-494B-8F4C-570C8CE77775}.Release|Any CPU.Build.0 = Release|Any CPU
 		{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{34F53EBB-FED5-4521-8CFB-D3D11D90E6DF}.Release|Any CPU.ActiveCfg = Release|Any CPU

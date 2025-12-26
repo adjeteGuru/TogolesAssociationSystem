@@ -47,13 +47,16 @@ builder.Services.AddHttpClient("TogoleseSolidarity.AuthedAPI", client =>
 // Default HttpClient injected into services will be the authed API
 builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthedAPI"));
 
-// Register IAuthService to use the plain auth client (prevents circular refresh)
+// Replace the IAuthService registration to include the required IRegistrationTokenStore parameter
 builder.Services.AddScoped<IAuthService>(sp =>
 {
     var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthAPI");
-    return new AuthService(http,
+    return new AuthService(
+        http,
         sp.GetRequiredService<ITokenStore>(),
-        sp.GetRequiredService<CustomAuthStateProvider>());
+        sp.GetRequiredService<CustomAuthStateProvider>(),
+        sp.GetRequiredService<IRegistrationTokenStore>() // <-- Add this argument
+    );
 });
 
 // App services
@@ -63,6 +66,8 @@ builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
+// register the new store in DI (scoped)
+builder.Services.AddScoped<IRegistrationTokenStore, RegistrationTokenStore>();
 
 var host = builder.Build();
 

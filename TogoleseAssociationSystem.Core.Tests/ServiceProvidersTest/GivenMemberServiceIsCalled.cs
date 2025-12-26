@@ -83,7 +83,7 @@ public class GivenMemberServiceIsCalled
         //    .Setup(x => x.RequestAccessToken())
         //    .ReturnsAsync(new AccessTokenResult(AccessTokenResultStatus.Success, new AccessToken { Value = "dummy-token" }, null, null));
 
-        systemUnderTest = new MemberService(httpClient, mockAlertService.Object, Mock.Of<ILogger<MemberService>>(), _tokenStoreMock.Object);
+        systemUnderTest = new MemberService(httpClient, mockAlertService.Object, Mock.Of<ILogger<MemberService>>(), _tokenStoreMock.Object, new CustomAuthStateProvider(_tokenStoreMock.Object), Mock.Of<IRegistrationTokenStore>());
     }
 
     [Fact]

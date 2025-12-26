@@ -158,10 +158,21 @@ public class AuthenticationController : ControllerBase
         };
 
         member.PasswordHash = passwordHasher.HashPassword(member, req.Password);
+        try
+        {
 
-        await memberService.CreateMember(member);
+            var (registrationToken, expires) = await memberService.CreateMember(member);
 
-        return Ok("User registered successfully");
+            return Ok(new RegistrationResponse
+            {
+                RegistrationToken = registrationToken,
+                ExpiresAt = expires
+            });
+        }
+        catch (Exception)
+        {
+            throw;
+        }
     }
 
 

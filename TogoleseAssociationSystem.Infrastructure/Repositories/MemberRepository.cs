@@ -1,18 +1,22 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System.Threading.Tasks;
+﻿using Azure.Security.KeyVault.Secrets;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.Infrastructure.Repositories;
 
-public class MemberRepository(AppDbContext dbContext) : IMemberRepository
+public class MemberRepository(AppDbContext dbContext, SecretClient secretClient, IOptions<AzureAdSettings> authOptions) : IMemberRepository
 {
-    public async Task CreateMember(Member member)
+    public async Task<(string, DateTime)> CreateMember(Member member)
     {
         if (member is null)
         {
-            return;
+            return default;
         }
 
         try
@@ -20,6 +24,37 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
             await dbContext.Members.AddAsync(member);
 
             await SaveChangesAsync();
+
+            var created = await GetMemberByEmail(member.Email);
+            if (created != null)
+            {
+                var userId = created.Id;
+                KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
+                var claims = new List<System.Security.Claims.Claim>
+                {
+                    new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                    new("email", created.Email ?? string.Empty),
+                    new("registration", "true") // signal this token is for registration flow only
+                };
+                var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secret.Value));
+                var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
+
+                var expires = DateTime.UtcNow.AddMinutes(15); // short-lived
+
+                var jwt = new JwtSecurityToken(
+                    issuer: authOptions.Value.Issuer,
+                    audience: authOptions.Value.Audience,
+                    claims: claims,
+                    notBefore: DateTime.UtcNow,
+                    expires: expires,
+                    signingCredentials: signingCredentials);
+
+                var registrationToken = new JwtSecurityTokenHandler().WriteToken(jwt);
+
+                return (registrationToken, expires);
+            }
+
+            return default;
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -131,7 +166,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync() ?? new Member();
     }
-    
+
     public async Task<Guid?> GetMemberIdByDetailsAsync(string? firstName, string? lastName, string? email = null)
     {
         Member? member = null;
@@ -168,36 +203,6 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
 
     public async Task<bool> CheckMemberExists(string email)
     {
-       return await dbContext.Members.AnyAsync(x => x.Email == email);
+        return await dbContext.Members.AnyAsync(x => x.Email == email);
     }
-
-    //    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
-    //    {
-    //        if (contribution == null || contribution.Id == Guid.Empty)
-    //        {
-    //            return;
-    //        }
-
-    //        var member = await dbContext.Members
-    //            .Include(m => m.Memberships)
-    //            .FirstOrDefaultAsync(m => m.Id == contribution.MemberId);
-
-    //        if (member?.Memberships == null)
-    //        {
-    //            return;
-    //        }
-
-    //        var membershipContribution = member.Memberships.FirstOrDefault(mc => mc != null && mc.Id == contribution.Id);
-    //        if (membershipContribution == null)
-    //        {
-    //            return;
-    //        }
-
-    //        //membershipContribution.PaymentStatus = contribution.PaymentStatus;
-    //        //membershipContribution.Amount = contribution.Amount;
-
-    //       // dbContext.MembershipContributions.Update(membershipContribution);
-    //        dbContext.Members.Update(member);
-    //        await SaveChangesAsync();
-    //    }
 }

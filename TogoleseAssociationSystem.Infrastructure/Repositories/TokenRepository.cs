@@ -14,7 +14,7 @@ namespace TogoleseSolidarity.Infrastructure.Repositories;
 
 public class TokenRepository(
     AppDbContext dbContext,
-    IOptions<KeyvaultSettings> options,
+    //IOptions<KeyvaultSettings> options,
     IOptions<AzureAdSettings> authOptions,
     SecretClient secretClient,
      IHashingService hashingService) : ITokenRepository
@@ -94,7 +94,7 @@ public class TokenRepository(
         try
         {
             KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
-            string secretValue = secret.Value;
+            //string secretValue = secret.Value;
 
             var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secret.Value));
             var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);

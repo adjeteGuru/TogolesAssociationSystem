@@ -9,7 +9,7 @@ namespace TogoleseSolidarity.Domain.Interfaces
         Task<Member?> RetrieveMember(string firsname, string lastname);
         Task<Member> GetMemberByEmail(string email);
         Task<Guid?> GetMemberIdByDetailsAsync(string? firstName = null, string? lastName = null, string? email = null);
-        Task CreateMember(Member member);
+        Task<(string, DateTime)> CreateMember(Member member);
         Task UpdateMember(Member member);
         Task<IEnumerable<Member>> GetAllExisitingMembersAsync();
         Task<bool> SaveChangesAsync();

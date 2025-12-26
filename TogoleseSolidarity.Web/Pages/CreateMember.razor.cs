@@ -189,17 +189,23 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             Navigation.NavigateTo($"/memberdetail/{loggedMemberId}/edit");
             return;
         }
+        //since memberId is null then create or update member details
+        MemberRead = await MemberService.CreateMemberAsync(Member);
 
+        //then next
         var memberId = await MemberService.CheckExistingMemberByNameAsync(
             Member.FirstName, Member.LastName, Member.Email);
-
+        //must log member in here before using the id to navigate to memberdetail page
+        //or I notice a succesfully member created with alert displayed Id
+        //from here I want the member to be logged out or redirect to Login page
+        //because eventhough it has retrieve the member by id then navigate to memberdetail page this member still not officilly logged in
         if (memberId != null && memberId != Guid.Empty)
         {
             Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
             return;
         }
 
-        MemberRead = await MemberService.CreateMemberAsync(Member);
+        //MemberRead = await MemberService.CreateMemberAsync(Member);
 
         if (AlertMessage.Contains("401 Unauthorized.") || AlertMessage.Contains("403 Forbidden."))
         {
