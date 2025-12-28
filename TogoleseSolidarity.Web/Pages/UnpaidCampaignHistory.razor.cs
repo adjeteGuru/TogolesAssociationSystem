@@ -26,8 +26,8 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     [Inject]
     public IJSRuntime JSRuntime { get; set; } = default!;
 
-    [Inject]
-    public AdminState AdminState { get; set; } = default!;
+    //[Inject]
+    //public AdminState AdminState { get; set; } = default!;
 
     // Track which member's input is visible and the entered amount
     protected (MemberRead member, Guid campaignKey)? showAmountInputFor;
@@ -39,18 +39,18 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     private bool isAdmin = false;
     protected decimal TotalCount { get; private set; }
 
-    private void AdminStateOnChange()
-    {
-        // Update local flag and request UI refresh
-        isAdmin = AdminState.IsAdmin;
-        _ = InvokeAsync(StateHasChanged);
-    }
+    //private void AdminStateOnChange()
+    //{
+    //    // Update local flag and request UI refresh
+    //    isAdmin = AdminState.IsAdmin;
+    //    _ = InvokeAsync(StateHasChanged);
+    //}
 
     protected override async Task OnInitializedAsync()
     {
-        AdminState.OnChange += AdminStateOnChange;
+        //AdminState.OnChange += AdminStateOnChange;
 
-        isAdmin = AdminState.IsAdmin;
+        //isAdmin = AdminState.IsAdmin;
 
         Campaigns = await CampaignService.GetAllClosedCampaignsAsync();
         Members = await MemberService.GetAllExistingMembersAsync();
@@ -212,7 +212,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     {
         try
         {
-            AdminState.OnChange -= AdminStateOnChange;
+            //AdminState.OnChange -= AdminStateOnChange;
         }
         catch
         {

@@ -22,7 +22,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     [Parameter] public bool IsVisible { get; set; }
     [Inject] public AuthenticationStateProvider AuthenticationState { get; set; } = null!;
 
-    [Inject] public AdminState AdminState { get; set; } = default!;
+    //[Inject] public AdminState AdminState { get; set; } = default!;
 
     public MemberRead? Member { get; set; }
 
@@ -62,7 +62,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     {
         if (_subscribedToEvents) return;
 
-        AdminState.OnChange += HandleAdminStateChanged;
+        //AdminState.OnChange += HandleAdminStateChanged;
         // Action<string?> in IAlertService requires a nullable parameter
         AlertService.OnAlert += HandleAlert;
         Navigation.LocationChanged += OnLocationChanged;
@@ -73,7 +73,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     {
         if (!_subscribedToEvents) return;
 
-        try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
+        //try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
         try { AlertService.OnAlert -= HandleAlert; } catch { }
         try { Navigation.LocationChanged -= OnLocationChanged; } catch { }
 
@@ -84,7 +84,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     {
         _ = InvokeAsync(() =>
         {
-            IsAdmin = AdminState.IsAdmin;
+            //IsAdmin = AdminState.IsAdmin;
             StateHasChanged();
         });
     }
@@ -143,7 +143,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         if (_currentLoadedId == Id && Member != null)
         {
             IsAdmin = Member.IsAdmin;
-            AdminState.SetIsAdmin(IsAdmin);
+            //AdminState.SetIsAdmin(IsAdmin);
             return;
         }
 

@@ -1,12 +1,14 @@
-﻿using System.Security.Claims;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using System.Security.Claims;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Web.Pages;
 
+[Authorize(Policy = "AdminPrivilege")]
 public class MemberListComponent : ComponentBase, IDisposable
 {
     [Inject]
@@ -18,8 +20,8 @@ public class MemberListComponent : ComponentBase, IDisposable
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
 
-    [Inject]
-    public AdminState AdminState { get; set; } = default!;
+    //[Inject]
+    //public AdminState AdminState { get; set; } = default!;
 
     [Inject]
     public IAlertService AlertService { get; set; } = default!;
@@ -48,6 +50,7 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     // TotalCount is optional depending on service support. If service returns total count, populate it.
     protected int TotalCount { get; set; } = 0;
+    protected int TotalPages { get; set; } = 0;
 
     protected bool IsAdmin { get; private set; } = false;
 
@@ -94,6 +97,7 @@ public class MemberListComponent : ComponentBase, IDisposable
             var nameClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "name", StringComparison.OrdinalIgnoreCase))?.Value;
             string? firstName = null;
             string? lastName = null;
+            string? email = null;
 
             if (!string.IsNullOrWhiteSpace(nameClaim))
             {
@@ -105,6 +109,7 @@ public class MemberListComponent : ComponentBase, IDisposable
             {
                 firstName = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "given_name", StringComparison.OrdinalIgnoreCase))?.Value;
                 lastName = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "family_name", StringComparison.OrdinalIgnoreCase))?.Value;
+                email = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "email", StringComparison.OrdinalIgnoreCase))?.Value;
             }
 
             // prefer values from Member if present (keeps previous behavior)
@@ -114,7 +119,7 @@ public class MemberListComponent : ComponentBase, IDisposable
             Guid? memberId = null;
             if (!string.IsNullOrWhiteSpace(firstName) || !string.IsNullOrWhiteSpace(lastName))
             {
-                memberId = await MemberService.CheckExistingMemberByNameAsync(firstName, lastName);
+                memberId = await MemberService.CheckExistingMemberByNameAsync(firstName, lastName, email);
             }
 
             if (!memberId.HasValue)
@@ -134,8 +139,8 @@ public class MemberListComponent : ComponentBase, IDisposable
             // successful resolution: set member and admin state, subscribe to events
             Member = resolvedMember;
             IsAdmin = true; // we already verified via claim/role; set flag directly
-            AdminState.SetIsAdmin(IsAdmin);
-            AdminState.OnChange += HandleAdminStateChanged;
+            //AdminState.SetIsAdmin(IsAdmin);
+            //AdminState.OnChange += HandleAdminStateChanged;
             AlertService.OnAlert += HandleAlert;
             _subscribedToEvents = true;
 
@@ -177,7 +182,7 @@ public class MemberListComponent : ComponentBase, IDisposable
         // Ensure we update UI on the synchronization context
         InvokeAsync(() =>
         {
-            IsAdmin = AdminState.IsAdmin;
+            //IsAdmin = AdminState.IsAdmin;
             StateHasChanged();
         });
     }
@@ -210,8 +215,15 @@ public class MemberListComponent : ComponentBase, IDisposable
             var membersEnumerable = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
             var membersList = (membersEnumerable ?? Enumerable.Empty<MemberRead>()).ToList();
 
+            // update TotalCount from service-provided header
+            TotalCount = MemberService.LastTotalCount;
+
+            // compute page info and hasMorePages based on total count
+            TotalPages = ItemsPerPage > 0 ? (int)Math.Ceiling((decimal)TotalCount / ItemsPerPage) : 0;
+
             // determine if there are more pages: if returned count equals requested page size, there may be more
-            _hasMorePages = membersList.Count >= ItemsPerPage;
+            //_hasMorePages = membersList.Count >= ItemsPerPage;
+            _hasMorePages = CurrentPage < TotalPages;
 
             Members = membersList;
             ErrorMessage = null;
@@ -286,7 +298,7 @@ public class MemberListComponent : ComponentBase, IDisposable
 
         if (_subscribedToEvents)
         {
-            try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
+            //try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
             try { AlertService.OnAlert -= HandleAlert; } catch { }
             _subscribedToEvents = false;
         }
@@ -306,7 +318,7 @@ public class MemberListComponent : ComponentBase, IDisposable
 
         if (_subscribedToEvents)
         {
-            try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
+            //try { AdminState.OnChange -= HandleAdminStateChanged; } catch { }
             try { AlertService.OnAlert -= HandleAlert; } catch { }
             _subscribedToEvents = false;
         }

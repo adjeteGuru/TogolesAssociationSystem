@@ -23,8 +23,8 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
     protected override void OnInitialized()
     {
-        PaidMemberReads = new List<MemberRead>();
-        UnpaidMemberReads = new List<MemberRead>();
+        PaidMemberReads = [];
+        UnpaidMemberReads = [];
         Campaign = new CampaignReadDto();
     }
 
@@ -169,6 +169,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     {
         _cts?.Cancel();
         _cts?.Dispose();
+        GC.SuppressFinalize(this);
         await Task.CompletedTask;
     }
 }

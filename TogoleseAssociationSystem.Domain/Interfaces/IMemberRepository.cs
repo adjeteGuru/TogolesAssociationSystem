@@ -14,6 +14,6 @@ namespace TogoleseSolidarity.Domain.Interfaces
         Task<IEnumerable<Member>> GetAllExisitingMembersAsync();
         Task<bool> SaveChangesAsync();
         Task<bool> CheckMemberExists(string email);
-        // Task UpdateContributionStatusAsync(MembershipContribution contribution);
+        Task<int> CountMembersAsync(string? filter);
     }
 }

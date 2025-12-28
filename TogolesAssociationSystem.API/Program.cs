@@ -98,6 +98,8 @@ builder.Services.Configure<KeyvaultSettings>(builder.Configuration.GetSection("K
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // If you are behind a single trusted proxy, optionally add:
+    // options.KnownProxies.Add(IPAddress.Parse("YOUR_PROXY_IP"));
 });
 
 builder.Services.AddScoped<IMailFactory, MailFactory>();
@@ -117,7 +119,7 @@ builder.Services.AddScoped<IHashingService, HashingService>();
 
 builder.Services.AddMemoryCache();
 
-builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
+//builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
 
 //// Configure SecretClient with DefaultAzureCredential
 builder.Services.AddSingleton(_ =>
@@ -164,6 +166,7 @@ builder.Services.AddAuthorization(options =>
         policy.Requirements.Add(new PrivilegeRequirement());
     });
 });
+builder.Services.AddSingleton<IAuthorizationHandler, PrivilegeHandler>();
 
 builder.Services.AddApiVersioning(setupAction =>
 {
@@ -200,10 +203,11 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowSpecificOrigins", policy =>
     {
-        policy.WithOrigins("", "https://localhost:7214")
+        policy.WithOrigins("https://localhost:7214")
               .AllowAnyMethod()
               .AllowAnyHeader()
-              .AllowCredentials();
+              .AllowCredentials()
+              .WithExposedHeaders("X-Total-Count");
     });
 });
 
@@ -331,7 +335,7 @@ app.UseSwaggerUI(setupAction =>
 app.UseHttpsRedirection();
 app.UseRouting();
 
-// Apply the named CORS policy here so OPTIONS (preflight) responses include the CORS headers
+// CORS should be applied before auth if you rely on exposed response headers
 app.UseCors("AllowSpecificOrigins");
 
 app.UseAuthentication();

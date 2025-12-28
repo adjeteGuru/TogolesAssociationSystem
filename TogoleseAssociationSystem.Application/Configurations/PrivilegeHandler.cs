@@ -1,39 +1,55 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using TogoleseSolidarity.Domain.Interfaces;
+using System.Security.Claims;
 
 namespace TogoleseSolidarity.Application.Configurations;
 
-public class PrivilegeHandler(IMemberService serviceProvider) : AuthorizationHandler<PrivilegeRequirement>
+public class PrivilegeHandler : AuthorizationHandler<PrivilegeRequirement>
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PrivilegeRequirement requirement)
     {
-        if (context.Resource is not HttpContext httpContext)
+        // Determine the ClaimsPrincipal regardless of execution environment (server HttpContext or client)
+        ClaimsPrincipal? user = null;
+
+        if (context.Resource is HttpContext httpContext)
+        {
+            user = httpContext.User;
+        }
+        else if (context.Resource is ClaimsPrincipal cp)
+        {
+            user = cp;
+        }
+        else
+        {
+            // fallback to context.User (works in many client-side scenarios)
+            user = context.User;
+        }
+
+        if (user == null || !user.Identity?.IsAuthenticated == true)
         {
             return Task.CompletedTask;
         }
 
-        var email = httpContext.User.Claims
-             .FirstOrDefault(c => c.Type == "emailaddress" || c.Type == "emails" || c.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress")?.Value.Trim('[', ']');
+        // look for isAdmin (several possible claim names)
+        var isAdminClaim = user.Claims
+            .FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase)
+                              || string.Equals(c.Type, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
 
-        if (string.IsNullOrEmpty(email))
+        if (string.IsNullOrEmpty(isAdminClaim))
         {
+            // also allow role-based check as fallback
+            if (user.IsInRole("Admin") || user.Claims.Any(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.OrdinalIgnoreCase) && c.Value.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
+            {
+                context.Succeed(requirement);
+            }
             return Task.CompletedTask;
         }
-    
-        var member = serviceProvider.GetMemberByEmail(email).Result;
-        if (member != null && member.IsAdmin)
+
+        if (bool.TryParse(isAdminClaim, out var isAdmin) && isAdmin)
         {
             context.Succeed(requirement);
         }
-        //if (member is null || member.Id == Guid.Empty && !string.IsNullOrEmpty(member.Telephone) && member.MembershipDate.HasValue)
-        //{
-        //    context.Succeed(requirement);
-        //}
-        //else if (member.MembershipDate.HasValue && !string.IsNullOrEmpty(member.Telephone) && member!.IsAdmin)
-        //{
-        //    context.Succeed(requirement);
-        //}
+
         return Task.CompletedTask;
     }
 }

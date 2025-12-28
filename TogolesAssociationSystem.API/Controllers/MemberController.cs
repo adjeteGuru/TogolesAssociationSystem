@@ -21,8 +21,8 @@ public class MemberController(
     IMapper mapper,
     ILogger<MemberController> logger) : ControllerBase
 {
-    private const int MaxPageSize = 50;
-    private const int DefaultPageSize = 30;
+    private const int MaxPageSize = 20;
+    private const int DefaultPageSize = 20;
     private const int DefaultPageNumber = 1;
 
     [Authorize(Policy = "AdminPrivilege")]
@@ -32,57 +32,49 @@ public class MemberController(
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<Member>>> GetAllMembersAsync(string? filter, int pageNumber, int pageSize)
+    public async Task<ActionResult<IEnumerable<Member>>> GetAllMembersAsync(
+        [FromQuery] string? filter,
+        [FromQuery(Name = "currentPage")] int pageNumber = DefaultPageNumber,
+        [FromQuery(Name = "itemsPerPage")] int pageSize = DefaultPageSize)
     {
-        logger.LogInformation("Request received to retrieve all members with filter: {Filter}", filter);
+        logger.LogInformation("Request received to retrieve all members with filter: {Filter} (page {Page}, size {Size})", filter, pageNumber, pageSize);
 
-        IEnumerable<Member?> members = [];
         try
         {
-            if (pageSize > MaxPageSize)
-            {
-                pageSize = MaxPageSize;
-            }
-            if (pageSize <= 0)
-            {
-                pageSize = DefaultPageSize;
-            }
-            if (pageNumber <= 0)
-            {
-                pageNumber = DefaultPageNumber;
-            }
+            if (pageSize > MaxPageSize) pageSize = MaxPageSize;
+            if (pageSize <= 0) pageSize = DefaultPageSize;
+            if (pageNumber <= 0) pageNumber = DefaultPageNumber;
 
+            // Quick auth debug logging (safe for development only)
+            logger.LogDebug("User authenticated: {Authenticated}. Claims: {Claims}", User?.Identity?.IsAuthenticated, User?.Claims?.Select(c => c.Type + ":" + c.Value));
 
-            members = await memberService.GetMembersAsync(filter, pageNumber, pageSize);
+            var members = (await memberService.GetMembersAsync(filter, pageNumber, pageSize)).ToList();
 
-            if (!members.Any())
+            if (members.Count == 0)
             {
                 logger.LogInformation("No members found for filter: {Filter}", filter);
                 return Ok(members);
             }
 
-
             var contributions = await membershipService.GetContributionsAsync();
-
             var claims = await claimService.GetClaimsAsync();
 
-            if (contributions.ToList().Count == 0 || claims.ToList().Count == 0)
+            int totalCount = await memberService.CountMembersAsync(filter); // implement CountMembersAsync in your service/repository
+            Response.Headers["X-Total-Count"] = totalCount.ToString();
+
+            if (!contributions.Any() || !claims.Any())
             {
                 return Ok(members);
             }
-            else
+
+            members = members.Select(member =>
             {
-                members = members.Select(member =>
-                {
-                    member.Memberships = contributions?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Contribution?>();
-                    member.Claims = claims?.Where(c => c.MemberId == member.Id).ToList() ?? new List<Claim?>();
-                    return member;
+                member.Memberships = contributions.Where(c => c.MemberId == member.Id).ToList() ?? new List<Contribution?>();
+                member.Claims = claims.Where(c => c.MemberId == member.Id).ToList() ?? new List<Claim?>();
+                return member;
+            }).ToList();           
 
-                }).ToList();
-            }
-
-            logger.LogInformation("Members total count: {Count} successfully found for filter: {Filter}", members.Count(), filter);
-
+            logger.LogInformation("Members total count: {Count} successfully found for filter: {Filter}", totalCount, filter);
             return Ok(members);
         }
         catch (Exception ex)

@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Web.Pages;
@@ -10,17 +9,12 @@ public class ReportComponent : ComponentBase, IDisposable
 {
     [Inject]
     AuthenticationStateProvider AuthenticationState { get; set; } = default!;
+
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
 
     [Inject]
     public ICampaignService ContributionPurposeService { get; set; } = default!;
-
-    [Inject]
-    public IMemberService MemberService { get; set; } = default!;
-
-    [Inject]
-    public AdminState AdminState { get; set; } = default!;
 
     // Cancellation token source to cancel background loads when disposing
     private readonly CancellationTokenSource _cts = new();
@@ -35,21 +29,17 @@ public class ReportComponent : ComponentBase, IDisposable
     protected Func<Task>? confirmAction;
     private bool isAdmin;
 
-    // Handler used to receive AdminState changes
-    private void AdminStateOnChange()
-    {
-        isAdmin = AdminState?.IsAdmin ?? false;
-        // Ensure UI updates on the synchronization context used by Blazor
-        _ = InvokeAsync(StateHasChanged);
-    }
-
     protected override async Task OnInitializedAsync()
     {
-        // Subscribe to admin state changes (defensive - ensure AdminState not null)
-        if (AdminState != null)
+
+        var authState = await AuthenticationState.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var isAdminClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
+
+        if (!string.IsNullOrEmpty(isAdminClaim) && bool.TryParse(isAdminClaim, out var parsed))
         {
-            AdminState.OnChange += AdminStateOnChange;
-            isAdmin = AdminState.IsAdmin;
+            isAdmin = parsed;
         }
 
         // Load campaigns once during initialization
@@ -213,19 +203,6 @@ public class ReportComponent : ComponentBase, IDisposable
 
     public void Dispose()
     {
-        // Unsubscribe safely and cancel ongoing work
-        try
-        {
-            if (AdminState != null)
-            {
-                AdminState.OnChange -= AdminStateOnChange;
-            }
-        }
-        catch
-        {
-            // ignore unsubscribe errors
-        }
-
         try
         {
             _cts.Cancel();
@@ -235,5 +212,6 @@ public class ReportComponent : ComponentBase, IDisposable
         {
             // ignore cancellation errors
         }
+        GC.SuppressFinalize(this);
     }
 }

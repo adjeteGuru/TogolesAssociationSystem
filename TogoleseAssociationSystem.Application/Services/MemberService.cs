@@ -51,7 +51,6 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
 
     public async Task<Guid?> CheckExistMemberByDetailsAsync(string firstname, string lastname, string? email = null)
     {
-       // var memberIdw = await memberRepository.GetMemberIdByDetailsAsync(firstname, lastname, email);
         var cacheKey = $"member_{firstname}_{lastname}";
         var memberId = memoryCache.GetCache<Guid?>(cacheKey);
         if (memberId is null)
@@ -83,5 +82,10 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     public async Task<bool> CheckMemberExists(string email)
     {
         return await memberRepository.CheckMemberExists(email);
+    }
+
+    public async Task<int> CountMembersAsync(string? filter)
+    {
+        return await memberRepository.CountMembersAsync(filter);
     }
 }

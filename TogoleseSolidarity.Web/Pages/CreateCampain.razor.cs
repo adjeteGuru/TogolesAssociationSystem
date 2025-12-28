@@ -1,29 +1,23 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
+using System.Security.Claims;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Web.Pages;
 
+[Authorize(Policy = "AdminPrivilege")]
 public class CreateCampainComponent : ComponentBase, IAsyncDisposable
 {
-    [Inject]
-    public NavigationManager Navigation { get; set; } = default!;
-
-    [Inject]
-    public IAlertService AlertService { get; set; } = default!;
-
-    [Inject]
-    public ICampaignService CampaignService { get; set; } = default!;
-
-    [Inject]
-    public IMemberService MemberService { get; set; } = default!;
-
-    [Inject]
-    public IJSRuntime? JSRuntime { get; set; }
-
-    [Inject]
-    public ILogger<CreateCampainComponent>? Logger { get; set; }
+    [Inject] public AuthenticationStateProvider AuthenticationState { get; set; } = default!;
+    [Inject] public NavigationManager Navigation { get; set; } = default!;
+    [Inject] public IAlertService AlertService { get; set; } = default!;
+    [Inject] public ICampaignService CampaignService { get; set; } = default!;
+    [Inject] public IMemberService MemberService { get; set; } = default!;
+    [Inject] public IJSRuntime? JSRuntime { get; set; }
+    [Inject] public ILogger<CreateCampainComponent>? Logger { get; set; }
 
     private CancellationTokenSource _cts = new();
 
@@ -50,13 +44,51 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
     {
         AlertService.OnAlert += HandleAlert;
         _cts = new CancellationTokenSource();
-        await LoadMembersAsync(_cts.Token).ConfigureAwait(false);
-        Reset(invokeStateChanged: true);
+
+        try
+        {
+            var authState = await AuthenticationState.GetAuthenticationStateAsync();
+            var user = authState.User;
+
+            if (user?.Identity?.IsAuthenticated != true)
+            {
+                NavigateToAccessDenied();
+                return;
+            }
+
+            var isAdminClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
+            var isAdmin = false;
+            if (!string.IsNullOrEmpty(isAdminClaim) && bool.TryParse(isAdminClaim, out var parsed))
+            {
+                isAdmin = parsed;
+            }
+            else if (user.IsInRole("Admin") || user.Claims.Any(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.OrdinalIgnoreCase) && c.Value.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
+            {
+                isAdmin = true;
+            }
+
+            if (!isAdmin)
+            {
+                NavigateToAccessDenied();
+                return;
+            }
+
+            await LoadMembersAsync(_cts.Token).ConfigureAwait(false);
+            Reset(invokeStateChanged: true);
+        }
+        catch (OperationCanceledException)
+        {
+            // cancelled - no-op
+        }
+        catch (Exception ex)
+        {
+            Logger?.LogError(ex, "OnInitializedAsync failed");
+            try { AlertService?.ShowAlert("Failed to initialize page."); } catch { }
+        }
     }
 
     private void HandleAlert(string? message)
     {
-        // Set message and visibility based on whether message is null/empty
         AlertMessage = message ?? string.Empty;
         IsAlertVisible = !string.IsNullOrWhiteSpace(message);
         InvokeAsync(StateHasChanged);
@@ -71,7 +103,6 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
-            // Operation was cancelled - nothing to do
             Logger?.LogDebug("LoadMembersAsync cancelled.");
             Members = new List<MemberRead>();
         }
@@ -82,22 +113,19 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             try
             {
                 AlertService?.ShowAlert("Unable to load members. Please try again later.");
-                // Ensure UI shows the alert
                 AlertMessage = "Unable to load members. Please try again later.";
                 IsAlertVisible = true;
             }
-            catch { /* swallow UI notification errors */ }
+            catch { }
         }
         finally
         {
-            // Ensure UI reflects loaded/empty state
             await InvokeAsync(StateHasChanged);
         }
     }
 
     protected async Task Submit()
     {
-        // Clear any previous alert state
         AlertMessage = string.Empty;
         IsAlertVisible = false;
 
@@ -112,7 +140,6 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
 
         try
         {
-            // If FullName was not explicitly set, try to map from SearchedFullName
             if (string.IsNullOrWhiteSpace(ContributionPurposeToAdd.FullName) &&
                 !string.IsNullOrWhiteSpace(SearchedFullName))
             {
@@ -125,32 +152,27 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             var data = await CampaignService.CreateAsync(ContributionPurposeToAdd).ConfigureAwait(false);
             if (data == null)
             {
-                //AlertMessage = "Failed to create campaign.";
                 IsAlertVisible = true;
                 AlertService?.ShowAlert(AlertMessage);
                 return;
             }
 
-            // Set success message and show alert
             AlertMessage = $"{ContributionPurposeToAdd.CampaignName} has been added successfully.";
             IsAlertVisible = true;
             AlertService?.ShowAlert(AlertMessage);
 
             Reset(invokeStateChanged: false);
 
-            // Navigate after successful operation on the UI thread
             await InvokeAsync(() => Navigation.NavigateTo("/contributionreport"));
         }
         catch (InvalidOperationException ex)
         {
-            // Business logic from backend surfaced as an InvalidOperationException
             AlertMessage = ex.Message;
             IsAlertVisible = true;
             AlertService?.ShowAlert(AlertMessage);
         }
         catch (ArgumentException ex)
         {
-            // Validation errors from repository
             AlertMessage = ex.Message;
             IsAlertVisible = true;
             AlertService?.ShowAlert(AlertMessage);
@@ -168,7 +190,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
                 IsAlertVisible = true;
                 AlertService?.ShowAlert(AlertMessage);
             }
-            catch { /* swallow */ }
+            catch { }
         }
         finally
         {
@@ -177,24 +199,14 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
         }
     }
 
-    protected async Task GoBackToHome()
-    {
-        await JSRuntime.InvokeVoidAsync("history.back");
-    }
+    protected async Task GoBackToHome() => await JSRuntime.InvokeVoidAsync("history.back");
 
     protected async Task NavigateToHome()
     {
         if (JSRuntime is not null)
         {
-            try
-            {
-                await JSRuntime.InvokeVoidAsync("history.back");
-            }
-            catch (Exception ex)
-            {
-                Logger?.LogDebug(ex, "JS history.back failed, falling back to NavigationManager.");
-                Navigation.NavigateTo("/");
-            }
+            try { await JSRuntime.InvokeVoidAsync("history.back"); }
+            catch { Navigation.NavigateTo("/"); }
         }
         else
         {
@@ -207,21 +219,20 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
         ContributionPurposeToAdd = new CampaignToAddDto();
         IsSubmitting = false;
         SearchedFullName = string.Empty;
-        IsAlertVisible = false; // hide alert when resetting the form
-        // Only notify UI when caller asks for it
-        if (invokeStateChanged)
-            StateHasChanged();
+        IsAlertVisible = false;
+        if (invokeStateChanged) StateHasChanged();
+    }
+
+    private void NavigateToAccessDenied()
+    {
+        try { _cts.Cancel(); } catch { }
+        try { AlertService.OnAlert -= HandleAlert; } catch { }
+        Navigation.NavigateTo("/accessdenied", replace: true);
     }
 
     public async ValueTask DisposeAsync()
     {
-        try
-        {
-            AlertService.OnAlert -= HandleAlert;
-            _cts?.Cancel();
-        }
-        catch { /* ignore */ }
-
+        try { AlertService.OnAlert -= HandleAlert; _cts?.Cancel(); } catch { }
         _cts?.Dispose();
         await Task.CompletedTask;
     }

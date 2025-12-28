@@ -64,7 +64,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @if (UnpaidMemberReads != null)
+                    @if (UnpaidMemberReads != null && UnpaidMemberReads.Any())
                     {
                         var rowNumber = 1;
                         foreach (var memberUnpaid in UnpaidMemberReads)

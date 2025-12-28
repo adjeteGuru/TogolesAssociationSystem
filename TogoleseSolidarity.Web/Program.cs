@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -17,7 +18,13 @@ var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
 
 // Core authorization pieces
 builder.Services.AddOptions();
-builder.Services.AddAuthorizationCore();
+//builder.Services.AddAuthorizationCore();
+builder.Services.AddAuthorizationCore(options =>
+{
+    options.AddPolicy("AdminPrivilege", policy =>
+        policy.Requirements.Add(new PrivilegeRequirement()));
+});
+builder.Services.AddSingleton<IAuthorizationHandler, PrivilegeHandler>();
 
 // Handlers / token store / auth state
 builder.Services.AddTransient<BrowserCredentialsHandler>();
@@ -60,7 +67,7 @@ builder.Services.AddScoped<IAuthService>(sp =>
 });
 
 // App services
-builder.Services.AddScoped<AdminState>();
+//builder.Services.AddScoped<AdminState>();
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();

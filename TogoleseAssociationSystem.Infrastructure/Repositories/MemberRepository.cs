@@ -205,4 +205,18 @@ public class MemberRepository(AppDbContext dbContext, SecretClient secretClient,
     {
         return await dbContext.Members.AnyAsync(x => x.Email == email);
     }
+
+    public async Task<int> CountMembersAsync(string? filter)
+    {
+        var collection = dbContext.Members
+            .Where(m => m.IsActive && m.Claims.All(c => c.ClaimType != ClaimType.Death)) as IQueryable<Member>;
+        if (!string.IsNullOrWhiteSpace(filter))
+        {
+            var sanitizedFilter = filter.Trim().Replace("'", "''");
+            collection = collection
+                .Where(member => member.LastName != null && member.LastName.ToLower()
+                .Contains(sanitizedFilter.ToLower()));
+        }
+        return await collection.CountAsync();
+    }
 }

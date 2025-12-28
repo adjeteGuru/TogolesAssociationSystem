@@ -14,13 +14,15 @@ namespace TogoleseSolidarity.Core.ServiceProvider;
 public class MemberService : IMemberService
 {
     private const string MemberUri = "api/v1/members";
-    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+
     private readonly HttpClient httpClient;
     private readonly IAlertService alertService;
     private readonly ILogger<MemberService> logger;
     private readonly ITokenStore tokenStore;
     private readonly CustomAuthStateProvider authStateProvider;
     private readonly IRegistrationTokenStore registrationTokenStore;
+    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+    public int LastTotalCount { get; private set; } = 0;
 
     public MemberService(
         HttpClient httpClient,
@@ -152,7 +154,6 @@ public class MemberService : IMemberService
             }
             else
             {
-                // fallback to registration token (limited-scope)
                 var regToken = registrationTokenStore.RegistrationToken;
                 if (!string.IsNullOrEmpty(regToken))
                 {
@@ -160,12 +161,33 @@ public class MemberService : IMemberService
                 }
             }
 
-            var httpResponse = await httpClient.GetAsync($"{MemberUri}?filter={filter}&currentPage={currentPage}&itemsPerPage={itemsPerPage}");
+            var queryParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(filter))
+            {
+                queryParts.Add($"filter={Uri.EscapeDataString(filter)}");
+            }
+            queryParts.Add($"currentPage={currentPage}");
+            queryParts.Add($"itemsPerPage={itemsPerPage}");
+            var uri = $"{MemberUri}?{string.Join('&', queryParts)}";
+
+            var httpResponse = await httpClient.GetAsync(uri);
 
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return [];
+                LastTotalCount = 0;
+                return Enumerable.Empty<MemberRead>();
+            }
+
+            // Read total count header if present
+            LastTotalCount = 0;
+            if (httpResponse.Headers.TryGetValues("X-Total-Count", out var headerValues))
+            {
+                var header = headerValues.FirstOrDefault();
+                if (!string.IsNullOrEmpty(header) && int.TryParse(header, out var parsed))
+                {
+                    LastTotalCount = parsed;
+                }
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
@@ -174,17 +196,18 @@ public class MemberService : IMemberService
             if (paginatedMembers is null || !paginatedMembers.Any())
             {
                 logger.LogWarning("No members found for the given filter and pagination.");
-                return [];
+                return Enumerable.Empty<MemberRead>();
             }
 
-            logger.LogInformation("Successfully retrieved members.");
+            logger.LogInformation("Successfully retrieved members. Count: {Count}", paginatedMembers.Count());
             return paginatedMembers;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error getting members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
             alertService.ShowAlert(ex.Message);
-            return [];
+            LastTotalCount = 0;
+            return Enumerable.Empty<MemberRead>();
         }
     }
 
