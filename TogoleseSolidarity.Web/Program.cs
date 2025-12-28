@@ -67,13 +67,11 @@ builder.Services.AddScoped<IAuthService>(sp =>
 });
 
 // App services
-//builder.Services.AddScoped<AdminState>();
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
-// register the new store in DI (scoped)
 builder.Services.AddScoped<IRegistrationTokenStore, RegistrationTokenStore>();
 
 var host = builder.Build();

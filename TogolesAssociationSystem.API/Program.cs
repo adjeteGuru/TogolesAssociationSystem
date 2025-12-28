@@ -5,20 +5,12 @@ using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Microsoft.ApplicationInsights.Extensibility;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Logging;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.Net.Http.Headers;
-using Microsoft.OpenApi.Models;
 using Serilog;
-using Stripe;
 using Swashbuckle.AspNetCore.SwaggerGen;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using TogoleseSolidarity.API.Middleware;
 using TogoleseSolidarity.Application.AutoMapper;
@@ -71,8 +63,6 @@ else
         }, TelemetryConverter.Traces));
 }
 
-//var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
-var azureAdB2CConfig = builder.Configuration.GetSection("AzureAdB2C").Get<AzureAdB2cSettings>();
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
 
@@ -119,8 +109,6 @@ builder.Services.AddScoped<IHashingService, HashingService>();
 
 builder.Services.AddMemoryCache();
 
-//builder.Services.AddScoped<IAuthorizationHandler, PrivilegeHandler>();
-
 //// Configure SecretClient with DefaultAzureCredential
 builder.Services.AddSingleton(_ =>
 {
@@ -132,31 +120,29 @@ builder.Services.AddSingleton(_ =>
 string vaultUri = builder.Configuration["KeyVault:VaultUri"];
 
 var secretClient = new SecretClient(new Uri(vaultUri), new DefaultAzureCredential());
-//// Example: retrieve a secret
-KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
 
 builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-options.TokenValidationParameters = new TokenValidationParameters
-{
-    ValidateIssuer = true,
-    ValidateAudience = true,
-    ValidateLifetime = true,
-    ValidateIssuerSigningKey = true,
+//builder.Services.AddAuthentication(options =>
+//{
+//    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+//    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+//})
+//.AddJwtBearer(options =>
+//{
+//options.TokenValidationParameters = new TokenValidationParameters
+//{
+//    ValidateIssuer = true,
+//    ValidateAudience = true,
+//    ValidateLifetime = true,
+//    ValidateIssuerSigningKey = true,
 
-    ValidIssuer = azureAdConfig.Issuer,
-    ValidAudience = azureAdConfig.Audience,
-    IssuerSigningKey = new SymmetricSecurityKey(
-        Convert.FromBase64String(secret.Value)) // must match CreateToken
-};
-});
+//    ValidIssuer = azureAdConfig.Issuer,
+//    ValidAudience = azureAdConfig.Audience,
+//    IssuerSigningKey = new SymmetricSecurityKey(
+//        Convert.FromBase64String(secret.Value)) // must match CreateToken
+//};
+//});
 
 builder.Services.AddAuthorization(options =>
 {
@@ -273,25 +259,8 @@ var mapperConfig = new MapperConfiguration(mc =>
 {
     mc.AddProfile(new Profiles());
 });
+
 builder.Services.AddSingleton(mapperConfig.CreateMapper());
-
-static B2CMetadata GetB2CMetadata(AzureAdB2cSettings adB2CSettings)
-{
-    using var client = new HttpClient { BaseAddress = new Uri(adB2CSettings.SignInMetadataAddress) };
-    using var request = new HttpRequestMessage(HttpMethod.Get, string.Empty);
-    using var response = client.Send(request);
-
-    response.EnsureSuccessStatusCode();
-
-    using var content = response.Content.ReadAsStream();
-    var resultDeserialized = JsonSerializer.Deserialize<B2CMetadata>(content);
-
-    return new B2CMetadata
-    {
-        TokenEndpoint = resultDeserialized!.TokenEndpoint ?? throw new ArgumentNullException(resultDeserialized.TokenEndpoint),
-        Issuer = resultDeserialized.Issuer ?? throw new ArgumentNullException(resultDeserialized.Issuer)
-    };
-}
 
 static void AddSwaggerXmlComments(SwaggerGenOptions options)
 {
@@ -313,13 +282,6 @@ app.UseForwardedHeaders();
 //TODO: add health check endpoint middleware here
 
 app.UseMiddleware<ExceptionHandlerMiddleware>();
-
-
-//app.UseForwardedHeaders();
-
-//if (app.Environment.IsDevelopment())
-//{
-//    app.UseSwagger();
 
 app.UseSwaggerUI(setupAction =>
     {
