@@ -33,7 +33,6 @@ public class AuthenticationController : ControllerBase
         if (req == null)
             return Unauthorized();
 
-        // Get member by email/username
         var member = await memberService.GetMemberByEmail(req.Email);
 
         // Check lockout before login
@@ -76,8 +75,10 @@ public class AuthenticationController : ControllerBase
             Expires = expireAt,
             Path = "/"
         });
-        var accessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, expiresMinutes: 15);
-        // Remove _configuration usage, always issue access token for now
+
+        // Pass member.IsAdmin so the token always contains the isAdmin claim
+        var accessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, member.IsAdmin, expiresMinutes: 15);
+
         if (string.IsNullOrEmpty(accessToken))
         {
             // Defensive: if token service failed to return a valid member/email
@@ -90,14 +91,11 @@ public class AuthenticationController : ControllerBase
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
-        // 1. Read refresh token from HttpOnly cookie
         if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
         {
             return Unauthorized(new { message = "Refresh token missing" });
         }
 
-        // 2. Hash the token (since you store hashed values in DB)
-        // 3. Look up the refresh token in DB
         var storedToken = await tokenService.GetRefreshToken(refreshToken);
 
         if (storedToken == null || storedToken.ExpiresAt < DateTime.UtcNow)
@@ -105,17 +103,14 @@ public class AuthenticationController : ControllerBase
             return Unauthorized(new { message = "Invalid or expired refresh token" });
         }
 
-        // 4. Get the user
         var member = await memberService.GetMemberByIdAsync(storedToken.UserId);
         if (member == null)
         {
             return Unauthorized(new { message = "User not found" });
         }
 
-        // Revoke the old refresh token
         await tokenService.RevokeAsync(storedToken);
 
-        // Issue a new refresh token
         (string newRefreshToken, DateTime newExpireAt) = await tokenService.StoreRefreshToken(member.Email);
 
         Response.Cookies.Append("refreshToken", newRefreshToken, new CookieOptions
@@ -127,8 +122,8 @@ public class AuthenticationController : ControllerBase
             Path = "/"
         });
 
-        // Issue a new access token
-        var newAccessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, expiresMinutes: 15);
+        // Also include member.IsAdmin on refresh-issued access tokens
+        var newAccessToken = await tokenService.CreateToken(member.Id, member.Email, member.FirstName, member.LastName, member.IsAdmin, expiresMinutes: 15);
 
         return Ok(new { accessToken = newAccessToken });
     }

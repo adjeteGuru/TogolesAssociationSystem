@@ -46,7 +46,7 @@ public class TokenRepository(
         return (refreshToken, rt.ExpiresAt);
     }
 
-    public Task<string> CreateToken(Guid Id, string Email, string firstName, string lastName, int expiresMinutes = 15)
+    public Task<string> CreateToken(Guid Id, string Email, string firstName, string lastName, bool isAdmin, int expiresMinutes = 15)
     {
         try
         {
@@ -65,6 +65,7 @@ public class TokenRepository(
                 new System.Security.Claims.Claim("email", Email ?? string.Empty),
                 new System.Security.Claims.Claim("given_name", firstName, string.Empty),
                 new System.Security.Claims.Claim("family_name", lastName ?? string.Empty),
+                new System.Security.Claims.Claim("isAdmin", isAdmin.ToString())
             };
 
             // 4. Create JWT
@@ -104,7 +105,7 @@ public class TokenRepository(
                 new System.Security.Claims.Claim("sub", member.Id.ToString()),
                 new System.Security.Claims.Claim("given_name", member.FirstName ?? string.Empty),
                 new System.Security.Claims.Claim("family_name", member.LastName ?? string.Empty),
-               // new System.Security.Claims.Claim("admin", member.IsAdmin.ToString() ?? Convert.ToString(false)),
+                new System.Security.Claims.Claim("isAdmin", member.IsAdmin.ToString() ?? Convert.ToString(false)),
                 new System.Security.Claims.Claim("email", member.Email ?? string.Empty)
             };
 

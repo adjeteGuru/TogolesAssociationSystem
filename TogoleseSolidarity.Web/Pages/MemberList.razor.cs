@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
@@ -70,6 +71,25 @@ public class MemberListComponent : ComponentBase, IDisposable
                 return;
             }
 
+            // First check the isAdmin claim (fast, prevents extra service calls for non-admins)
+            bool isAdminFromClaim = false;
+            var isAdminClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
+            if (!string.IsNullOrEmpty(isAdminClaim) && bool.TryParse(isAdminClaim, out var parsedFlag))
+            {
+                isAdminFromClaim = parsedFlag;
+            }
+            else if (user.IsInRole("Admin") || user.Claims.Any(c => string.Equals(c.Type, ClaimTypes.Role, StringComparison.OrdinalIgnoreCase) && c.Value.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
+            {
+                isAdminFromClaim = true;
+            }
+
+            if (!isAdminFromClaim)
+            {
+                // Deny early if the JWT claims do not indicate admin
+                NavigateToAccessDenied();
+                return;
+            }
+
             // resolve name (prefer "name", fallback to given_name/family_name)
             var nameClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "name", StringComparison.OrdinalIgnoreCase))?.Value;
             string? firstName = null;
@@ -105,16 +125,15 @@ public class MemberListComponent : ComponentBase, IDisposable
 
             var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
 
-            if (resolvedMember == null || resolvedMember.IsAdmin == false)
+            if (resolvedMember == null)
             {
-                // don't subscribe or set admin state if not found or not admin
                 NavigateToAccessDenied();
                 return;
             }
 
             // successful resolution: set member and admin state, subscribe to events
             Member = resolvedMember;
-            IsAdmin = resolvedMember.IsAdmin;
+            IsAdmin = true; // we already verified via claim/role; set flag directly
             AdminState.SetIsAdmin(IsAdmin);
             AdminState.OnChange += HandleAdminStateChanged;
             AlertService.OnAlert += HandleAlert;

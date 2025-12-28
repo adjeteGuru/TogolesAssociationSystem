@@ -12,9 +12,9 @@ public class TokenService : ITokenService
         this.tokenRepository = tokenRepository;
     }
 
-    public async Task<string> CreateToken(Guid Id, string Email, string firstName, string lastName, int expiresMinutes = 15)
+    public async Task<string> CreateToken(Guid Id, string Email, string firstName, string lastName, bool isAdmin, int expiresMinutes = 15)
     {
-        return await tokenRepository.CreateToken(Id, Email, firstName, lastName, expiresMinutes);
+        return await tokenRepository.CreateToken(Id, Email, firstName, lastName, isAdmin, expiresMinutes);
     }
 
     public async Task<RefreshToken> GetRefreshToken(string refreshToken)
