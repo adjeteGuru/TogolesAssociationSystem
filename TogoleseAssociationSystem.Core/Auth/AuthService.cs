@@ -103,9 +103,12 @@ public class AuthService : IAuthService
 
     public async Task LogoutAsync(bool serverSide = true)
     {
-        _tokenStore.Clear();
-        if (serverSide) await _http.PostAsync("api/authentication/logout", null);
-        _authStateProvider.NotifyUserLogout();
+        _tokenStore.Clear(); // Clear local token store
+        if (serverSide)
+        {
+            await _http.PostAsync("api/authentication/logout", null); // Notify server
+        }
+        _authStateProvider.NotifyUserLogout(); // Reset authentication state
     }
 
     public async Task<bool> IsUserAuthenticatedAsync()

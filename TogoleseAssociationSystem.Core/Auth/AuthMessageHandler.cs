@@ -134,7 +134,7 @@ public class AuthMessageHandler : DelegatingHandler
         // Wait for token / refresh to complete (this puts other calls on hold until refresh finishes)
         var effectiveToken = await EnsureTokenAsync();
 
-        if (string.IsNullOrEmpty(effectiveToken))
+        if (string.IsNullOrEmpty(effectiveToken) || !IsUserAuthenticated())
         {
             // refresh failed -> force local logout and short-circuit with 401
             try { _authStateProvider.NotifyUserLogout(); } catch { /* ignore */ }
@@ -144,6 +144,12 @@ public class AuthMessageHandler : DelegatingHandler
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", effectiveToken);
 
         return await base.SendAsync(request, ct);
+    }
+
+    private bool IsUserAuthenticated()
+    {
+        var authState = _authStateProvider.GetAuthenticationStateAsync().Result;
+        return authState.User?.Identity?.IsAuthenticated ?? false;
     }
 }
 
