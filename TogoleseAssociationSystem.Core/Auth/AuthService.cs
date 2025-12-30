@@ -113,4 +113,11 @@ public class AuthService : IAuthService
         var state = await _authStateProvider.GetAuthenticationStateAsync();
         return state.User?.Identity?.IsAuthenticated ?? false;
     }
+
+    public async Task<bool> ResetPasswordAsync(ResetRequestModel requestModel)
+    {
+        var res = await _http.PostAsJsonAsync("api/authentication/reset-password", requestModel);
+        if (!res.IsSuccessStatusCode) return false;
+        return res.IsSuccessStatusCode;
+    }
 }

@@ -5,10 +5,12 @@ using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
 using Microsoft.ApplicationInsights.Extensibility;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Text.Json.Serialization;
@@ -109,7 +111,7 @@ builder.Services.AddScoped<IHashingService, HashingService>();
 
 builder.Services.AddMemoryCache();
 
-//// Configure SecretClient with DefaultAzureCredential
+// Configure SecretClient with DefaultAzureCredential
 builder.Services.AddSingleton(_ =>
 {
     var vaultUri = new Uri(builder.Configuration["KeyVault:VaultUri"]);
@@ -120,35 +122,34 @@ builder.Services.AddSingleton(_ =>
 string vaultUri = builder.Configuration["KeyVault:VaultUri"];
 
 var secretClient = new SecretClient(new Uri(vaultUri), new DefaultAzureCredential());
-
+var secret = secretClient.GetSecret("Jwt-Secret").Value;
 builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
-//builder.Services.AddAuthentication(options =>
-//{
-//    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-//    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-//})
-//.AddJwtBearer(options =>
-//{
-//options.TokenValidationParameters = new TokenValidationParameters
-//{
-//    ValidateIssuer = true,
-//    ValidateAudience = true,
-//    ValidateLifetime = true,
-//    ValidateIssuerSigningKey = true,
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
 
-//    ValidIssuer = azureAdConfig.Issuer,
-//    ValidAudience = azureAdConfig.Audience,
-//    IssuerSigningKey = new SymmetricSecurityKey(
-//        Convert.FromBase64String(secret.Value)) // must match CreateToken
-//};
-//});
+        ValidIssuer = azureAdConfig.Issuer,
+        ValidAudience = azureAdConfig.Audience,
+        IssuerSigningKey = new SymmetricSecurityKey(
+            Convert.FromBase64String(secret.Value))
+    };
+});
 
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminPrivilege", policy =>
     {
-        //policy.AddRequirements(new PrivilegeRequirement { Role = "admin", ApplicationId = 1 });
         policy.Requirements.Add(new PrivilegeRequirement());
     });
 });
@@ -293,7 +294,7 @@ app.UseSwaggerUI(setupAction =>
         }
     });
 //}
-
+app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseRouting();
 

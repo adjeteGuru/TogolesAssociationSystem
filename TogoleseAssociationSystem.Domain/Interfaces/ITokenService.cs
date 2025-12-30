@@ -8,4 +8,5 @@ public interface ITokenService
     Task<string> CreateToken(Guid Id, string Email, string firstName, string lastName, bool isAdmin, int expiresMinutes = 15);
     Task<RefreshToken> GetRefreshToken(string refreshToken);
     Task RevokeAsync(RefreshToken storedToken);
+    Task RevokeAllRefreshTokensForUserAsync(Guid userId);
 }

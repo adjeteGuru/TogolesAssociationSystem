@@ -1,52 +1,45 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
 using TogoleseSolidarity.Core.DTOs;
 
-namespace TogoleseSolidarity.Web.Layout
+namespace TogoleseSolidarity.Web.Layout;
+
+public class AuthModalComponent : ComponentBase
 {
-    public class AuthModalComponent : ComponentBase
+    [Parameter] public MemberLoginRequest MemberLogin { get; set; } = new MemberLoginRequest();
+    [Parameter] public bool IsProcessing { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool IsVisible { get; set; }
+    [Parameter] public EventCallback<bool> IsVisibleChanged { get; set; }
+    [Parameter] public EventCallback OnValidSubmit { get; set; }
+
+    protected ResetPasswordModalComponent? _resetModal;
+
+    protected async Task ShowResetPassword()
     {
-        [Parameter]
-        public MemberLoginRequest MemberLogin { get; set; } = new MemberLoginRequest();
+        // close login modal via Blazor state (no JS)
+        await CloseAsync();
 
-        [Parameter]
-        public bool IsProcessing { get; set; }
+        // let renderer update DOM so reset modal can be shown reliably
+        await Task.Yield();
 
-        [Parameter]
-        public string? Error { get; set; }
-
-        [Parameter]
-        public bool IsVisible { get; set; }
-
-        // support two-way bind for IsVisible
-        [Parameter]
-        public EventCallback<bool> IsVisibleChanged { get; set; }
-
-        // Allow parent to handle form submission
-        [Parameter]
-        public EventCallback OnValidSubmit { get; set; }
-
-        protected async Task HandleSubmitAsync()
+        if (_resetModal != null)
         {
-            // Forward submission to parent handler
-            if (OnValidSubmit.HasDelegate)
-            {
-                await OnValidSubmit.InvokeAsync(null);
-            }
+            await _resetModal.ShowAsync(MemberLogin?.Email ?? string.Empty);
         }
+    }
 
-        protected async Task Close()
-        {
-            // update child state
-            IsVisible = false;
+    protected async Task CloseAsync()
+    {
+        IsVisible = false;
+        if (IsVisibleChanged.HasDelegate) await IsVisibleChanged.InvokeAsync(false);
 
-            // notify parent (for @bind-IsVisible)
-            if (IsVisibleChanged.HasDelegate)
-            {
-                await IsVisibleChanged.InvokeAsync(false);
-            }
+        // ensure Blazor re-renders the modal markup (no direct DOM removal)
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+    }
 
-            StateHasChanged();
-        }
+    protected async Task HandleSubmitAsync()
+    {
+        if (OnValidSubmit.HasDelegate) await OnValidSubmit.InvokeAsync(null);
     }
 }

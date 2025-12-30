@@ -31,9 +31,8 @@ public class RegistrationModalComponent : ComponentBase
         return InvokeAsync(StateHasChanged);
     }
 
-    protected async Task Close(MouseEventArgs args)
+    protected async Task OnCancelClicked()
     {
-        // update child state
         IsVisible = false;
 
         // notify parent (for @bind-IsVisible)

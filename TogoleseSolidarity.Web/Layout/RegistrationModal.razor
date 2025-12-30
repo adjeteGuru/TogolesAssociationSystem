@@ -3,8 +3,6 @@
 @using TogoleseSolidarity.Core.DTOs
 @inherits RegistrationModalComponent
 
-@* <div class="modal-backdrop fade show" style="@(Visible ? "display:block" : "display:none")"></div> *@
-
 @if (IsVisible)
 {
     @* <div id="registrationModal" class="modal fade show" tabindex="-1" role="dialog"> *@
@@ -13,7 +11,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Register Form</h5>
-                    <button type="button" class="btn-close" aria-label="Close"></button>
+                    <button type="button" class="btn-close" aria-label="Close" @onclick="OnCancelClicked"></button>
                 </div>
 
                 <EditForm Model="RegisterRequest" OnValidSubmit="HandleSubmitAsync">
@@ -70,7 +68,7 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" disabled="@IsBusy">Cancel</button>
+                    <button class="btn btn-secondary" disabled="@IsBusy" type="button" @onclick="OnCancelClicked">Cancel</button>
                     <button class="btn btn-primary" type="submit" disabled="@IsBusy">
                         @if (IsBusy)
                         {

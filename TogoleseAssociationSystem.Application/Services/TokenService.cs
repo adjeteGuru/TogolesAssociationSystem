@@ -22,6 +22,11 @@ public class TokenService : ITokenService
         return await tokenRepository.GetRefreshToken(refreshToken);
     }
 
+    public async Task RevokeAllRefreshTokensForUserAsync(Guid userId)
+    {
+        await tokenRepository.RevokeAllRefreshTokensForUserAsync(userId);
+    }
+
     public async Task RevokeAsync(RefreshToken storedToken)
     {
         await tokenRepository.RevokeAsync(storedToken);

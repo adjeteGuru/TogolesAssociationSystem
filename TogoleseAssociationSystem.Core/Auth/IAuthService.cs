@@ -9,6 +9,6 @@ public interface IAuthService
     Task<bool> TryBootstrapAsync();
     Task<string?> RefreshTokenAsync();
     Task<bool> Register(MemberRegisterRequestModel registerRequest);
-
     Task<bool> IsUserAuthenticatedAsync();
+    Task<bool> ResetPasswordAsync(ResetRequestModel requestModel);
 }

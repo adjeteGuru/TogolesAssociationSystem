@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
-using System.Security.Cryptography;
-using System.Text;
 using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
@@ -120,7 +118,7 @@ public class TokenRepository(
             var tokenToReturn = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
 
             return tokenToReturn;
-           
+
         }
         catch (Exception ex)
         {
@@ -140,6 +138,26 @@ public class TokenRepository(
         storedToken.Revoked = true;
         storedToken.RevokedAt = DateTime.UtcNow;
         dbContext.RefreshTokens.Update(storedToken);
-        await dbContext.SaveChangesAsync();      
+        await dbContext.SaveChangesAsync();
+    }
+
+    public async Task RevokeAllRefreshTokensForUserAsync(Guid userId)
+    {
+        var now = DateTime.UtcNow;
+
+        // Find tokens for user that are not revoked and not expired (optional)
+        var tokens = await dbContext.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > now)
+            .ToListAsync();
+
+        if (!tokens.Any())
+            return;
+
+        foreach (var t in tokens)
+        {
+            t.RevokedAt = now;
+        }
+
+        await dbContext.SaveChangesAsync();
     }
 }
