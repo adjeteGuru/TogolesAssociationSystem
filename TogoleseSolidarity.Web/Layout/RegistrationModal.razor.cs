@@ -8,9 +8,7 @@ namespace TogoleseSolidarity.Web.Layout;
 
 public class RegistrationModalComponent : ComponentBase
 {
-    [Inject] public HttpClient Http { get; set; } = default!;
     [Inject] public IAuthService AuthService { get; set; } = default!;
-    [Inject] public AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
     [Inject] public NavigationManager NavigationManager { get; set; } = default!;
 
     [Parameter]
@@ -86,11 +84,17 @@ public class RegistrationModalComponent : ComponentBase
                 return;
             }
 
-            // Close via Blazor and wait for render (close only after successful endpoint call)
+            // Close the registration modal
             await Close();
 
-            // small yield to allow auth-state propagation / render
-            await Task.Yield();
+            // Navigate to the login page
+            NavigationManager.NavigateTo("/login");
+
+            // Wait for the user to log in
+            while (!await AuthService.IsUserAuthenticatedAsync())
+            {
+                await Task.Delay(500); // Poll every 500ms
+            }
 
             // Pass all registration values (except password) via query string for prefill
             string qs(string? v) => Uri.EscapeDataString(v ?? string.Empty);
@@ -105,6 +109,7 @@ public class RegistrationModalComponent : ComponentBase
 
             var url = $"/createmember?email={qsEmail}&firstName={qsFirst}&lastName={qsLast}&telephone={qsPhone}&address={qsAddress}&city={qsCity}&postcode={qsPostcode}";
 
+            // Navigate to the CreateMember page
             NavigationManager.NavigateTo(url);
 
             // Notify parent after successful submission (optional)
@@ -129,7 +134,7 @@ public class RegistrationModalComponent : ComponentBase
         if (firstRender)
         {
             // If user navigated directly to /register, open the modal automatically
-            if (NavigationManager.Uri.TrimEnd('/').EndsWith("/register", StringComparison.OrdinalIgnoreCase))
+            if (NavigationManager.Uri.TrimEnd('/').Contains("/register", StringComparison.OrdinalIgnoreCase))
             {
                 await Show();
             }

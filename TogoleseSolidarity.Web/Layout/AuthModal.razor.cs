@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using TogoleseSolidarity.Core.DTOs;
+using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Web.Layout;
 
@@ -40,6 +42,9 @@ public class AuthModalComponent : ComponentBase
 
     protected async Task HandleSubmitAsync()
     {
-        if (OnValidSubmit.HasDelegate) await OnValidSubmit.InvokeAsync(null);
+        if (OnValidSubmit.HasDelegate)
+        {
+            await OnValidSubmit.InvokeAsync(null);
+        }
     }
 }

@@ -39,6 +39,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     // New: cache logged-in member id if present in claims
     private Guid? loggedMemberId;
+    private bool isCompleted;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -51,8 +52,10 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             // existing authenticated flow: prefill from claims and check existing member
             ExtractUserClaims(user);
 
-            // If token/claims already include a member id, navigate directly to its details
-            if (loggedMemberId.HasValue && loggedMemberId.Value != Guid.Empty)
+           
+            isCompleted = await IsMemberRegistrationComplete(loggedMemberId);
+
+            if (isCompleted)
             {
                 Navigation.NavigateTo($"/memberdetail/{loggedMemberId}/edit");
                 return;
@@ -62,8 +65,11 @@ public class CreateMemberComponent : ComponentBase, IDisposable
                 Member?.FirstName ?? givenName!,
                 Member?.LastName ?? surname!,
                 Member?.Email ?? email);
+            if (memberId == null) { memberId = loggedMemberId; }
 
-            if (memberId != null && memberId != Guid.Empty)
+            isCompleted = await IsMemberRegistrationComplete(memberId);
+
+            if (memberId != null && memberId != Guid.Empty && isCompleted)
             {
                 Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
                 return;
@@ -109,9 +115,9 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         }
     }
 
-    private void InitializeMember()
+    private async Task<bool> IsMemberRegistrationComplete(Guid? memberId)
     {
-        Member = new MemberToAdd();
+        return await MemberService.IsMemberRegistrationComplete(memberId);
     }
 
     private void InitializeMemberFromQueryOrClaims()
@@ -184,7 +190,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         }
 
         // Prefer claimed member id
-        if (loggedMemberId.HasValue && loggedMemberId.Value != Guid.Empty)
+        if (loggedMemberId.HasValue && loggedMemberId.Value != Guid.Empty && isCompleted)
         {
             Navigation.NavigateTo($"/memberdetail/{loggedMemberId}/edit");
             return;
@@ -192,20 +198,11 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         //since memberId is null then create or update member details
         MemberRead = await MemberService.CreateMemberAsync(Member);
 
-        //then next
-        var memberId = await MemberService.CheckExistingMemberByNameAsync(
-            Member.FirstName, Member.LastName, Member.Email);
-        //must log member in here before using the id to navigate to memberdetail page
-        //or I notice a succesfully member created with alert displayed Id
-        //from here I want the member to be logged out or redirect to Login page
-        //because eventhough it has retrieve the member by id then navigate to memberdetail page this member still not officilly logged in
-        if (memberId != null && memberId != Guid.Empty)
+             if (MemberRead.Id != null && MemberRead.Id != Guid.Empty)
         {
-            Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+            Navigation.NavigateTo($"/memberdetail/{MemberRead.Id}/edit");
             return;
         }
-
-        //MemberRead = await MemberService.CreateMemberAsync(Member);
 
         if (AlertMessage.Contains("401 Unauthorized.") || AlertMessage.Contains("403 Forbidden."))
         {

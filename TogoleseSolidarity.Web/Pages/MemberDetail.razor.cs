@@ -1,5 +1,4 @@
-﻿using Abp.Web.Mvc.Alerts;
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
@@ -18,7 +17,6 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     [Parameter] public string AlertMessage { get; set; } = string.Empty;
     [Parameter] public Guid Id { get; set; }
     [Parameter] public bool IsAlertVisible { get; set; }
-    [Parameter] public bool IsVisible { get; set; }
     public MemberRead? Member { get; set; }
     protected decimal TotalCount { get; private set; } = 0;
     protected bool isSubmitting = false;
@@ -109,34 +107,42 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        // If no id provided, try resolve current logged-in member id and load it
+        var authState = await AuthenticationState.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            // Redirect to login if the user is not authenticated
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        // Resolve the current member ID if not provided
         if (Id == Guid.Empty)
         {
-            var resolved = await ResolveCurrentMemberIdAsync();
-            if (resolved != Guid.Empty)
+            Id = await ResolveCurrentMemberIdAsync();
+            if (Id == Guid.Empty)
             {
-                Id = resolved;
-                // fall through to normal loading
-            }
-            else
-            {
-                // no id and no logged-in member -> navigate home
+                // No ID resolved, navigate to the home page
                 Navigation.NavigateTo("/");
                 return;
             }
         }
 
-        // If we've already loaded this member, avoid re-fetching to prevent duplicate network calls.
-        if (_currentLoadedId == Id && Member != null)
+        // Check if the user's registration is complete
+        if (!await MemberService.IsMemberRegistrationComplete(Id) && !Navigation.Uri.Contains("/createmember", StringComparison.OrdinalIgnoreCase))
         {
-            // set IsAdmin from member if available
-            IsAdmin = Member?.IsAdmin ?? false;
+            // Redirect to CreateMember page if registration is incomplete
+            Navigation.NavigateTo("/createmember");
             return;
         }
 
-        // Cancel any inflight operations and load via the centralized loader that handles errors/redirects.
-        ResetCts();
-        await SafeLoadMemberAsync(GetTokenSafely());
+        // Load the member details
+        if (_currentLoadedId != Id || Member == null)
+        {
+            ResetCts();
+            await SafeLoadMemberAsync(GetTokenSafely());
+        }
     }
 
     private async Task<Guid> ResolveCurrentMemberIdAsync()
@@ -145,7 +151,8 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         {
             var authState = await AuthenticationState.GetAuthenticationStateAsync();
             var user = authState.User;
-            if (user?.Identity?.IsAuthenticated != true) return Guid.Empty;
+
+            if (user.Identity?.IsAuthenticated != true) return Guid.Empty;
 
             // Prefer 'sub' claim (token subject) which your API issues
             var sub = user.Claims.FirstOrDefault(c => c.Type == "sub")?.Value
@@ -166,7 +173,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         }
         catch
         {
-            // ignore and return empty to let caller handle navigation
+            // Ignore errors and return empty to let the caller handle navigation
         }
 
         return Guid.Empty;
@@ -291,13 +298,6 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     protected void NavigateToAddContribution(Guid selectedMemberId)
     {
         var target = $"/membershipcreate/{selectedMemberId}/edit";
-        if (!Navigation.Uri.EndsWith(target, StringComparison.OrdinalIgnoreCase))
-            Navigation.NavigateTo(target);
-    }
-
-    protected void NavigateToAddClaim(Guid selectedMemberId)
-    {
-        var target = $"/claimcreate/{selectedMemberId}/edit";
         if (!Navigation.Uri.EndsWith(target, StringComparison.OrdinalIgnoreCase))
             Navigation.NavigateTo(target);
     }

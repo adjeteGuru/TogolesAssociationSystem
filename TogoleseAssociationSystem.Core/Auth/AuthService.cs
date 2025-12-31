@@ -43,7 +43,6 @@ public class AuthService : IAuthService
         var res = await _http.PostAsJsonAsync("api/authentication/register", registerRequest);
         if (!res.IsSuccessStatusCode) return false;
 
-        // If server returns a registration token, store it (do NOT notify auth state)
         var content = await res.Content.ReadAsStringAsync();
         if (!string.IsNullOrWhiteSpace(content))
         {
@@ -55,19 +54,14 @@ public class AuthService : IAuthService
                     _registrationTokenStore.SetRegistration(reg.RegistrationToken);
                     return true;
                 }
-                // if server returned a full LoginResponse instead, handle it (optional)
-                var dto = JsonSerializer.Deserialize<LoginResponse>(content, _jsonOptions);
-                if (dto?.AccessToken != null)
-                {
-                    _tokenStore.Set(dto.AccessToken);
-                    _authStateProvider.NotifyUserAuthentication(dto.AccessToken);
-                    return true;
-                }
             }
-            catch { /* ignore and fallthrough */ }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error parsing registration response: {ex.Message}");
+            }
         }
 
-        return true;
+        return false;
     }
 
     // Called at app startup

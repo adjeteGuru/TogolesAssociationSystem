@@ -94,7 +94,7 @@ public class MemberService : IMemberService
         }
     }
 
-    public async Task<MemberRead?> GetMemberByIdAsync(Guid id)
+    public async Task<MemberRead?> GetMemberByIdAsync(Guid? id)
     {
         logger.LogInformation("Request received to get member by ID: {Id}", id);
 
@@ -214,14 +214,22 @@ public class MemberService : IMemberService
     public async Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd)
     {
         logger.LogInformation("Request received to create member: {MemberToAdd}", memberToAdd);
-        var message = string.Empty;
+
         try
         {
             var accessToken = tokenStore.AccessToken;
+
             if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", accessToken);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            else
+            {
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
             }
 
             var httpResponse = await httpClient.PostAsJsonAsync($"{MemberUri}/create-member", memberToAdd);
@@ -233,45 +241,23 @@ public class MemberService : IMemberService
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
-
-            // If the API returns a LoginResponse (access token) after creating the member,
-            // capture and apply it so UI auth state updates.
-            try
-            {
-                var loginDto = System.Text.Json.JsonSerializer.Deserialize<LoginResponse>(stringContent, _jsonOptions);
-                if (loginDto?.AccessToken != null)
-                {
-                    tokenStore.Set(loginDto.AccessToken);
-                    authStateProvider.NotifyUserAuthentication(loginDto.AccessToken);
-
-                    // Optionally: If the response also contains member info, try parse that too.
-                    // fall through to attempt parse MemberRead below
-                }
-            }
-            catch
-            {
-                // ignore deserialize failure, proceed to parse MemberRead
-            }
-
-            // Parse member payload (API might return member JSON)
             var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
             if (member is null)
             {
-                message = "No member found";
+                var message = "No member found in the response.";
                 logger.LogWarning(message);
                 alertService.ShowAlert(message);
                 return new MemberRead();
             }
 
-            message = $"Successfully created member with ID: {member.Id.ToString()}";
-            logger.LogInformation(message);
-            alertService.ShowAlert(message);
+            logger.LogInformation("Successfully created member with ID: {MemberId}", member.Id);
+            alertService.ShowAlert($"Successfully created member: {member.FullName}");
             return member;
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            logger.LogError(e, "Error creating member: {MemberToAdd}", memberToAdd);
-            alertService.ShowAlert(e.Message);
+            logger.LogError(ex, "Error creating member: {MemberToAdd}", memberToAdd);
+            alertService.ShowAlert(ex.Message);
             return new MemberRead();
         }
     }
@@ -390,34 +376,6 @@ public class MemberService : IMemberService
         }
     }
 
-    private void HandleErrorResponse(HttpResponseMessage httpResponse)
-    {
-        if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
-        {
-            alertService.ShowAlert("Bad request.");
-        }
-        if (httpResponse.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            alertService.ShowAlert("401 Unauthorized.");
-        }
-        if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
-        {
-            alertService.ShowAlert("403 Forbidden.");
-        }
-        if (httpResponse.StatusCode == HttpStatusCode.NotFound)
-        {
-            alertService.ShowAlert("404 Not Found.");
-        }
-        if (httpResponse.StatusCode == HttpStatusCode.InternalServerError)
-        {
-            alertService.ShowAlert("500 Internal Server Error.");
-        }
-        else
-        {
-            alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
-        }
-    }
-
     public async Task<MemberRead?> CheckExistingMemberByEmailAsync(string email)
     {
         var message = string.Empty;
@@ -456,4 +414,43 @@ public class MemberService : IMemberService
             return default;
         }
     }
+
+    public async Task<bool> IsMemberRegistrationComplete(Guid? memberId)
+    {
+        var member = await GetMemberByIdAsync(memberId);
+        return member != null &&
+            !string.IsNullOrEmpty(member.Title) &&
+            !string.IsNullOrEmpty(member.NextOfKin) &&
+            !string.IsNullOrEmpty(member.NextOfKinContact) &&
+            !string.IsNullOrEmpty(member.Relationship) &&
+            member.MembershipDate.HasValue;
+    }
+
+    private void HandleErrorResponse(HttpResponseMessage httpResponse)
+    {
+        if (httpResponse.StatusCode == HttpStatusCode.BadRequest)
+        {
+            alertService.ShowAlert("Bad request.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            alertService.ShowAlert("401 Unauthorized.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.Forbidden)
+        {
+            alertService.ShowAlert("403 Forbidden.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.NotFound)
+        {
+            alertService.ShowAlert("404 Not Found.");
+        }
+        if (httpResponse.StatusCode == HttpStatusCode.InternalServerError)
+        {
+            alertService.ShowAlert("500 Internal Server Error.");
+        }
+        else
+        {
+            alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
+        }
+    }  
 }

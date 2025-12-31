@@ -138,13 +138,13 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-
         ValidIssuer = azureAdConfig.Issuer,
         ValidAudience = azureAdConfig.Audience,
         IssuerSigningKey = new SymmetricSecurityKey(
-            Convert.FromBase64String(secret.Value))
-    };
-});
+               Convert.FromBase64String(secret.Value))
+       };
+   });
+
 
 builder.Services.AddAuthorization(options =>
 {
@@ -305,7 +305,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
+app.UseSwagger();
 app.Run();
 
 //public partial class Program { }
