@@ -7,37 +7,6 @@ using TogoleseSolidarity.Domain.Interfaces;
 
 namespace TogoleseSolidarity.API.Controllers;
 
-/// Pseudocode / Plan (detailed):
-/// - Validate incoming request (null checks)
-/// - Fetch member by email. If member not found -> return Unauthorized (do NOT attempt to access member properties)
-/// - Check for lockout after ensuring member exists
-/// - Verify password:
-///     - If incorrect: increment FailedLoginAttempts, apply lockout if threshold reached, persist update, return Unauthorized
-///     - If correct: reset FailedLoginAttempts and LockoutEnd, persist update
-/// - Generate and store refresh token; set HttpOnly Secure SameSite=None cookie
-/// - Create short-lived access token including isAdmin claim and return it
-/// - Refresh endpoint:
-///     - Read refresh token from cookie; validate stored token and expiry
-///     - Fetch member by id; revoke old token; create and store new refresh token + cookie; create new access token and return it
-/// - Register:
-///     - Validate payload
-///     - Check if member exists
-///     - Hash password, create member via service; return registration token and expiry or internal error
-/// - Logout:
-///     - Try to read refresh token cookie; if present revoke stored token
-///     - Delete cookie and return success
-/// - Reset password:
-///     - Validate payload and matching passwords
-///     - If member exists: hash new password, update member, revoke all refresh tokens for user
-///     - Return generic success message (do not reveal existence)
-///
-/// - Helper methods:
-///     - AppendRefreshCookie(token, expires)
-///     - CreateAccessTokenForMember(member, minutes)
-///
-/// - Ensure no null dereferences and reduce duplicated cookie-append code.
-/// - Improve error handling: avoid rethrowing generic exceptions to caller.
-
 [ApiController]
 [Route("api/authentication")]
 public class AuthenticationController : ControllerBase
@@ -45,15 +14,18 @@ public class AuthenticationController : ControllerBase
     private readonly IMemberService memberService;
     private readonly ITokenService tokenService;
     private readonly IMapper mapper;
+    private readonly ILogger<AuthenticationController> logger;
 
     public AuthenticationController(
         IMemberService memberService,
         ITokenService tokenService,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<AuthenticationController> logger)
     {
         this.memberService = memberService;
         this.tokenService = tokenService;
         this.mapper = mapper;
+        this.logger = logger;
     }
 
     [HttpPost("login")]
@@ -119,30 +91,35 @@ public class AuthenticationController : ControllerBase
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
+        logger.LogInformation("Received token refresh request");
         if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
         {
+            logger.LogWarning("Refresh token cookie not found");
             return Unauthorized(new { message = "Refresh token missing" });
         }
 
         var storedToken = await tokenService.GetRefreshToken(refreshToken);
-
+        logger.LogInformation("Retrieved stored token for refresh token");
         if (storedToken == null || storedToken.ExpiresAt <= DateTime.UtcNow)
         {
+            logger.LogWarning("Invalid or expired refresh token");
             return Unauthorized(new { message = "Invalid or expired refresh token" });
         }
 
         var member = await memberService.GetMemberByIdAsync(storedToken.UserId);
+        logger.LogInformation("Retrieved member for refresh token");
         if (member == null)
         {
             return Unauthorized(new { message = "User not found" });
         }
 
+        logger.LogInformation("Revoking old refresh token");
         await tokenService.RevokeAsync(storedToken);
-
+        logger.LogInformation("Storing new refresh token");
         (string newRefreshToken, DateTime newExpireAt) = await tokenService.StoreRefreshToken(member.Email);
-
+        logger.LogInformation("Appending new refresh token cookie");
         AppendRefreshCookie(newRefreshToken, newExpireAt);
-
+        logger.LogInformation("Creating new access token for member");
         // Also include member.IsAdmin on refresh-issued access tokens
         var newAccessToken = await CreateAccessTokenForMember(member, expiresMinutes: 15);
 
@@ -152,6 +129,7 @@ public class AuthenticationController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] MemberRegisterRequest req)
     {
+        logger.LogInformation("Received registration request for email: {Email}", req?.Email);
         if (req == null || string.IsNullOrEmpty(req.Email) || string.IsNullOrEmpty(req.Password))
             return BadRequest("Invalid registration request");
 
@@ -178,7 +156,7 @@ public class AuthenticationController : ControllerBase
         try
         {
             var (registrationToken, expires) = await memberService.CreateMember(member);
-
+            logger.LogInformation("Member created successfully for email: {Email}", member.Email);
             return Ok(new RegistrationResponse
             {
                 RegistrationToken = registrationToken,

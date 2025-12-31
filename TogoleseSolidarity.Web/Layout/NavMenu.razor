@@ -22,13 +22,14 @@
             </li>
         </ul>
         <ul class="navbar-nav">
-             <AuthorizeView>
-                    <NotAuthorized>
+
+            <AuthorizeView>
+                <NotAuthorized>
                     <li class="nav-item">
-                        <a class="nav-link" href="/register"><b>Sign up</b></a>
+                        <a class="nav-link" href="#" @onclick="NavigateToRegister"><b>Sign up</b></a>
                     </li>
-                    </NotAuthorized>
-                </AuthorizeView>
+                </NotAuthorized>
+            </AuthorizeView>
            
             <li class="nav-item">
                 <LoginDisplay />
@@ -82,3 +83,15 @@
 
     });
 </script>
+
+@code {
+
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    private void NavigateToRegister()
+    {
+        // Force navigation to reload the registration page
+        var uri = $"/register?ts={DateTime.UtcNow.Ticks}";
+        Navigation.NavigateTo(uri, forceLoad: true);
+    }
+}

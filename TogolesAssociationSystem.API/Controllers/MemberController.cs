@@ -142,7 +142,7 @@ public class MemberController(
         }
     }
 
-    [Authorize]
+    //[Authorize]
     [HttpPost("create-member")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
