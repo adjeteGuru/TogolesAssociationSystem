@@ -1,6 +1,4 @@
 ﻿@page "/campaincreate"
-@using Microsoft.AspNetCore.Authorization
-@using TogoleseSolidarity.Core.DTOs
 @inherits CreateCampainComponent
 
 @if (IsAlertVisible)
@@ -126,7 +124,8 @@
             <button id="member-delete"
                     class="btn btn-danger"
                     @onclick="@NavigateToHome"
-                    title="Cancel member">
+                    title="Cancel member"
+                    disabled="@IsSubmitting">
                 Cancel
             </button>
         </div>

@@ -1,6 +1,4 @@
 @page "/register"
-@using Microsoft.AspNetCore.Components.Authorization
-@using TogoleseSolidarity.Core.DTOs
 @inherits RegistrationModalComponent
 
 @if (IsVisible)
@@ -30,6 +28,11 @@
                         </div>
 
                         <div class="mb-2">
+                            <label class="form-label">Confirm Password</label>
+                            <InputText type="password" class="form-control" @bind-Value="RegisterRequest.PasswordConfirm" />
+                        </div>
+
+                        <div class="mb-2">
                             <label class="form-label">First name</label>
                             <InputText class="form-control" @bind-Value="RegisterRequest.FirstName" />
                         </div>
@@ -37,26 +40,6 @@
                         <div class="mb-2">
                             <label class="form-label">Last name</label>
                             <InputText class="form-control" @bind-Value="RegisterRequest.LastName" />
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label">Telephone</label>
-                            <InputText class="form-control" @bind-Value="RegisterRequest.Telephone" />
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label">Address</label>
-                            <InputText class="form-control" @bind-Value="RegisterRequest.Address" />
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label">City</label>
-                            <InputText class="form-control" @bind-Value="RegisterRequest.City" />
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label">Postcode</label>
-                            <InputText class="form-control" @bind-Value="RegisterRequest.Postcode" />
                         </div>
 
                         @if (!string.IsNullOrEmpty(ErrorMessage))

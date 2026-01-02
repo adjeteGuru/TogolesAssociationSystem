@@ -1,6 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
 using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 
@@ -13,18 +11,28 @@ public class RegistrationModalComponent : ComponentBase
 
     [Parameter]
     public bool IsVisible { get; set; }
-    // support two-way bind for IsVisible
+
     [Parameter]
     public EventCallback<bool> IsVisibleChanged { get; set; }
     public bool IsBusy { get; set; }
     public string? ErrorMessage { get; set; }
 
-    public MemberRegisterRequestModel RegisterRequest { get; set; } = new MemberRegisterRequestModel();
+    public MemberRegisterRequestModel RegisterRequest { get; set; } = new MemberRegisterRequestModel
+    {
+        Email = string.Empty,
+        FirstName = string.Empty,
+        LastName = string.Empty,
+    };
 
     public Task Show()
     {
         ErrorMessage = null;
-        RegisterRequest = new MemberRegisterRequestModel();
+        RegisterRequest = new MemberRegisterRequestModel
+        {
+            Email = string.Empty,
+            FirstName = string.Empty,
+            LastName = string.Empty,
+        };
         IsVisible = true;
         return InvokeAsync(StateHasChanged);
     }
@@ -42,7 +50,6 @@ public class RegistrationModalComponent : ComponentBase
         StateHasChanged();
     }
 
-    // Simple Blazor-only Close (no JS)
     public Task Close()
     {
         IsVisible = false;
@@ -63,16 +70,27 @@ public class RegistrationModalComponent : ComponentBase
 
         try
         {
+            var hasPassword = !string.IsNullOrWhiteSpace(RegisterRequest.Password);
+            var hasPasswordConfirm = !string.IsNullOrWhiteSpace(RegisterRequest.PasswordConfirm);
+
+            // If at least one password field supplied, require both and require match
+            if (hasPassword || hasPasswordConfirm)
+            {
+                if (!hasPassword || !hasPasswordConfirm || RegisterRequest.Password != RegisterRequest.PasswordConfirm)
+                {
+                    ErrorMessage = "Passwords do not match.";
+                    return;
+                }
+            }
+
             var payload = new MemberRegisterRequestModel()
             {
                 Email = RegisterRequest.Email ?? string.Empty,
-                Password = RegisterRequest.Password ?? string.Empty,
                 FirstName = RegisterRequest.FirstName ?? string.Empty,
                 LastName = RegisterRequest.LastName ?? string.Empty,
-                Telephone = RegisterRequest.Telephone ?? string.Empty,
-                Address = RegisterRequest.Address ?? string.Empty,
-                City = RegisterRequest.City ?? string.Empty,
-                Postcode = RegisterRequest.Postcode ?? string.Empty
+                // Only include passwords when the user provided them and they matched
+                Password = hasPassword ? RegisterRequest.Password : null,
+                PasswordConfirm = hasPasswordConfirm ? RegisterRequest.PasswordConfirm : null,
             };
 
             var registerSuccess = await AuthService.Register(payload);
@@ -97,18 +115,13 @@ public class RegistrationModalComponent : ComponentBase
             }
 
             // Pass all registration values (except password) via query string for prefill
-            string qs(string? v) => Uri.EscapeDataString(v ?? string.Empty);
+            static string qs(string? v) => Uri.EscapeDataString(v ?? string.Empty);
 
             var qsEmail = qs(RegisterRequest.Email);
             var qsFirst = qs(RegisterRequest.FirstName);
             var qsLast = qs(RegisterRequest.LastName);
-            var qsPhone = qs(RegisterRequest.Telephone);
-            var qsAddress = qs(RegisterRequest.Address);
-            var qsCity = qs(RegisterRequest.City);
-            var qsPostcode = qs(RegisterRequest.Postcode);
 
-            var url = $"/createmember?email={qsEmail}&firstName={qsFirst}&lastName={qsLast}&telephone={qsPhone}&address={qsAddress}&city={qsCity}&postcode={qsPostcode}";
-
+            var url = $"/createmember?email={qsEmail}&firstName={qsFirst}&lastName={qsLast}";
             // Navigate to the CreateMember page
             NavigationManager.NavigateTo(url);
 

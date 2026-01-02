@@ -134,7 +134,8 @@
             <button id="member-delete"
                     class="btn btn-danger"
                     @onclick="@NavigateToMemberDetails"
-                    title="Cancel member">
+                    title="Cancel member"
+                    disabled="@isSubmitting">
                 Cancel
             </button>
         </div>

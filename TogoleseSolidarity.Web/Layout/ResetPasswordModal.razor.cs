@@ -1,6 +1,4 @@
 ﻿using Microsoft.AspNetCore.Components;
-using System.ComponentModel.DataAnnotations;
-using System.Threading.Tasks;
 using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -13,8 +11,7 @@ public class ResetPasswordModalComponent : ComponentBase
     protected bool _isBusy;
     protected bool _isError;
     protected string? _message;
-    //protected ResetRequestModel _model = new();
-    public ResetRequestModel _model { get; set; } = new();
+    public ResetRequestModel Model { get; set; } = new();
 
     [Inject]
     public IAuthService AuthService { get; set; } = default!;
@@ -25,9 +22,9 @@ public class ResetPasswordModalComponent : ComponentBase
     // Show the modal (awaiting StateHasChanged ensures the DOM updates)
     public async Task ShowAsync(string email = "")
     {
-        _model.Email = email ?? string.Empty;
-        _model.NewPassword = string.Empty;
-        _model.ConfirmPassword = string.Empty;
+        Model.Email = email ?? string.Empty;
+        Model.NewPassword = string.Empty;
+        Model.ConfirmPassword = string.Empty;
         _message = null;
         _isError = false;
         _visible = true;
@@ -54,22 +51,15 @@ public class ResetPasswordModalComponent : ComponentBase
 
         try
         {
-            if (string.IsNullOrWhiteSpace(_model.Email) ||
-                string.IsNullOrWhiteSpace(_model.NewPassword) ||
-                _model.NewPassword != _model.ConfirmPassword)
+            if (string.IsNullOrWhiteSpace(Model.Email) ||
+                string.IsNullOrWhiteSpace(Model.NewPassword) ||
+                Model.NewPassword != Model.ConfirmPassword)
             {
                 _isError = true;
                 _message = "Please enter a valid email and matching passwords.";
                 return;
             }
-            var ok = await AuthService.ResetPasswordAsync(_model);
-
-            //var ok = await AuthService.ResetPasswordAsync(new ResetRequestModel
-            //{
-            //    Email = _model.Email,
-            //    NewPassword = _model.NewPassword,
-            //    ConfirmPassword = _model.ConfirmPassword
-            //});
+            var ok = await AuthService.ResetPasswordAsync(Model);
 
             if (ok)
             {

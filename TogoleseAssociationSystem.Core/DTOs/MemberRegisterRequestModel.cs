@@ -1,13 +1,21 @@
-﻿namespace TogoleseSolidarity.Core.DTOs;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace TogoleseSolidarity.Core.DTOs;
 
 public class MemberRegisterRequestModel
 {
-    public string? Email { get; set; }
-    public string? Password { get; set; }
-    public string? FirstName { get; set; }
-    public string? LastName { get; set; }
-    public string? Telephone { get; set; }
-    public string? Address { get; set; }
-    public string? City { get; set; }
-    public string? Postcode { get; set; }
+    [Required(ErrorMessage = "Email is required")]
+    public required string Email { get; set; }
+
+    [Required(ErrorMessage = "Password is required")]
+    public string? Password { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Confirm is required")]
+    public string? PasswordConfirm { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "First name is required")]
+    public required string FirstName { get; set; }
+
+    [Required(ErrorMessage = "Last name is required")]
+    public required string LastName { get; set; }
 }

@@ -30,6 +30,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     private bool _disposed = false;
     private bool _subscribedToEvents = false;
     protected bool IsAdmin { get; private set; } = false;
+    private Guid loggedMemberId;
 
     // Prevent re-entrant navigation/loads and throttling loops
     private string _lastNavigationUri = string.Empty;
@@ -117,10 +118,18 @@ public class MemberDetailComponent : ComponentBase, IDisposable
             return;
         }
 
+        var memberIdClaim = user.Claims.FirstOrDefault(c => c.Type == "member_id" || c.Type == "id" || c.Type == "sub")?.Value;
+        if (!string.IsNullOrEmpty(memberIdClaim) && Guid.TryParse(memberIdClaim, out var memberId))
+        {
+            loggedMemberId = memberId;
+        }
         // Resolve the current member ID if not provided
         if (Id == Guid.Empty)
         {
-            Id = await ResolveCurrentMemberIdAsync();
+            //Id = await ResolveCurrentMemberIdAsync();
+            (var isCompletede, MemberRead loggedMember) = await IsMemberRegistrationComplete(loggedMemberId);
+
+            Id = loggedMember.Id;
             if (Id == Guid.Empty)
             {
                 // No ID resolved, navigate to the home page
@@ -130,7 +139,9 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         }
 
         // Check if the user's registration is complete
-        if (!await MemberService.IsMemberRegistrationComplete(Id) && !Navigation.Uri.Contains("/createmember", StringComparison.OrdinalIgnoreCase))
+        (var isCompleted, MemberRead memberRead) = await IsMemberRegistrationComplete(Id);
+
+        if (!isCompleted && !Navigation.Uri.Contains("/createmember", StringComparison.OrdinalIgnoreCase))
         {
             // Redirect to CreateMember page if registration is incomplete
             Navigation.NavigateTo("/createmember");
@@ -144,40 +155,46 @@ public class MemberDetailComponent : ComponentBase, IDisposable
             await SafeLoadMemberAsync(GetTokenSafely());
         }
     }
-
-    private async Task<Guid> ResolveCurrentMemberIdAsync()
+    
+    private async Task<(bool, MemberRead)> IsMemberRegistrationComplete(Guid? memberId)
     {
-        try
-        {
-            var authState = await AuthenticationState.GetAuthenticationStateAsync();
-            var user = authState.User;
-
-            if (user.Identity?.IsAuthenticated != true) return Guid.Empty;
-
-            // Prefer 'sub' claim (token subject) which your API issues
-            var sub = user.Claims.FirstOrDefault(c => c.Type == "sub")?.Value
-                ?? user.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-            if (!string.IsNullOrEmpty(sub) && Guid.TryParse(sub, out var parsedId))
-            {
-                return parsedId;
-            }
-
-            // Fallback: try to locate the member by email claim
-            var email = user.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
-            if (!string.IsNullOrEmpty(email))
-            {
-                var member = await MemberService.CheckExistingMemberByEmailAsync(email);
-                if (member != null) return member.Id;
-            }
-        }
-        catch
-        {
-            // Ignore errors and return empty to let the caller handle navigation
-        }
-
-        return Guid.Empty;
+        var (isComplete, memberRead) = await MemberService.IsMemberRegistrationComplete(memberId);
+        return (isComplete, memberRead);
     }
+
+    //private async Task<Guid> ResolveCurrentMemberIdAsync()
+    //{
+    //    try
+    //    {
+    //        var authState = await AuthenticationState.GetAuthenticationStateAsync();
+    //        var user = authState.User;
+
+    //        if (user.Identity?.IsAuthenticated != true) return Guid.Empty;
+
+    //        // Prefer 'sub' claim (token subject) which your API issues
+    //        var sub = user.Claims.FirstOrDefault(c => c.Type == "sub")?.Value
+    //            ?? user.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    //        if (!string.IsNullOrEmpty(sub) && Guid.TryParse(sub, out var parsedId))
+    //        {
+    //            return parsedId;
+    //        }
+
+    //        // Fallback: try to locate the member by email claim
+    //        var email = user.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
+    //        if (!string.IsNullOrEmpty(email))
+    //        {
+    //            var member = await MemberService.CheckExistingMemberByEmailAsync(email);
+    //            if (member != null) return member.Id;
+    //        }
+    //    }
+    //    catch
+    //    {
+    //        // Ignore errors and return empty to let the caller handle navigation
+    //    }
+
+    //    return Guid.Empty;
+    //}
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

@@ -95,14 +95,15 @@
                 class="btn btn-primary"
                 type="submit"
                 title="Save member"
-        disabled="@isSubmitting">
+                disabled="@isSubmitting">
             Save
         </button>
         &nbsp;
         <button id="member-delete"
                 class="btn btn-danger"
                 @onclick="@NavigateToHome"
-                title="Cancel member">
+                title="Cancel member"
+                disabled="@isSubmitting">
             Cancel
         </button>
     </div>

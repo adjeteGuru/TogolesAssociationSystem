@@ -415,16 +415,23 @@ public class MemberService : IMemberService
         }
     }
 
-    public async Task<bool> IsMemberRegistrationComplete(Guid? memberId)
+    public async Task<(bool isComplete, MemberRead member)> IsMemberRegistrationComplete(Guid? memberId)
     {
         var member = await GetMemberByIdAsync(memberId);
-        return member != null &&
+
+        if (member == null)
+            return (false, null);
+
+        bool isComplete =
             !string.IsNullOrEmpty(member.Title) &&
             !string.IsNullOrEmpty(member.NextOfKin) &&
             !string.IsNullOrEmpty(member.NextOfKinContact) &&
             !string.IsNullOrEmpty(member.Relationship) &&
             member.MembershipDate.HasValue;
+
+        return (isComplete, member);
     }
+
 
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {

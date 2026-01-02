@@ -36,10 +36,15 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     private string? givenName;
     private string? surname;
     private string? email;
+    private string? telephone;
+    private string? address;
+    private string? city;
+    private string? postcode;
 
     // New: cache logged-in member id if present in claims
     private Guid? loggedMemberId;
-    private bool isCompleted;
+    private readonly bool isCompleted;
+    private MemberRead memberRead = new();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -53,7 +58,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             ExtractUserClaims(user);
 
            
-            isCompleted = await IsMemberRegistrationComplete(loggedMemberId);
+            (var isCompleted, memberRead) = await IsMemberRegistrationComplete(loggedMemberId);
 
             if (isCompleted)
             {
@@ -61,17 +66,9 @@ public class CreateMemberComponent : ComponentBase, IDisposable
                 return;
             }
 
-            var memberId = await MemberService.CheckExistingMemberByNameAsync(
-                Member?.FirstName ?? givenName!,
-                Member?.LastName ?? surname!,
-                Member?.Email ?? email);
-            if (memberId == null) { memberId = loggedMemberId; }
-
-            isCompleted = await IsMemberRegistrationComplete(memberId);
-
-            if (memberId != null && memberId != Guid.Empty && isCompleted)
+            if (memberRead.Id != Guid.Empty && isCompleted)
             {
-                Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+                Navigation.NavigateTo($"/memberdetail/{memberRead.Id}/edit");
                 return;
             }
 
@@ -93,10 +90,10 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         email = user.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
         givenName = user.Claims.FirstOrDefault(c => c.Type == "given_name")?.Value;
         surname = user.Claims.FirstOrDefault(c => c.Type == "family_name")?.Value;
-        var city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
-        var address = user.Claims.FirstOrDefault(c => c.Type == "streetAddress")?.Value;
-        var postcode = user.Claims.FirstOrDefault(c => c.Type == "postalCode")?.Value;
-
+        city = user.Claims.FirstOrDefault(c => c.Type == "city")?.Value;
+        address = user.Claims.FirstOrDefault(c => c.Type == "streetAddress")?.Value;
+        postcode = user.Claims.FirstOrDefault(c => c.Type == "postalCode")?.Value;
+        Member.Telephone = telephone;
         Member!.Address = address;
         Member.Postcode = postcode;
         Member.City = city;
@@ -115,9 +112,10 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         }
     }
 
-    private async Task<bool> IsMemberRegistrationComplete(Guid? memberId)
+    private async Task<(bool, MemberRead)> IsMemberRegistrationComplete(Guid? memberId)
     {
-        return await MemberService.IsMemberRegistrationComplete(memberId);
+        var (isComplete, member) = await MemberService.IsMemberRegistrationComplete(memberId);
+        return (isComplete, member);
     }
 
     private void InitializeMemberFromQueryOrClaims()
@@ -134,22 +132,21 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
         if (!string.IsNullOrEmpty(email)) Member.Email = email;
         else if (!string.IsNullOrEmpty(PrefillEmail)) Member.Email = PrefillEmail;
+        //
+        if (!string.IsNullOrEmpty(email)) Member.Telephone = telephone;
+        else if (!string.IsNullOrEmpty(PrefillEmail)) Member.Telephone = PrefillTelephone;
 
-        // Additional fields from registration (only used when claims not available)
-        if (string.IsNullOrEmpty(Member.Telephone) && !string.IsNullOrEmpty(PrefillTelephone))
-            Member.Telephone = PrefillTelephone;
+        if (!string.IsNullOrEmpty(email)) Member.Address = city;
+        else if (!string.IsNullOrEmpty(PrefillEmail)) Member.City = PrefillCity;
 
-        if (string.IsNullOrEmpty(Member.Address) && !string.IsNullOrEmpty(PrefillAddress))
-            Member.Address = PrefillAddress;
+        if (!string.IsNullOrEmpty(email)) Member.City = address;
+        else if (!string.IsNullOrEmpty(PrefillEmail)) Member.Address = PrefillAddress;
 
-        if (string.IsNullOrEmpty(Member.City) && !string.IsNullOrEmpty(PrefillCity))
-            Member.City = PrefillCity;
-
-        if (string.IsNullOrEmpty(Member.Postcode) && !string.IsNullOrEmpty(PrefillPostcode))
-            Member.Postcode = PrefillPostcode;
+        if (!string.IsNullOrEmpty(email)) Member.Postcode = postcode;
+        else if (!string.IsNullOrEmpty(PrefillEmail)) Member.Postcode = PrefillPostcode;
     }
 
-    protected async Task NavigateToMemberDetails()
+    protected void NavigateToMemberDetails()
     {
         // Prefer claimed member id when available
         if (loggedMemberId.HasValue && loggedMemberId.Value != Guid.Empty)
@@ -158,13 +155,9 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             return;
         }
 
-        var memberId = await MemberService.CheckExistingMemberByNameAsync(
-            Member?.FirstName ?? givenName!,
-            Member?.LastName ?? surname!);
-
-        if (memberId != null && memberId != Guid.Empty)
+        if (memberRead.Id != Guid.Empty)
         {
-            Navigation.NavigateTo($"/memberdetail/{memberId}/edit");
+            Navigation.NavigateTo($"/memberdetail/{memberRead.Id}/edit");
         }
         else
         {
@@ -198,7 +191,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         //since memberId is null then create or update member details
         MemberRead = await MemberService.CreateMemberAsync(Member);
 
-             if (MemberRead.Id != null && MemberRead.Id != Guid.Empty)
+             if (MemberRead.Id != Guid.Empty)
         {
             Navigation.NavigateTo($"/memberdetail/{MemberRead.Id}/edit");
             return;
@@ -240,6 +233,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     public void Dispose()
     {
         AlertService.OnAlert -= HandleAlert;
+        GC.SuppressFinalize(this);
     }
 }
 

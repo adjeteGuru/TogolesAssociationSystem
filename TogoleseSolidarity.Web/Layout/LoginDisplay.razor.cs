@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using System.Security.Claims;
 using TogoleseSolidarity.Core.Auth;
+using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Web.Layout;
@@ -13,6 +13,8 @@ public class LoginDisplayComponent : ComponentBase
     [Inject] public NavigationManager Navigation { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
     private Guid loggedMemberId;
+    private readonly bool isCompleted;
+    private MemberRead memberRead = new();
 
     protected async Task BeginLogOut()
     {
@@ -42,7 +44,7 @@ public class LoginDisplayComponent : ComponentBase
                 loggedMemberId = memberId;
             }
 
-            var isCompleted = await IsMemberRegistrationComplete(loggedMemberId);
+            (var isCompleted, memberRead) = await IsMemberRegistrationComplete(loggedMemberId);
 
             if (user.Identity?.IsAuthenticated == true && !isCompleted)
             {
@@ -55,9 +57,10 @@ public class LoginDisplayComponent : ComponentBase
         }
     }
 
-    private async Task<bool> IsMemberRegistrationComplete(Guid memberId)
+    private async Task<(bool, MemberRead)> IsMemberRegistrationComplete(Guid? memberId)
     {
-        return await MemberService.IsMemberRegistrationComplete(memberId);
+        var (isComplete, member) = await MemberService.IsMemberRegistrationComplete(memberId);
+        return (isComplete, member);
     }
 
     private void RedirectToCreateMemberPage()

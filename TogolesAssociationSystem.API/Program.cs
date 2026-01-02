@@ -38,32 +38,32 @@ var builder = WebApplication.CreateBuilder(args);
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 
-if (environment == Environments.Development)
-{
-    builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
-    .MinimumLevel.Debug()
-    .WriteTo.Console());
-}
-else
-{
-    var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
-    if (string.IsNullOrWhiteSpace(keyVaultUri))
-    {
-        throw new ArgumentNullException("KeyVault:VaultUri");
-    }
+//if (environment == Environments.Development)
+//{
+//    builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
+//    .MinimumLevel.Debug()
+//    .WriteTo.Console());
+//}
+//else
+//{
+//    var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
+//    if (string.IsNullOrWhiteSpace(keyVaultUri))
+//    {
+//        throw new ArgumentNullException("KeyVault:VaultUri");
+//    }
 
-    //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
-    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+//    //var secretClient = new SecretClient(new Uri(keyVaultUri), new DefaultAzureCredential());
+//    //builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
-    builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
-    .MinimumLevel.Debug()
-    .WriteTo.Console()
-    .WriteTo.ApplicationInsights(
-        new TelemetryConfiguration
-        {
-            ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
-        }, TelemetryConverter.Traces));
-}
+//    builder.Host.UseSerilog((context, loggerConfiguration) => loggerConfiguration
+//    .MinimumLevel.Debug()
+//    .WriteTo.Console()
+//    .WriteTo.ApplicationInsights(
+//        new TelemetryConfiguration
+//        {
+//            ConnectionString = builder.Configuration["ApplicationInsightsConnectionString"]
+//        }, TelemetryConverter.Traces));
+//}
 
 var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
@@ -84,7 +84,7 @@ builder.Services.AddControllers(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
-builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+//builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
 builder.Services.Configure<AzureAdSettings>(builder.Configuration.GetSection("AzureAd"));
 builder.Services.Configure<KeyvaultSettings>(builder.Configuration.GetSection("KeyVault"));
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -94,7 +94,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     // options.KnownProxies.Add(IPAddress.Parse("YOUR_PROXY_IP"));
 });
 
-builder.Services.AddScoped<IMailFactory, MailFactory>();
+//builder.Services.AddScoped<IMailFactory, MailFactory>();
 builder.Services.AddScoped<IStripePaymentService, StripePaymentService>();
 builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
@@ -104,25 +104,25 @@ builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
 builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
 builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
-builder.Services.AddScoped<ITokenService, TogoleseSolidarity.Application.Services.TokenService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<ITokenRepository, TokenRepository>();
 builder.Services.AddScoped<IHashingService, HashingService>();
 
 
 builder.Services.AddMemoryCache();
+// Get VaultUri from config
+string vaultUriString = builder.Configuration["KeyVault:VaultUri"];
+var vaultUri = new Uri(vaultUriString);
+var secretClient = new SecretClient(vaultUri, new DefaultAzureCredential());
 
 // Configure SecretClient with DefaultAzureCredential
 builder.Services.AddSingleton(_ =>
 {
-    var vaultUri = new Uri(builder.Configuration["KeyVault:VaultUri"]);
-    return new SecretClient(vaultUri, new DefaultAzureCredential());
+    return secretClient;
 });
 
-// Get VaultUri from config
-string vaultUri = builder.Configuration["KeyVault:VaultUri"];
-
-var secretClient = new SecretClient(new Uri(vaultUri), new DefaultAzureCredential());
-var secret = secretClient.GetSecret("Jwt-Secret").Value;
+//var secret = secretClient.GetSecret("Jwt-Secret").Value;
+var secretValue = "RkNacDQ5Wlp+bkpna1lPNkpjX0xhYnFRTjBMSUFtZWx4eWg1TW1id1VibS1KQXl5WlM1MksuNXdVT3A1bm1uTWNLQThLZGEwVFYyMVhYYWZsbnJVYlJ2MTRNdFguT21pc3E2NzhyOE1HN2lRZ1JQNFJES1Rfd2VkNS1wYjFCbThucmk2NTQuei13V0dUbkRPWmlHODlRUFdwVTA0V2lra08weUg0bF9TQ29hWlBTY0ZQNm9iLW1EfjV5eGpBZGo2M1lkOGExYVJfOVcwd19qNDJ1Ty5fbGYtcDFoZkI0Sk1idVRCSFl3Y34wNy1ndnJGN0RKa2ZJdEx6b2tlUnRkWQ==";
 builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
 
 builder.Services.AddAuthentication(options =>
@@ -141,8 +141,8 @@ builder.Services.AddAuthentication(options =>
         ValidIssuer = azureAdConfig.Issuer,
         ValidAudience = azureAdConfig.Audience,
         IssuerSigningKey = new SymmetricSecurityKey(
-               Convert.FromBase64String(secret.Value))
-       };
+               Convert.FromBase64String(secretValue))//secret.Value
+    };
    });
 
 
@@ -170,7 +170,7 @@ builder.Services.AddApiVersioning(setupAction =>
 // Register DbContext using runtime environment and fail fast if connection string is missing
 var connectionString = builder.Environment.IsDevelopment()
     ? builder.Configuration.GetConnectionString("DefaultConnectionString")
-    : builder.Configuration.GetConnectionString("WebConnectionString");
+    : builder.Configuration.GetConnectionString("DefaultConnectionString");//WebConnectionString
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {

@@ -79,13 +79,6 @@
     
         <br />
         <div class="btn-group" role="group">
-           @*  <button id="contribution-pay"
-                    class="btn btn-primary"
-                    type="submit"
-                    @onclick="Submit"
-                    title="Pay contribution">
-                Pay
-            </button> *@
             <button id="contribution-pay"
                     class="btn btn-primary"
                     type="submit"
@@ -97,7 +90,8 @@
             <button id="member-delete"
                     class="btn btn-danger"
                     @onclick="@GoBack"
-                    title="Cancel member">
+                    title="Cancel member"
+                    disabled="@isSubmitting">
                 Cancel
             </button>
         </div>

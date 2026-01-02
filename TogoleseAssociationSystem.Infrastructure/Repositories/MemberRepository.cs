@@ -30,13 +30,14 @@ public class MemberRepository(AppDbContext dbContext, SecretClient secretClient,
             {
                 var userId = created.Id;
                 KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
+                var secretValue = "RkNacDQ5Wlp+bkpna1lPNkpjX0xhYnFRTjBMSUFtZWx4eWg1TW1id1VibS1KQXl5WlM1MksuNXdVT3A1bm1uTWNLQThLZGEwVFYyMVhYYWZsbnJVYlJ2MTRNdFguT21pc3E2NzhyOE1HN2lRZ1JQNFJES1Rfd2VkNS1wYjFCbThucmk2NTQuei13V0dUbkRPWmlHODlRUFdwVTA0V2lra08weUg0bF9TQ29hWlBTY0ZQNm9iLW1EfjV5eGpBZGo2M1lkOGExYVJfOVcwd19qNDJ1Ty5fbGYtcDFoZkI0Sk1idVRCSFl3Y34wNy1ndnJGN0RKa2ZJdEx6b2tlUnRkWQ==";
                 var claims = new List<System.Security.Claims.Claim>
                 {
                     new(JwtRegisteredClaimNames.Sub, userId.ToString()),
                     new("email", created.Email ?? string.Empty),
                     new("registration", "true") // signal this token is for registration flow only
                 };
-                var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secret.Value));
+                var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));//secret.Value
                 var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
                 var expires = DateTime.UtcNow.AddMinutes(15); // short-lived
@@ -177,15 +178,6 @@ public class MemberRepository(AppDbContext dbContext, SecretClient secretClient,
                 .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
                 .FirstOrDefaultAsync();
         }
-
-        //if (member == null && !string.IsNullOrWhiteSpace(firstName) && !string.IsNullOrWhiteSpace(lastName))
-        //{
-        //    member = await dbContext.Members
-        //        .Where(x => x.FirstName != null && x.LastName != null &&
-        //                    x.FirstName.ToLower() == firstName.ToLower() &&
-        //                    x.LastName.ToLower() == lastName.ToLower())
-        //        .FirstOrDefaultAsync();
-        //}
 
         if (member != null && string.IsNullOrWhiteSpace(member.Email) && !string.IsNullOrWhiteSpace(email))
         {

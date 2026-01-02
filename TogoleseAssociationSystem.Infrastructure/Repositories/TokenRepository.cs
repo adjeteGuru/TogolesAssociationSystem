@@ -50,7 +50,8 @@ public class TokenRepository(
         {
             // 1. Retrieve secret from Key Vault
             KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
-            string secretValue = secret.Value;
+            //string secretValue = secret.Value;
+            var secretValue = "RkNacDQ5Wlp+bkpna1lPNkpjX0xhYnFRTjBMSUFtZWx4eWg1TW1id1VibS1KQXl5WlM1MksuNXdVT3A1bm1uTWNLQThLZGEwVFYyMVhYYWZsbnJVYlJ2MTRNdFguT21pc3E2NzhyOE1HN2lRZ1JQNFJES1Rfd2VkNS1wYjFCbThucmk2NTQuei13V0dUbkRPWmlHODlRUFdwVTA0V2lra08weUg0bF9TQ29hWlBTY0ZQNm9iLW1EfjV5eGpBZGo2M1lkOGExYVJfOVcwd19qNDJ1Ty5fbGYtcDFoZkI0Sk1idVRCSFl3Y34wNy1ndnJGN0RKa2ZJdEx6b2tlUnRkWQ==";
 
             // 2. Build signing credentials
             var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));

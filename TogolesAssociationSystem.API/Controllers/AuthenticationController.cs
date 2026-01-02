@@ -113,13 +113,11 @@ public class AuthenticationController : ControllerBase
             return Unauthorized(new { message = "User not found" });
         }
 
-        logger.LogInformation("Revoking old refresh token");
         await tokenService.RevokeAsync(storedToken);
-        logger.LogInformation("Storing new refresh token");
         (string newRefreshToken, DateTime newExpireAt) = await tokenService.StoreRefreshToken(member.Email);
-        logger.LogInformation("Appending new refresh token cookie");
+
         AppendRefreshCookie(newRefreshToken, newExpireAt);
-        logger.LogInformation("Creating new access token for member");
+
         // Also include member.IsAdmin on refresh-issued access tokens
         var newAccessToken = await CreateAccessTokenForMember(member, expiresMinutes: 15);
 
@@ -130,7 +128,7 @@ public class AuthenticationController : ControllerBase
     public async Task<IActionResult> Register([FromBody] MemberRegisterRequest req)
     {
         logger.LogInformation("Received registration request for email: {Email}", req?.Email);
-        if (req == null || string.IsNullOrEmpty(req.Email) || string.IsNullOrEmpty(req.Password))
+        if (req == null || string.IsNullOrEmpty(req.Email) || (string.IsNullOrEmpty(req.Password) && string.IsNullOrEmpty(req.PasswordConfirm)))
             return BadRequest("Invalid registration request");
 
         // Check if user already exists
@@ -144,11 +142,7 @@ public class AuthenticationController : ControllerBase
         {
             Email = req.Email,
             FirstName = req.FirstName,
-            LastName = req.LastName,
-            Telephone = req.Telephone,
-            Address = req.Address,
-            City = req.City,
-            Postcode = req.Postcode
+            LastName = req.LastName
         };
 
         member.PasswordHash = passwordHasher.HashPassword(member, req.Password);
@@ -215,17 +209,18 @@ public class AuthenticationController : ControllerBase
 
         try
         {
-            var member = await memberService.GetMemberByEmail(dto.Email);
+            var existingMember = await memberService.GetMemberByEmail(dto.Email);
 
-            if (member != null)
+            if (existingMember != null)
             {
+                // Only update the password hash, do not overwrite other fields
                 var passwordHasher = new PasswordHasher<Member>();
-                member.PasswordHash = passwordHasher.HashPassword(member, dto.NewPassword);
+                existingMember.PasswordHash = passwordHasher.HashPassword(existingMember, dto.NewPassword);
 
-                await memberService.UpdateMember(member);
+                await memberService.UpdateMember(existingMember);
 
                 // Revoke all refresh tokens for this user so existing sessions cannot refresh anymore
-                await tokenService.RevokeAllRefreshTokensForUserAsync(member.Id);
+                await tokenService.RevokeAllRefreshTokensForUserAsync(existingMember.Id);
             }
 
             return Ok(new { message = "If an account exists for that email, the password has been reset." });

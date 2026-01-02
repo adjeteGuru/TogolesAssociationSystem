@@ -12,9 +12,9 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
-    ? "https://localhost:7203/"
-    : "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
+//var apiBaseAddress = builder.HostEnvironment.IsDevelopment()
+//    ? "https://localhost:7203/"
+//    : "https://togolesesolidarityapi-dxanh3ckcwfxfeds.canadacentral-01.azurewebsites.net/";
 
 // Core authorization pieces
 builder.Services.AddOptions();
@@ -40,13 +40,13 @@ builder.Services.AddTransient<AuthMessageHandler>();
 //  - "AuthedAPI" is the app client used by services; it attaches AuthMessageHandler to add Bearer + refresh logic
 builder.Services.AddHttpClient("TogoleseSolidarity.AuthAPI", client =>
 {
-    client.BaseAddress = new Uri(apiBaseAddress);
+    client.BaseAddress = new Uri("https://localhost:7203/");//apiBaseAddress
 })
 .AddHttpMessageHandler<BrowserCredentialsHandler>();
 
 builder.Services.AddHttpClient("TogoleseSolidarity.AuthedAPI", client =>
 {
-    client.BaseAddress = new Uri(apiBaseAddress);
+    client.BaseAddress = new Uri("https://localhost:7203/");//apiBaseAddress
 })
 .AddHttpMessageHandler<BrowserCredentialsHandler>()
 .AddHttpMessageHandler<AuthMessageHandler>();
