@@ -26,7 +26,7 @@ public class LoginDisplayComponent : ComponentBase
     {
         // Clear authentication state before navigating to login
         AuthService.LogoutAsync(serverSide: false).Wait(); // Ensure local state is cleared
-        var uri = $"/authentication/login?ts={DateTime.UtcNow.Ticks}";
+        var uri = "/authentication/login";
         Navigation.NavigateTo(uri, forceLoad: true); // Force navigation to reload the login page
     }
 

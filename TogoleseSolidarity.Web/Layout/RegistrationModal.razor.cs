@@ -102,6 +102,13 @@ public class RegistrationModalComponent : ComponentBase
                 return;
             }
 
+            // Provide feedback to the user about successful registration
+            ErrorMessage = "Registration successful! Redirecting to login page...";
+            await InvokeAsync(StateHasChanged);
+
+            // Wait for a short delay to allow the user to see the message
+            await Task.Delay(2000);
+
             // Close the registration modal
             await Close();
 

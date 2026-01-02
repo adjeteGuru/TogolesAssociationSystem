@@ -264,6 +264,15 @@ public class MemberListComponent : ComponentBase, IDisposable
             Members = (searchedMembers ?? Enumerable.Empty<MemberRead>()).ToList();
             _hasMorePages = Members.Count >= ItemsPerPage;
 
+            if (Members.Count == 0)
+            {
+                ErrorMessage = "No members found matching the search criteria.";
+            }
+            else
+            {
+                ErrorMessage = null; // Clear any previous error message
+            }
+
             await InvokeAsync(StateHasChanged);
         }
         catch (OperationCanceledException)

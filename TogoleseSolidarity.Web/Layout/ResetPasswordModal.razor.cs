@@ -64,7 +64,7 @@ public class ResetPasswordModalComponent : ComponentBase
             if (ok)
             {
                 _message = "Password updated successfully. Please sign in with your new password.";
-                AlertService.ShowAlert(_message);
+                AlertService.ShowAlert(_message); // Notify user with an alert
                 _visible = false;
                 await InvokeAsync(StateHasChanged);
                 await Task.Yield();

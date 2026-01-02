@@ -91,7 +91,7 @@
     private void NavigateToRegister()
     {
         // Force navigation to reload the registration page
-        var uri = $"/register?ts={DateTime.UtcNow.Ticks}";
+        var uri = "/register";
         Navigation.NavigateTo(uri, forceLoad: true);
     }
 }
