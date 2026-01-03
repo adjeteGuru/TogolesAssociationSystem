@@ -97,9 +97,10 @@
         <div class="form-group">
 
             <div class="form-check">
-                <InputCheckbox id="IsChair"
+                <InputCheckbox id="IsActive"
                                class="form-check-input"
-                               @bind-Value="Member.IsActive" />
+                               @bind-Value="Member.IsActive"
+                               disabled="true" />
                 <label class="form-check-label" for="gridCheck">
                     <b>Is active member?</b>
                 </label>

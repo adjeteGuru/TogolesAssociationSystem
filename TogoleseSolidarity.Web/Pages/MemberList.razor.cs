@@ -60,7 +60,7 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        Members = new List<MemberRead>();
+        Members = [];
         _cts = new CancellationTokenSource();
 
         try

@@ -20,9 +20,11 @@ public static class MapperSettings
            .ForMember(des => des.Claims, act => act.MapFrom(src => src.Claims));
 
 
+            // In your AutoMapper profile configuration
             x.CreateMap<MemberToAdd, Member>()
-            .ForMember(des => des.Memberships, act => act.MapFrom(src => src.Memberships))
-            .ForMember(des => des.Claims, act => act.MapFrom(src => src.Claims));
+                .ForMember(dest => dest.Memberships, opt => opt.Ignore())
+                .ForMember(dest => dest.Claims, opt => opt.Ignore())
+                .ForMember(dest => dest.Id, opt => opt.Ignore()); // Also ignore ID to prevent overwrite
 
             x.CreateMap<Member, MemberToAdd>()
            .ForMember(des => des.Memberships, act => act.MapFrom(src => src.Memberships))

@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -11,6 +12,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     [Inject] public ICampaignService ContributionPurposeService { get; set; } = default!;
     [Inject] public NavigationManager NavigationManager { get; set; } = default!;
     [Inject] public IJSRuntime JSRuntime { get; set; } = default!;
+    [Inject] public AuthenticationStateProvider AuthStateProvider { get; set; } = null!;
 
     [Parameter] public Guid Id { get; set; }
 
@@ -20,6 +22,8 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     protected decimal TotalCount { get; private set; }
 
     private CancellationTokenSource? _cts;
+
+    private bool isAdminFromClaim = false;
 
     protected override void OnInitialized()
     {
@@ -36,6 +40,14 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        
+        var isAdminClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
+        if (!string.IsNullOrEmpty(isAdminClaim) && bool.TryParse(isAdminClaim, out var parsedFlag))
+        {
+            isAdminFromClaim = parsedFlag;
+        }
 
         try
         {
@@ -88,6 +100,8 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                             && (c?.Amount ?? 0) != 0)
                 .ToList() ?? [];
 
+            var maskedTelephone = MaskTelephone(member.Telephone, isAdminFromClaim);
+
             if (paidEntries.Count > 0)
             {
                 var paidMember = new MemberRead
@@ -95,7 +109,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                     Id = member.Id,
                     FirstName = member.FirstName,
                     LastName = member.LastName,
-                    Telephone = member.Telephone,
+                    Telephone = maskedTelephone,
                     Memberships = paidEntries,
                     Claims = member.Claims != null ? [.. member.Claims] : []
                 };
@@ -113,7 +127,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                 .Where(c => c != null
                             && c.PaymentStatus == PaymentStatus.Unpaid
                             && (c?.Amount ?? 0) == 0)
-                .ToList() ?? new List<ContributionReadDto?>();
+                .ToList() ?? [];
 
             // If the member has no entries for this campaign at all, create a synthetic unpaid entry
             if (unpaidEntries.Count == 0)
@@ -135,9 +149,9 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                 Id = member.Id,
                 FirstName = member.FirstName,
                 LastName = member.LastName,
-                Telephone = member.Telephone,
+                Telephone = maskedTelephone,
                 Memberships = unpaidEntries,
-                Claims = member.Claims != null ? new List<ClaimReadDto?>(member.Claims) : new List<ClaimReadDto?>()
+                Claims = member.Claims != null ? [.. member.Claims] : new List<ClaimReadDto?>()
             };
             unpaidList.Add(unpaidMember);
 
@@ -148,6 +162,17 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         }
 
         return (paidList, unpaidList);
+    }
+
+    private static string? MaskTelephone(string? telephone, bool isAdminFromClaim)
+    {
+        if (string.IsNullOrWhiteSpace(telephone) || isAdminFromClaim)
+            return telephone;
+
+        if (telephone.Length <= 3)
+            return "XXX";
+
+        return telephone[..^3] + "XXX";
     }
 
     protected async Task GoBack()

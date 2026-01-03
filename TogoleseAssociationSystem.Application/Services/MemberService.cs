@@ -21,17 +21,23 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     public async Task<Member?> RetrieveMember(string firstname, string lastname)
     {
         var cacheKey = $"member_{firstname}_{lastname}";
-        var member = memoryCache.GetCache<Member>(cacheKey);
-        if (member is null)
+        
+        // Always fetch from database to get the latest data
+        var memberFromDb = await memberRepository.RetrieveMember(firstname, lastname);
+        
+        if (memberFromDb is not null)
         {
-            member = await memberRepository.RetrieveMember(firstname, lastname);
-            if (member is not null)
-            {
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
+            // Always update cache with the latest data from database
+            // This ensures cache is never outdated
+            memoryCache.SetCache(cacheKey, memberFromDb, TimeSpan.FromMinutes(5));
+        }
+        else
+        {
+            // Remove from cache if no longer exists in database
+            memoryCache.Remove(cacheKey);
         }
 
-        return member;
+        return memberFromDb;
     }
    
     public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter, int pageNumber, int pageSize)
@@ -52,31 +58,45 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     public async Task<Guid?> CheckExistMemberByDetailsAsync(string firstname, string lastname, string? email = null)
     {
         var cacheKey = $"member_{firstname}_{lastname}";
-        var memberId = memoryCache.GetCache<Guid?>(cacheKey);
-        if (memberId is null)
+        
+        // Always fetch from database to get the latest data
+        var memberId = await memberRepository.GetMemberIdByDetailsAsync(firstname, lastname, email);
+        
+        if (memberId is not null)
         {
-            memberId = await memberRepository.GetMemberIdByDetailsAsync(firstname, lastname, email);
-            if (memberId is not null)
-            {
-                memoryCache.SetCache(cacheKey, memberId, TimeSpan.FromMinutes(5));
-            }
+            // Always update cache with the latest data from database
+            // This ensures cache is never outdated
+            memoryCache.SetCache(cacheKey, memberId, TimeSpan.FromMinutes(5));
         }
+        else
+        {
+            // Remove from cache if no longer exists in database
+            memoryCache.Remove(cacheKey);
+        }
+        
         return memberId;
     }
 
     public async Task<Member?> GetMemberByEmail(string email)
     {
         var cacheKey = $"member_email_{email}";
-        var member = memoryCache.GetCache<Member>(cacheKey);
-        if (member is null)
+        
+        // Always fetch from database to get the latest data
+        var memberFromDb = await memberRepository.GetMemberByEmail(email);
+        
+        if (memberFromDb is not null)
         {
-            member = await memberRepository.GetMemberByEmail(email);
-            if (member is not null)
-            {
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
+            // Always update cache with the latest data from database
+            // This ensures cache is never outdated
+            memoryCache.SetCache(cacheKey, memberFromDb, TimeSpan.FromMinutes(5));
         }
-        return member;
+        else
+        {
+            // Remove from cache if no longer exists in database
+            memoryCache.Remove(cacheKey);
+        }
+
+        return memberFromDb;
     }
 
     public async Task<bool> CheckMemberExists(string email)

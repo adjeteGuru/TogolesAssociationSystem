@@ -162,40 +162,6 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         return (isComplete, memberRead);
     }
 
-    //private async Task<Guid> ResolveCurrentMemberIdAsync()
-    //{
-    //    try
-    //    {
-    //        var authState = await AuthenticationState.GetAuthenticationStateAsync();
-    //        var user = authState.User;
-
-    //        if (user.Identity?.IsAuthenticated != true) return Guid.Empty;
-
-    //        // Prefer 'sub' claim (token subject) which your API issues
-    //        var sub = user.Claims.FirstOrDefault(c => c.Type == "sub")?.Value
-    //            ?? user.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-    //        if (!string.IsNullOrEmpty(sub) && Guid.TryParse(sub, out var parsedId))
-    //        {
-    //            return parsedId;
-    //        }
-
-    //        // Fallback: try to locate the member by email claim
-    //        var email = user.Claims.FirstOrDefault(c => c.Type == "email")?.Value;
-    //        if (!string.IsNullOrEmpty(email))
-    //        {
-    //            var member = await MemberService.CheckExistingMemberByEmailAsync(email);
-    //            if (member != null) return member.Id;
-    //        }
-    //    }
-    //    catch
-    //    {
-    //        // Ignore errors and return empty to let the caller handle navigation
-    //    }
-
-    //    return Guid.Empty;
-    //}
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender && !_hasLoaded)
@@ -393,7 +359,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         TotalCount = Member?.Memberships?.Sum(m => GetAmountSafely(m)) ?? 0m;
     }
 
-    private decimal GetAmountSafely(ContributionReadDto? dto)
+    private static decimal GetAmountSafely(ContributionReadDto? dto)
     {
         if (dto is null) return 0m;
 

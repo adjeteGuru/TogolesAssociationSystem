@@ -9,8 +9,7 @@ public class ResetPasswordModalComponent : ComponentBase
 {
     protected bool _visible;
     protected bool _isBusy;
-    protected bool _isError;
-    protected string? _message;
+    public string? ErrorMessage { get; set; }
     public ResetRequestModel Model { get; set; } = new();
 
     [Inject]
@@ -25,8 +24,7 @@ public class ResetPasswordModalComponent : ComponentBase
         Model.Email = email ?? string.Empty;
         Model.NewPassword = string.Empty;
         Model.ConfirmPassword = string.Empty;
-        _message = null;
-        _isError = false;
+        ErrorMessage = null;
         _visible = true;
         await InvokeAsync(StateHasChanged);
         await Task.Yield(); // give renderer a micro-yield so DOM is ready for user
@@ -45,8 +43,7 @@ public class ResetPasswordModalComponent : ComponentBase
         if (_isBusy) return;
 
         _isBusy = true;
-        _message = null;
-        _isError = false;
+        ErrorMessage = null;
         await InvokeAsync(StateHasChanged);
 
         try
@@ -55,24 +52,27 @@ public class ResetPasswordModalComponent : ComponentBase
                 string.IsNullOrWhiteSpace(Model.NewPassword) ||
                 Model.NewPassword != Model.ConfirmPassword)
             {
-                _isError = true;
-                _message = "Please enter a valid email and matching passwords.";
+                ErrorMessage = "Please enter a valid email and matching passwords.";
                 return;
             }
             var ok = await AuthService.ResetPasswordAsync(Model);
 
             if (ok)
             {
-                _message = "Password updated successfully. Please sign in with your new password.";
-                AlertService.ShowAlert(_message); // Notify user with an alert
+                ErrorMessage = "Password updated successfully! Redirecting to login page to sign in with your new password.";
+                AlertService.ShowAlert(ErrorMessage); // Notify user with an alert
+                await InvokeAsync(StateHasChanged);
+                
+                // Wait for a short delay to allow the user to see the message
+                await Task.Delay(2000);
+                
                 _visible = false;
                 await InvokeAsync(StateHasChanged);
                 await Task.Yield();
             }
             else
             {
-                _isError = true;
-                _message = "Unable to reset password. Please contact support.";
+                ErrorMessage = "Unable to reset password. Please contact support.";
             }
         }
         finally

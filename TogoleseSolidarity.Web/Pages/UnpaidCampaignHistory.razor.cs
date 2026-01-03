@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
@@ -16,6 +17,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
+    [Inject] public AuthenticationStateProvider AuthStateProvider { get; set; } = null!;
 
     public MemberRead CurrentMember { get; set; } = new MemberRead();
     public IEnumerable<MemberRead> Members { get; set; } = Enumerable.Empty<MemberRead>();
@@ -26,9 +28,6 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     [Inject]
     public IJSRuntime JSRuntime { get; set; } = default!;
 
-    //[Inject]
-    //public AdminState AdminState { get; set; } = default!;
-
     // Track which member's input is visible and the entered amount
     protected (MemberRead member, Guid campaignKey)? showAmountInputFor;
     protected decimal amountInput = 0;
@@ -36,21 +35,18 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     protected MemberRead? confirmModalMember;
     protected Guid? confirmModalCampaignKey;
 
-    private bool isAdmin = false;
+    private bool isAdminFromClaim = false;
     protected decimal TotalCount { get; private set; }
-
-    //private void AdminStateOnChange()
-    //{
-    //    // Update local flag and request UI refresh
-    //    isAdmin = AdminState.IsAdmin;
-    //    _ = InvokeAsync(StateHasChanged);
-    //}
-
     protected override async Task OnInitializedAsync()
     {
-        //AdminState.OnChange += AdminStateOnChange;
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
 
-        //isAdmin = AdminState.IsAdmin;
+        var isAdminClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
+        if (!string.IsNullOrEmpty(isAdminClaim) && bool.TryParse(isAdminClaim, out var parsedFlag))
+        {
+            isAdminFromClaim = parsedFlag;
+        }
 
         Campaigns = await CampaignService.GetAllClosedCampaignsAsync();
         Members = await MemberService.GetAllExistingMembersAsync();
@@ -166,7 +162,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     protected void ShowAmountInput(MemberRead member, Guid campaignKey)
     {
-        if (!isAdmin)
+        if (!isAdminFromClaim)
         {
             Navigation.NavigateTo("/accessdenied", replace: true);
             return;
@@ -209,14 +205,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     // Unsubscribe from AdminState changes to avoid memory leaks
     public void Dispose()
-    {
-        try
-        {
-            //AdminState.OnChange -= AdminStateOnChange;
-        }
-        catch
-        {
-            // Ignore if AdminState is null or OnChange not present; defensive.
-        }
+    {     
+        GC.SuppressFinalize(this);
     }
 }

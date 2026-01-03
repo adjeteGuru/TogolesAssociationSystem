@@ -44,7 +44,14 @@
 
                         @if (!string.IsNullOrEmpty(ErrorMessage))
                         {
-                            <div class="alert alert-danger">@ErrorMessage</div>
+                            @if (ErrorMessage.Contains("Registration successful"))
+                            {
+                                <div class="alert alert-success alert-lg fs-5 fw-bold">@ErrorMessage</div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-danger">@ErrorMessage</div>
+                            }
                         }
                    
                 </div>
