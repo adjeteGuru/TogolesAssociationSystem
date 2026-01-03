@@ -12,17 +12,20 @@ namespace TogoleseSolidarity.API.Controllers;
 public class AuthenticationController : ControllerBase
 {
     private readonly IMemberService memberService;
+    private readonly IMembershipService memberCleanupService;
     private readonly ITokenService tokenService;
     private readonly IMapper mapper;
     private readonly ILogger<AuthenticationController> logger;
 
     public AuthenticationController(
         IMemberService memberService,
+        IMembershipService memberCleanupService,
         ITokenService tokenService,
         IMapper mapper,
         ILogger<AuthenticationController> logger)
     {
         this.memberService = memberService;
+        this.memberCleanupService = memberCleanupService;
         this.tokenService = tokenService;
         this.mapper = mapper;
         this.logger = logger;
@@ -36,20 +39,16 @@ public class AuthenticationController : ControllerBase
 
         var member = await memberService.GetMemberByEmail(req.Email);
 
-        // If member not found, do not attempt to access properties
         if (member == null)
         {
-            // Intentionally generic message to prevent user enumeration
             return Unauthorized(new { message = "Invalid credentials." });
         }
 
-        // Check lockout after confirming member exists
         if (member.LockoutEnd.HasValue && member.LockoutEnd > DateTime.UtcNow)
         {
             return Unauthorized(new { message = "Account locked. Try again later." });
         }
 
-        // Verify password
         if (!VerifyPassword(member, req.Password))
         {
             member.FailedLoginAttempts++;
@@ -57,11 +56,10 @@ public class AuthenticationController : ControllerBase
             if (member.FailedLoginAttempts >= 5)
             {
                 member.LockoutEnd = DateTime.UtcNow.AddMinutes(15);
-                member.FailedLoginAttempts = 0; // reset after lockout
+                member.FailedLoginAttempts = 0;
             }
 
             await memberService.UpdateMember(member);
-
             return Unauthorized(new { message = "Invalid credentials." });
         }
 
@@ -70,18 +68,32 @@ public class AuthenticationController : ControllerBase
         member.LockoutEnd = null;
         await memberService.UpdateMember(member);
 
+        // ** CLEANUP UNPAID MEMBERSHIPS AFTER SUCCESSFUL LOGIN **
+        try
+        {
+            var hasUnpaid = await memberCleanupService.HasUnpaidMembershipsAsync(member.Id);
+            if (hasUnpaid)
+            {
+                var removedCount = await memberCleanupService.RemoveUnpaidMembershipsAsync(member.Id);
+                logger.LogInformation("Cleaned up {Count} unpaid membership(s) for member: {MemberId}", removedCount, member.Id);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Log but don't fail login
+            logger.LogError(ex, "Error cleaning up unpaid memberships during login for member: {MemberId}", member.Id);
+        }
+
         // create refresh token
         (string refreshToken, DateTime expireAt) = await tokenService.StoreRefreshToken(member.Email);
 
         // set HttpOnly, Secure cookie
         AppendRefreshCookie(refreshToken, expireAt);
 
-        // Pass member.IsAdmin so the token always contains the isAdmin claim
         var accessToken = await CreateAccessTokenForMember(member, expiresMinutes: 15);
 
         if (string.IsNullOrEmpty(accessToken))
         {
-            // Defensive: if token service failed
             return Unauthorized();
         }
 

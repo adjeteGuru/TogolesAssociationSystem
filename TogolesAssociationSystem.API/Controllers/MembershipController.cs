@@ -3,10 +3,11 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using Stripe;
 using Newtonsoft.Json;
+using Stripe;
 using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.DTOs;
+using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
@@ -186,6 +187,36 @@ public class MembershipController(
         catch (Exception ex)
         {
             logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [Authorize]
+    [HttpPost("{id}/cleanup-unpaid-memberships")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<ActionResult<int>> CleanupUnpaidMemberships(Guid id)
+    {
+        logger.LogInformation("Request received to cleanup unpaid memberships for member: {MemberId}", id);
+
+        try
+        {
+            var removedCount = await membershipService.RemoveUnpaidMembershipsAsync(id);
+
+            if (removedCount == 0)
+            {
+                logger.LogInformation("No unpaid memberships to remove for member: {MemberId}", id);
+                return Ok(new { removedCount, message = "No unpaid memberships found" });
+            }
+
+            logger.LogInformation("Removed {Count} unpaid membership(s) for member: {MemberId}", removedCount, id);
+            return Ok(new { removedCount, message = $"Successfully removed {removedCount} unpaid membership(s)" });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error cleaning up unpaid memberships for member: {MemberId}", id);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

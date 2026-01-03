@@ -20,9 +20,6 @@ public class MemberListComponent : ComponentBase, IDisposable
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
 
-    //[Inject]
-    //public AdminState AdminState { get; set; } = default!;
-
     [Inject]
     public IAlertService AlertService { get; set; } = default!;
 

@@ -22,19 +22,20 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     {
         var cacheKey = $"member_{firstname}_{lastname}";
         
-        // Always fetch from database to get the latest data
+        // Check cache first
+        var cachedMember = memoryCache.GetCache<Member?>(cacheKey);
+        if (cachedMember is not null)
+        {
+            return cachedMember;
+        }
+        
+        // Fetch from database if not in cache
         var memberFromDb = await memberRepository.RetrieveMember(firstname, lastname);
         
         if (memberFromDb is not null)
         {
-            // Always update cache with the latest data from database
-            // This ensures cache is never outdated
+            // Cache the result from database
             memoryCache.SetCache(cacheKey, memberFromDb, TimeSpan.FromMinutes(5));
-        }
-        else
-        {
-            // Remove from cache if no longer exists in database
-            memoryCache.Remove(cacheKey);
         }
 
         return memberFromDb;
@@ -59,19 +60,20 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     {
         var cacheKey = $"member_{firstname}_{lastname}";
         
-        // Always fetch from database to get the latest data
+        // Check cache first
+        var cachedMemberId = memoryCache.GetCache<Guid?>(cacheKey);
+        if (cachedMemberId is not null)
+        {
+            return cachedMemberId;
+        }
+        
+        // Fetch from database if not in cache
         var memberId = await memberRepository.GetMemberIdByDetailsAsync(firstname, lastname, email);
         
         if (memberId is not null)
         {
-            // Always update cache with the latest data from database
-            // This ensures cache is never outdated
+            // Cache the result from database
             memoryCache.SetCache(cacheKey, memberId, TimeSpan.FromMinutes(5));
-        }
-        else
-        {
-            // Remove from cache if no longer exists in database
-            memoryCache.Remove(cacheKey);
         }
         
         return memberId;
@@ -81,19 +83,20 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     {
         var cacheKey = $"member_email_{email}";
         
-        // Always fetch from database to get the latest data
+        // Check cache first
+        var cachedMember = memoryCache.GetCache<Member?>(cacheKey);
+        if (cachedMember is not null)
+        {
+            return cachedMember;
+        }
+        
+        // Fetch from database if not in cache
         var memberFromDb = await memberRepository.GetMemberByEmail(email);
         
         if (memberFromDb is not null)
         {
-            // Always update cache with the latest data from database
-            // This ensures cache is never outdated
+            // Cache the result from database
             memoryCache.SetCache(cacheKey, memberFromDb, TimeSpan.FromMinutes(5));
-        }
-        else
-        {
-            // Remove from cache if no longer exists in database
-            memoryCache.Remove(cacheKey);
         }
 
         return memberFromDb;

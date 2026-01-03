@@ -79,6 +79,37 @@ public class MembershipService(HttpClient httpClient, IAlertService alertService
         }
     }
 
+    public async Task<int> CleanupUnpaidMembershipsAsync(Guid memberId)
+    {
+        logger.LogInformation("Request to cleanup unpaid memberships for member: {MemberId}", memberId);
+        try
+        {
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+
+            var httpResponse = await httpClient.PostAsync($"{MembershipUri}/{memberId}/cleanup-unpaid-memberships", null);
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                return 0;
+            }
+
+            var content = await httpResponse.Content.ReadAsStringAsync();
+            var result = JsonConvert.DeserializeObject<dynamic>(content);
+
+            return result?.removedCount ?? 0;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error cleaning up unpaid memberships for member: {MemberId}", memberId);
+            return 0;
+        }
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)

@@ -430,8 +430,7 @@ public class MemberService : IMemberService
             member.MembershipDate.HasValue;
 
         return (isComplete, member);
-    }
-
+    }   
 
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
@@ -459,5 +458,5 @@ public class MemberService : IMemberService
         {
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
-    }  
+    }
 }

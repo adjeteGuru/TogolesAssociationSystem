@@ -6,4 +6,5 @@ public interface IMembershipService
 {
     Task<ContributionReadDto> CreateMembershipAsync(ContributionToAdd contributionToAdd);
     Task ConfirmMembershipPaymentAsync(ContributionToUpdate membershipToUpdate);
+    Task<int> CleanupUnpaidMembershipsAsync(Guid memberId);
 }

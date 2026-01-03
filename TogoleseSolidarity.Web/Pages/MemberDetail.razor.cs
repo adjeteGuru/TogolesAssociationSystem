@@ -10,6 +10,7 @@ namespace TogoleseSolidarity.Web.Pages;
 public class MemberDetailComponent : ComponentBase, IDisposable
 {
     [Inject] public IMemberService MemberService { get; set; } = null!;
+    [Inject] public IMembershipService MembershipService { get; set; } = null!;
     [Inject] public NavigationManager Navigation { get; set; } = null!;
     [Inject] public IAlertService AlertService { get; set; } = null!;
     [Inject] public IJSRuntime JSRuntime { get; set; } = null!;
@@ -29,7 +30,6 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     private Guid _currentLoadedId = Guid.Empty;
     private bool _disposed = false;
     private bool _subscribedToEvents = false;
-    protected bool IsAdmin { get; private set; } = false;
     private Guid loggedMemberId;
 
     // Prevent re-entrant navigation/loads and throttling loops
@@ -39,8 +39,18 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthenticationState.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var memberIdClaim = user.Claims.FirstOrDefault(c => c.Type == "member_id" || c.Type == "id" || c.Type == "sub")?.Value;
+        if (!string.IsNullOrEmpty(memberIdClaim) && Guid.TryParse(memberIdClaim, out var memberId))
+        {
+            loggedMemberId = memberId;
+        }
         try
         {
+            await MembershipService.CleanupUnpaidMembershipsAsync(loggedMemberId);
+
             SubscribeEvents();
             ResetCts();
             await InvokeAsync(StateHasChanged);
@@ -51,7 +61,6 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         }
         catch (Exception ex)
         {
-            IsAdmin = false;
             try { AlertService.ShowAlert(ex.Message); } catch { }
         }
     }
@@ -155,7 +164,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
             await SafeLoadMemberAsync(GetTokenSafely());
         }
     }
-    
+
     private async Task<(bool, MemberRead)> IsMemberRegistrationComplete(Guid? memberId)
     {
         var (isComplete, memberRead) = await MemberService.IsMemberRegistrationComplete(memberId);

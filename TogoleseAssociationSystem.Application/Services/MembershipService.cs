@@ -21,8 +21,18 @@ public class MembershipService(IMembershipRepository membershipRepository) : IMe
         return await membershipRepository.GetMembershipByIdAsync(id);
     }
 
+    public async Task<bool> HasUnpaidMembershipsAsync(Guid memberId)
+    {
+        return await membershipRepository.HasUnpaidMembershipsAsync(memberId);
+    }
+
     public async Task MarkContributionAsPaidAsync(Guid contributionId)
     {
         await membershipRepository.MarkContributionAsPaidAsync(contributionId);
+    }
+
+    public async Task<int> RemoveUnpaidMembershipsAsync(Guid memberId)
+    {
+        return await membershipRepository.RemoveUnpaidMembershipsAsync(memberId);
     }
 }
