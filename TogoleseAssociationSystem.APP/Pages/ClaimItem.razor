@@ -1,9 +1,0 @@
-﻿@using Microsoft.AspNetCore.Authorization
-@inherits ClaimItemComponent
-@attribute [Authorize]
-
-<tr class="warning">
-    <td>@Claim.Name</td>
-    <td>@Claim.ClaimType</td>
-    <td>@Claim.ClaimDate.Value.ToString("dd-MMM-yyyy")</td>
-</tr>

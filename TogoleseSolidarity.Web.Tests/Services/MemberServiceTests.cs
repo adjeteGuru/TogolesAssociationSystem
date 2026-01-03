@@ -1,27 +1,26 @@
-using System.Net;
-using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Moq.Protected;
+using System.Net;
+using System.Net.Http.Json;
 using TogoleseSolidarity.Core.Auth;
-using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 using Xunit;
 
-namespace TogoleseSolidarity.Core.Tests.ServiceProvidersTest;
+namespace TogoleseSolidarity.Web.Tests.Services;
 
 public class MemberServiceCleanupTests
 {
     private readonly Mock<HttpMessageHandler> _httpMessageHandlerMock;
     private readonly HttpClient _httpClient;
     private readonly Mock<IAlertService> _alertServiceMock;
-    private readonly Mock<ILogger<MemberService>> _loggerMock;
+    private readonly Mock<ILogger<MembershipService>> _loggerMock;
     private readonly Mock<ITokenStore> _tokenStoreMock;
     private readonly Mock<CustomAuthStateProvider> _authStateProviderMock;
     private readonly Mock<IRegistrationTokenStore> _registrationTokenStoreMock;
-    private readonly MemberService _sut;
+    private readonly MembershipService _sut;
 
     public MemberServiceCleanupTests()
     {
@@ -30,21 +29,19 @@ public class MemberServiceCleanupTests
         {
             BaseAddress = new Uri("https://localhost:5001/")
         };
-        
+
         _alertServiceMock = new Mock<IAlertService>();
-        _loggerMock = new Mock<ILogger<MemberService>>();
+        _loggerMock = new Mock<ILogger<MembershipService>>();
         _tokenStoreMock = new Mock<ITokenStore>();
         _authStateProviderMock = new Mock<CustomAuthStateProvider>(
             _httpClient, _tokenStoreMock.Object);
         _registrationTokenStoreMock = new Mock<IRegistrationTokenStore>();
 
-        _sut = new MemberService(
+        _sut = new MembershipService(
             _httpClient,
             _alertServiceMock.Object,
             _loggerMock.Object,
-            _tokenStoreMock.Object,
-            _authStateProviderMock.Object,
-            _registrationTokenStoreMock.Object
+            _tokenStoreMock.Object
         );
     }
 
@@ -70,7 +67,7 @@ public class MemberServiceCleanupTests
                 "SendAsync",
                 ItExpr.Is<HttpRequestMessage>(req =>
                     req.Method == HttpMethod.Post &&
-                    req.RequestUri!.ToString().Contains($"api/v1/members/{memberId}/cleanup-unpaid-memberships")),
+                    req.RequestUri!.ToString().Contains($"api/v1/memberships/{memberId}/cleanup-unpaid-memberships")),
                 ItExpr.IsAny<CancellationToken>())
             .ReturnsAsync(httpResponse);
 
@@ -79,7 +76,7 @@ public class MemberServiceCleanupTests
 
         // Assert
         result.Should().Be(expectedRemovedCount);
-        
+
         _httpMessageHandlerMock.Protected().Verify(
             "SendAsync",
             Times.Once(),
@@ -188,7 +185,7 @@ public class MemberServiceCleanupTests
 
         // Assert
         result.Should().Be(0);
-        
+
         _loggerMock.Verify(
             x => x.Log(
                 LogLevel.Error,

@@ -384,6 +384,23 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         return 0m;
     }
 
+    //protected async Task CleanupUnpaidMemberships()
+    //{
+    //    try
+    //    {
+    //        var removedCount = await MembershipService.CleanupUnpaidMembershipsAsync(loggedMemberId);
+    //        AlertService.ShowAlert($"{removedCount} unpaid membership(s) removed successfully.");
+
+    //        // Reload member data to reflect changes
+    //        ResetCts();
+    //        await SafeLoadMemberAsync(GetTokenSafely());
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        AlertService.ShowAlert($"Failed to cleanup unpaid memberships: {ex.Message}");
+    //    }
+    //}
+
     public void Dispose()
     {
         if (_disposed) return;
