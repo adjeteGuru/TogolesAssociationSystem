@@ -14,13 +14,14 @@ using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 using TogoleseSolidarity.Domain.Entities;
+using TogoleseSolidarity.Core.DTOs;
 using Xunit;
 
 namespace TogoleseSolidarity.Core.Tests.ServiceProvidersTest;
 
 public class GivenMemberServiceIsCalled
 {
-    private List<Member> members;
+    private List<MemberRead> members;
     private Mock<HttpMessageHandler> httpMessageHandler;
     private HttpClient httpClient;
     private Mock<IAlertService> mockAlertService;
@@ -32,40 +33,34 @@ public class GivenMemberServiceIsCalled
     public GivenMemberServiceIsCalled()
     {
 
-        members = new List<Member>
+        members = new List<MemberRead>
         {
-            new Member
+            new MemberRead
             {
                 Id = Guid.Parse("b4bf30e0-8f69-48c4-a7cd-c9a8019b1807"),
                 FirstName ="John",
                 LastName ="Doe",
                 DateOfBirth = new DateTime(2000,01,31),
                 IsActive=true,
-                //IsChair = false,
                 MembershipDate = DateTime.Today,
-                //PhotoUrl = Array.Empty<byte>()
             },
-            new Member
+            new MemberRead
             {
                Id = Guid.Parse("cba764d4-883e-4731-aa29-74e2fae8cc11"),
                 FirstName ="Brenda",
                 LastName ="Love",
                 DateOfBirth = new DateTime(1980,11,20),
                 IsActive=true,
-                //IsChair = true,
                 MembershipDate = DateTime.Today,
-                //PhotoUrl = Array.Empty<byte>()
             },
-            new Member
+            new MemberRead
             {
                 Id = Guid.Parse("9c86fb1c-0941-4d5a-96ff-f6eb919f8b99"),
                 FirstName ="Smith",
                 LastName ="Joe",
                 DateOfBirth = new DateTime(1970,07,30),
                 IsActive=true,
-                //IsChair = false,
                 MembershipDate = DateTime.Today,
-                //PhotoUrl = Array.Empty<byte>()
             },
         };
         httpMessageHandler = new Mock<HttpMessageHandler>();

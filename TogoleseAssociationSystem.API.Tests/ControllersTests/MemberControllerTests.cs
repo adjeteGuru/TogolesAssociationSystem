@@ -33,15 +33,20 @@ public class MemberControllerTests
         _loggerMock = new Mock<ILogger<MemberController>>();
     }
 
-    [Fact]
+    [Fact]  
     public async Task GetAllMembersAsync_ReturnsOk_WhenMembersExist()
     {
-        var members = new List<Member> { new Member { Id = Guid.NewGuid(), FirstName = "John", LastName = "Doe" } };
-        _memberServiceMock.Setup(s => s.GetMembersAsync(null, 1, 30)).ReturnsAsync(members);
+        var members = new List<Member> { new Member { Id = Guid.NewGuid(), FirstName = "John", LastName = "Doe" , Email = "john@test.com" } };
+        _memberServiceMock.Setup(s => s.GetMembersAsync(null, 1, 20)).ReturnsAsync(members);
+        _memberServiceMock.Setup(s => s.CountMembersAsync(null)).ReturnsAsync(1);
         _membershipServiceMock.Setup(s => s.GetContributionsAsync()).ReturnsAsync(new List<Contribution>());
         _claimServiceMock.Setup(s => s.GetClaimsAsync()).ReturnsAsync(new List<Claim>());
 
         var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
         var result = await controller.GetAllMembersAsync(null, 1, 30);
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
@@ -51,8 +56,12 @@ public class MemberControllerTests
     [Fact]
     public async Task GetAllMembersAsync_ReturnsOk_WhenNoMembers()
     {
-        _memberServiceMock.Setup(s => s.GetMembersAsync(null, 1, 30)).ReturnsAsync(new List<Member>());
+        _memberServiceMock.Setup(s => s.GetMembersAsync(null, 1, 20)).ReturnsAsync(new List<Member>());
         var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
 
         var result = await controller.GetAllMembersAsync(null, 1, 30);
 
@@ -65,6 +74,10 @@ public class MemberControllerTests
     {
         _memberServiceMock.Setup(s => s.GetMembersAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>())).ThrowsAsync(new Exception("Test"));
         var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext()
+        };
 
         var result = await controller.GetAllMembersAsync(null, 1, 30);
 

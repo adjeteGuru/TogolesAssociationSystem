@@ -207,13 +207,11 @@ public class MemberServiceTests
     public async Task CheckExistMember_CachesResult_IfNotInCache()
     {
         var memberId = Guid.NewGuid();
-      //  memoryCacheMock.Setup(m => m.GetCache<Guid?>("memberId_John_Doe")).Returns((Guid?)null);
-        memberRepositoryMock.Setup(r => r.GetMemberIdByDetailsAsync(null, "John", "Doe")).ReturnsAsync(memberId);
-          memoryCache.Set("member_John_Doe", memberId);
+        memberRepositoryMock.Setup(r => r.GetMemberIdByDetailsAsync("John", "Doe", null)).ReturnsAsync(memberId);
+        
         var result = await memberService.CheckExistMemberByDetailsAsync("John", "Doe");
 
         Assert.Equal(memberId, result);
-       // memoryCacheMock.Verify(m => m.SetCache("memberId_John_Doe", memberId, TimeSpan.FromMinutes(1)), Times.Once);
     }
 
     [Fact]
