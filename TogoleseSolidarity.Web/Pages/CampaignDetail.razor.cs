@@ -21,6 +21,10 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     public List<MemberRead> UnpaidMemberReads { get; set; } = new();
     protected decimal TotalCount { get; private set; }
 
+    // Search filters for paid and unpaid lists
+    protected string searchPaidLastName = string.Empty;
+    protected string searchUnpaidLastName = string.Empty;
+
     private CancellationTokenSource? _cts;
 
     private bool isAdminFromClaim = false;
@@ -188,6 +192,48 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
             // Fallback to JS history.back if available
             await JSRuntime.InvokeVoidAsync("history.back");
         }
+    }
+    
+    // Search methods for Paid Members
+    protected IEnumerable<MemberRead> GetFilteredPaidMembers()
+    {
+        if (string.IsNullOrWhiteSpace(searchPaidLastName))
+            return PaidMemberReads;
+
+        return PaidMemberReads.Where(m =>
+            m.LastName != null &&
+            m.LastName.Contains(searchPaidLastName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    protected void OnPaidSearchInput(ChangeEventArgs e)
+    {
+        searchPaidLastName = e.Value?.ToString() ?? string.Empty;
+    }
+
+    protected void ClearPaidSearch()
+    {
+        searchPaidLastName = string.Empty;
+    }
+
+    // Search methods for Unpaid Members
+    protected IEnumerable<MemberRead> GetFilteredUnpaidMembers()
+    {
+        if (string.IsNullOrWhiteSpace(searchUnpaidLastName))
+            return UnpaidMemberReads;
+
+        return UnpaidMemberReads.Where(m =>
+            m.LastName != null &&
+            m.LastName.Contains(searchUnpaidLastName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    protected void OnUnpaidSearchInput(ChangeEventArgs e)
+    {
+        searchUnpaidLastName = e.Value?.ToString() ?? string.Empty;
+    }
+
+    protected void ClearUnpaidSearch()
+    {
+        searchUnpaidLastName = string.Empty;
     }
 
     public async ValueTask DisposeAsync()
