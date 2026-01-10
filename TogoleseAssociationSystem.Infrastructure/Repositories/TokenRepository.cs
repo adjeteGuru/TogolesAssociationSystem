@@ -1,5 +1,5 @@
-﻿using Azure.Security.KeyVault.Secrets;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -12,11 +12,17 @@ namespace TogoleseSolidarity.Infrastructure.Repositories;
 
 public class TokenRepository(
     AppDbContext dbContext,
-    //IOptions<KeyvaultSettings> options,
+    IConfiguration configuration,
     IOptions<AzureAdSettings> authOptions,
-    SecretClient secretClient,
-     IHashingService hashingService) : ITokenRepository
+    IHashingService hashingService) : ITokenRepository
 {
+    private string GetJwtSecret()
+    {
+        // Get secret from configuration (set by Program.cs from either appsettings or Key Vault)
+        return configuration["my-secret"]
+            ?? configuration["Authentication:SecretForKey"]
+            ?? throw new InvalidOperationException("JWT secret not configured");
+    }
 
     public async Task<(string, DateTime)> StoreRefreshToken(string email)
     {
@@ -48,26 +54,22 @@ public class TokenRepository(
     {
         try
         {
-            // 1. Retrieve secret from Key Vault
-            KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
-            //string secretValue = secret.Value;
-            var secretValue = "RkNacDQ5Wlp+bkpna1lPNkpjX0xhYnFRTjBMSUFtZWx4eWg1TW1id1VibS1KQXl5WlM1MksuNXdVT3A1bm1uTWNLQThLZGEwVFYyMVhYYWZsbnJVYlJ2MTRNdFguT21pc3E2NzhyOE1HN2lRZ1JQNFJES1Rfd2VkNS1wYjFCbThucmk2NTQuei13V0dUbkRPWmlHODlRUFdwVTA0V2lra08weUg0bF9TQ29hWlBTY0ZQNm9iLW1EfjV5eGpBZGo2M1lkOGExYVJfOVcwd19qNDJ1Ty5fbGYtcDFoZkI0Sk1idVRCSFl3Y34wNy1ndnJGN0RKa2ZJdEx6b2tlUnRkWQ==";
-
-            // 2. Build signing credentials
+            // Build signing credentials
+            var secretValue = GetJwtSecret();
             var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));
             var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
-            // 3. Define claims
+            // Define claims
             var claimsForToken = new[]
             {
                 new System.Security.Claims.Claim("sub", Id.ToString()),
                 new System.Security.Claims.Claim("email", Email ?? string.Empty),
-                new System.Security.Claims.Claim("given_name", firstName, string.Empty),
+                new System.Security.Claims.Claim("given_name", firstName ?? string.Empty),
                 new System.Security.Claims.Claim("family_name", lastName ?? string.Empty),
                 new System.Security.Claims.Claim("isAdmin", isAdmin.ToString())
             };
 
-            // 4. Create JWT
+            // Create JWT
             var jwtSecurityToken = new JwtSecurityToken(
                 issuer: authOptions.Value.Issuer,
                 audience: authOptions.Value.Audience,
@@ -76,7 +78,7 @@ public class TokenRepository(
                 expires: DateTime.UtcNow.AddMinutes(expiresMinutes),
                 signingCredentials: signingCredentials);
 
-            // 5. Serialize token
+            // Serialize token
             var tokenToReturn = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
 
             return Task.FromResult(tokenToReturn);
@@ -93,10 +95,8 @@ public class TokenRepository(
     {
         try
         {
-            KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
-            //string secretValue = secret.Value;
-
-            var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secret.Value));
+            var secretValue = GetJwtSecret();
+            var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));
             var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
             var claimsForToken = new[]

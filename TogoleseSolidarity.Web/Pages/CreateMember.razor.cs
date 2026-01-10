@@ -25,7 +25,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     protected bool isSubmitting = false;
 
     [Parameter] public MemberToAdd? Member { get; set; } = new MemberToAdd();
-    private MemberRead MemberRead { get; set; } = new MemberRead();
+    private MemberRead? MemberRead { get; set; }
 
     private string? givenName;
     private string? surname;
@@ -55,7 +55,8 @@ public class CreateMemberComponent : ComponentBase, IDisposable
                 return;
             }
 
-            if (MemberRead.Id != Guid.Empty && isCompleted)
+            // Add null check before accessing MemberRead properties
+            if (MemberRead != null && MemberRead.Id != Guid.Empty && isCompleted)
             {
                 Navigation.NavigateTo($"/memberdetail/{MemberRead.Id}/edit");
                 return;
@@ -124,7 +125,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
             return;
         }
 
-        if (MemberRead.Id != Guid.Empty)
+        if (MemberRead != null && MemberRead.Id != Guid.Empty)
         {
             Navigation.NavigateTo($"/memberdetail/{MemberRead.Id}/edit");
         }

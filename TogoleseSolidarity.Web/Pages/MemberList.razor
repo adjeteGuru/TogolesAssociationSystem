@@ -10,7 +10,29 @@
     </div>
 }
 
-<SearchBar OnSearch="HandleSearch"></SearchBar>
+<div class="my-3 d-flex flex-wrap justify-content-between align-items-center">
+    <div>
+        <button class="btn btn-success" @onclick="NavigateToCreate">Add New Member</button>
+    </div>
+    
+    <div class="d-flex gap-2 align-items-center">
+        <label for="search-lastname-member" class="mb-0">Search by Last Name:</label>
+        <input 
+            id="search-lastname-member" 
+            type="text" 
+            class="form-control" 
+            style="width: 250px;"
+            placeholder="Enter last name..."
+            value="@searchLastName"
+            @oninput="OnSearchInput"
+            @onkeydown="OnSearchKeyDown" />
+        @if (!string.IsNullOrWhiteSpace(searchLastName))
+        {
+            <button class="btn btn-secondary btn-sm" @onclick="ClearSearch">Clear</button>
+        }
+        <button class="btn btn-primary btn-sm" @onclick="() => HandleSearch(searchLastName)">Search</button>
+    </div>
+</div>
 
 <hr />
 
@@ -20,7 +42,22 @@
 }
 else if (ErrorMessage != null)
 {
-    <h3 class="text-danger">@ErrorMessage</h3>
+    <div class="alert alert-warning" role="alert">
+        @ErrorMessage
+    </div>
+}
+else if (Members.Count == 0)
+{
+    <div class="alert alert-info" role="alert">
+        @if (!string.IsNullOrWhiteSpace(searchLastName))
+        {
+            <p>No members found with last name containing "<strong>@searchLastName</strong>".</p>
+        }
+        else
+        {
+            <p>No members found.</p>
+        }
+    </div>
 }
 else
 {

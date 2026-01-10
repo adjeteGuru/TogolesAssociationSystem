@@ -1,5 +1,5 @@
-﻿using Azure.Security.KeyVault.Secrets;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -10,8 +10,18 @@ using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.Infrastructure.Repositories;
 
-public class MemberRepository(AppDbContext dbContext, SecretClient secretClient, IOptions<AzureAdSettings> authOptions) : IMemberRepository
+public class MemberRepository(
+    AppDbContext dbContext, 
+    IConfiguration configuration,
+    IOptions<AzureAdSettings> authOptions) : IMemberRepository
 {
+    private string GetJwtSecret()
+    {
+        return configuration["JwtSecret"] 
+            ?? configuration["Authentication:SecretForKey"]
+            ?? throw new InvalidOperationException("JWT secret not configured");
+    }
+
     public async Task<(string, DateTime)> CreateMember(Member member)
     {
         if (member is null)
@@ -29,15 +39,15 @@ public class MemberRepository(AppDbContext dbContext, SecretClient secretClient,
             if (created != null)
             {
                 var userId = created.Id;
-                KeyVaultSecret secret = secretClient.GetSecret("jwt-secret");
-                var secretValue = "RkNacDQ5Wlp+bkpna1lPNkpjX0xhYnFRTjBMSUFtZWx4eWg1TW1id1VibS1KQXl5WlM1MksuNXdVT3A1bm1uTWNLQThLZGEwVFYyMVhYYWZsbnJVYlJ2MTRNdFguT21pc3E2NzhyOE1HN2lRZ1JQNFJES1Rfd2VkNS1wYjFCbThucmk2NTQuei13V0dUbkRPWmlHODlRUFdwVTA0V2lra08weUg0bF9TQ29hWlBTY0ZQNm9iLW1EfjV5eGpBZGo2M1lkOGExYVJfOVcwd19qNDJ1Ty5fbGYtcDFoZkI0Sk1idVRCSFl3Y34wNy1ndnJGN0RKa2ZJdEx6b2tlUnRkWQ==";
+                var secretValue = GetJwtSecret();
+                
                 var claims = new List<System.Security.Claims.Claim>
                 {
                     new(JwtRegisteredClaimNames.Sub, userId.ToString()),
                     new("email", created.Email ?? string.Empty),
                     new("registration", "true") // signal this token is for registration flow only
                 };
-                var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));//secret.Value
+                var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));
                 var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
                 var expires = DateTime.UtcNow.AddMinutes(15); // short-lived
@@ -198,7 +208,7 @@ public class MemberRepository(AppDbContext dbContext, SecretClient secretClient,
         return await dbContext.Members.AnyAsync(x => x.Email == email);
     }
 
-    public async Task<int> CountMembersAsync(string? filter)
+    public async Task<int> CountMembersAsync(String? filter)
     {
         var collection = dbContext.Members
             .Where(m => m.IsActive && m.Claims.All(c => c.ClaimType != ClaimType.Death)) as IQueryable<Member>;

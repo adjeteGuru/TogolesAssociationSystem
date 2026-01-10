@@ -4,7 +4,6 @@ using AutoMapper;
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
-using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -17,9 +16,7 @@ using System.Text.Json.Serialization;
 using TogoleseSolidarity.API.Middleware;
 using TogoleseSolidarity.Application.AutoMapper;
 using TogoleseSolidarity.Application.Configurations;
-using TogoleseSolidarity.Application.Factories;
 using TogoleseSolidarity.Application.Services;
-using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
 using TogoleseSolidarity.Infrastructure.Repositories;
@@ -108,22 +105,53 @@ builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<ITokenRepository, TokenRepository>();
 builder.Services.AddScoped<IHashingService, HashingService>();
 
+//builder.Services.AddFluentValidationAutoValidation();
+//builder.Services.AddValidatorsFromAssemblyContaining<MemberRegisterRequestValidator>();
 
 builder.Services.AddMemoryCache();
-// Get VaultUri from config
-string vaultUriString = builder.Configuration["KeyVault:VaultUri"];
-var vaultUri = new Uri(vaultUriString);
-var secretClient = new SecretClient(vaultUri, new DefaultAzureCredential());
 
-// Configure SecretClient with DefaultAzureCredential
-builder.Services.AddSingleton(_ =>
+string secretValue;
+SecretClient secretClient;
+
+if (builder.Environment.IsDevelopment())
 {
-    return secretClient;
-});
+    // In development, use the secret from appsettings
+    secretValue = builder.Configuration["Authentication:SecretForKey"]
+        ?? throw new InvalidOperationException("Authentication:SecretForKey not found in configuration");
 
-//var secret = secretClient.GetSecret("Jwt-Secret").Value;
-var secretValue = "RkNacDQ5Wlp+bkpna1lPNkpjX0xhYnFRTjBMSUFtZWx4eWg1TW1id1VibS1KQXl5WlM1MksuNXdVT3A1bm1uTWNLQThLZGEwVFYyMVhYYWZsbnJVYlJ2MTRNdFguT21pc3E2NzhyOE1HN2lRZ1JQNFJES1Rfd2VkNS1wYjFCbThucmk2NTQuei13V0dUbkRPWmlHODlRUFdwVTA0V2lra08weUg0bF9TQ29hWlBTY0ZQNm9iLW1EfjV5eGpBZGo2M1lkOGExYVJfOVcwd19qNDJ1Ty5fbGYtcDFoZkI0Sk1idVRCSFl3Y34wNy1ndnJGN0RKa2ZJdEx6b2tlUnRkWQ==";
-builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+    // Register a dummy SecretClient for development (DI requirement)
+    // This won't be used, but satisfies constructor dependencies
+    string vaultUriString = builder.Configuration["KeyVault:VaultUri"] ?? "https://dummy.vault.azure.net/";
+    secretClient = new SecretClient(new Uri(vaultUriString), new DefaultAzureCredential(new DefaultAzureCredentialOptions
+    {
+        ExcludeAzureCliCredential = true,
+        ExcludeEnvironmentCredential = true,
+        ExcludeInteractiveBrowserCredential = true,
+        ExcludeManagedIdentityCredential = true,
+        ExcludeSharedTokenCacheCredential = true,
+        ExcludeVisualStudioCodeCredential = true,
+        ExcludeVisualStudioCredential = true
+    }));
+
+    Log.Information("Using JWT secret from appsettings (Development mode)");
+}
+else
+{
+    // In production, use Azure Key Vault
+    string vaultUriString = builder.Configuration["KeyVault:VaultUri"];
+    secretClient = new SecretClient(new Uri(vaultUriString), new DefaultAzureCredential());
+
+    secretValue = secretClient.GetSecret("my-secret").Value.Value;
+    builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+
+    Log.Information("Using JWT secret from Azure Key Vault (Production mode)");
+}
+
+// Always register SecretClient for DI (even if dummy in dev)
+builder.Services.AddSingleton(_ => secretClient);
+
+// Store the secret in configuration so repositories can access it
+builder.Configuration["Authentication:SecretForKey"] = secretValue;
 
 builder.Services.AddAuthentication(options =>
 {
@@ -134,16 +162,16 @@ builder.Services.AddAuthentication(options =>
 {
     options.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
+        ValidateIssuer = false,
+        ValidateAudience = false,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = azureAdConfig.Issuer,
-        ValidAudience = azureAdConfig.Audience,
+        ValidIssuer = builder.Configuration["Authentication:Issuer"],
+        ValidAudience = builder.Configuration["Authentication:Audience"],
         IssuerSigningKey = new SymmetricSecurityKey(
-               Convert.FromBase64String(secretValue))//secret.Value
+               Convert.FromBase64String(secretValue))
     };
-   });
+});
 
 
 builder.Services.AddAuthorization(options =>

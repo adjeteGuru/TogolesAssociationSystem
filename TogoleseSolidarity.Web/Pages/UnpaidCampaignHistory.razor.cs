@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Web.Pages;
@@ -35,6 +34,9 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     protected MemberRead? confirmModalMember;
     protected Guid? confirmModalCampaignKey;
 
+    // Search filter
+    protected string searchLastName = string.Empty;
+
     private bool isAdminFromClaim = false;
     protected decimal TotalCount { get; private set; }
     protected override async Task OnInitializedAsync()
@@ -63,12 +65,21 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     {
         var unpaidCampaignIds = UnpaidContributionLogDtos.Select(u => u.CampaignId).Distinct();
 
+        // Filter members by last name if search is active
+        var filteredMembers = Members;
+        if (!string.IsNullOrWhiteSpace(searchLastName))
+        {
+            filteredMembers = Members.Where(m =>
+                m.LastName != null &&
+                m.LastName.Contains(searchLastName, StringComparison.OrdinalIgnoreCase));
+        }
+
         var grouped = unpaidCampaignIds
             .Select(campaignId =>
                 new
                 {
                     CampaignId = campaignId,
-                    Members = Members.Where(m =>
+                    Members = filteredMembers.Where(m =>
                         m.Memberships == null ||
                         !m.Memberships.Any(mc => mc.CampaignId == campaignId && mc.DateOfContribution != null))
                 })
@@ -78,6 +89,18 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
             .OrderBy(g => g.Key);
 
         return grouped;
+    }
+
+    protected void OnSearchChanged(ChangeEventArgs e)
+    {
+        searchLastName = e.Value?.ToString() ?? string.Empty;
+        StateHasChanged();
+    }
+
+    protected void ClearSearch()
+    {
+        searchLastName = string.Empty;
+        StateHasChanged();
     }
 
     protected void CloseConfirmModal()
@@ -205,7 +228,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     // Unsubscribe from AdminState changes to avoid memory leaks
     public void Dispose()
-    {     
+    {
         GC.SuppressFinalize(this);
     }
 }

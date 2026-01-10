@@ -10,7 +10,7 @@ public class MemberRegisterRequestModel
     [Required(ErrorMessage = "Password is required")]
     public string? Password { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Confirm is required")]
+    [Required(ErrorMessage = "Confirm password is required")]
     public string? PasswordConfirm { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "First name is required")]

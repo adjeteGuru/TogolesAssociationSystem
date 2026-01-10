@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using System.Security.Claims;
 using TogoleseSolidarity.Core.DTOs;
-using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Web.Pages;
@@ -44,10 +44,10 @@ public class MemberListComponent : ComponentBase, IDisposable
     protected int CurrentPage { get; set; } = 1;
 
     protected int ItemsPerPage { get; set; } = 20;
-
-    // TotalCount is optional depending on service support. If service returns total count, populate it.
     protected int TotalCount { get; set; } = 0;
     protected int TotalPages { get; set; } = 0;
+    // Search filter
+    protected string searchLastName = string.Empty;
 
     protected bool IsAdmin { get; private set; } = false;
 
@@ -164,14 +164,39 @@ public class MemberListComponent : ComponentBase, IDisposable
         }
     }
 
+    protected void OnSearchChanged(ChangeEventArgs e)
+    {
+        searchLastName = e.Value?.ToString() ?? string.Empty;
+        StateHasChanged();
+    }
+
+    protected void OnSearchInput(ChangeEventArgs e)
+    {
+        searchLastName = e.Value?.ToString() ?? string.Empty;
+    }
+
+    protected async Task OnSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await HandleSearch(searchLastName);
+        }
+    }
+
+    protected void ClearSearch()
+    {
+        searchLastName = string.Empty;
+        _ = HandleSearch(string.Empty); // Reload all members
+    }
+
     protected List<MemberRead> GetPagedMembers()
     {
         // We are using server-side paging: Members contains the current page items.
         if (Members == null || Members.Count == 0)
         {
-            return new List<MemberRead>();
+            return [];
         }
-        return Members.ToList();
+        return [.. Members];
     }
 
     private void HandleAdminStateChanged()
@@ -193,7 +218,7 @@ public class MemberListComponent : ComponentBase, IDisposable
         if (!CanGoToPreviousPage()) return;
 
         CurrentPage--;
-        await LoadMembers(_cts.Token);
+        await LoadMembersWithFilter(_cts.Token);
     }
 
     protected async Task GoToNextPage()
@@ -201,7 +226,41 @@ public class MemberListComponent : ComponentBase, IDisposable
         if (!CanGoToNextPage()) return;
 
         CurrentPage++;
-        await LoadMembers(_cts.Token);
+        await LoadMembersWithFilter(_cts.Token);
+    }
+
+    private async Task LoadMembersWithFilter(CancellationToken cancellationToken)
+    {
+        // Use the current search filter when loading members
+        var filter = string.IsNullOrWhiteSpace(searchLastName) ? null : searchLastName;
+
+        try
+        {
+            var membersEnumerable = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
+            var membersList = (membersEnumerable ?? Enumerable.Empty<MemberRead>()).ToList();
+
+            // update TotalCount from service-provided header
+            TotalCount = MemberService.LastTotalCount;
+
+            // compute page info and hasMorePages based on total count
+            TotalPages = ItemsPerPage > 0 ? (int)Math.Ceiling((decimal)TotalCount / ItemsPerPage) : 0;
+            _hasMorePages = CurrentPage < TotalPages;
+
+            Members = membersList;
+            ErrorMessage = null;
+
+            // update UI
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // ignore cancellations
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task LoadMembers(CancellationToken cancellationToken)
@@ -259,16 +318,14 @@ public class MemberListComponent : ComponentBase, IDisposable
             CurrentPage = 1;
             var searchedMembers = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
             Members = (searchedMembers ?? Enumerable.Empty<MemberRead>()).ToList();
-            _hasMorePages = Members.Count >= ItemsPerPage;
 
-            if (Members.Count == 0)
-            {
-                ErrorMessage = "No members found matching the search criteria.";
-            }
-            else
-            {
-                ErrorMessage = null; // Clear any previous error message
-            }
+            // Update total count and pagination info from service
+            TotalCount = MemberService.LastTotalCount;
+            TotalPages = ItemsPerPage > 0 ? (int)Math.Ceiling((decimal)TotalCount / ItemsPerPage) : 0;
+            _hasMorePages = CurrentPage < TotalPages;
+
+            // Clear error message on successful search
+            ErrorMessage = null;
 
             await InvokeAsync(StateHasChanged);
         }
@@ -276,10 +333,10 @@ public class MemberListComponent : ComponentBase, IDisposable
         {
             // ignore
         }
-        catch
+        catch (Exception ex)
         {
-            // on failure, keep the user on the current page
-            Navigation.NavigateTo("/memberlist");
+            ErrorMessage = $"Error searching members: {ex.Message}";
+            await InvokeAsync(StateHasChanged);
         }
     }
 
