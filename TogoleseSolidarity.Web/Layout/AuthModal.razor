@@ -3,41 +3,104 @@
 @if (IsVisible)
 {
     <div class="modal show" tabindex="-1" style="display:block;" role="dialog">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Login Form</h5>
-                    <button type="button" class="btn-close" @onclick="CloseAsync" aria-label="Close"></button>
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Your Account
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CloseAsync" aria-label="Close"></button>
                 </div>
 
                 <EditForm Model="MemberLogin" OnValidSubmit="HandleSubmitAsync">
                     <div class="modal-body">
-                        <div>
-                            <label class="form-label">Email</label>
-                            <InputText type="email" class="form-control" @bind-Value="MemberLogin.Email" />
+                        @* Display validation errors *@
+                        @if (ValidationErrors.Any())
+                        {
+                            <div class="alert alert-danger">
+                                <strong><i class="bi bi-exclamation-triangle-fill me-2"></i>Please correct the following errors:</strong>
+                                <ul class="mb-0 mt-2">
+                                    @foreach (var error in ValidationErrors)
+                                    {
+                                        <li>@error</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        @* Display general error *@
+                        @if (!string.IsNullOrEmpty(Error) && !ValidationErrors.Any())
+                        {
+                            <div class="alert alert-danger">
+                                <i class="bi bi-x-circle-fill me-2"></i>@Error
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-envelope me-1"></i>Email Address <span class="text-danger">*</span>
+                            </label>
+                            <InputText 
+                                type="email" 
+                                class="form-control form-control-lg" 
+                                @bind-Value="MemberLogin.Email" 
+                                placeholder="Enter your email address"
+                                autocomplete="username" />
                         </div>
-                        <div>
-                            <label class="form-label">Password</label>
-                            <InputText type="password" class="form-control" @bind-Value="MemberLogin.Password" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-key me-1"></i>Password <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <InputText 
+                                    type="@(ShowPassword ? "text" : "password")" 
+                                    class="form-control" 
+                                    @bind-Value="MemberLogin.Password" 
+                                    placeholder="Enter your password"
+                                    autocomplete="current-password" />
+                                <button 
+                                    class="btn btn-outline-secondary" 
+                                    type="button" 
+                                    @onclick="TogglePasswordVisibility"
+                                    title="@(ShowPassword ? "Hide password" : "Show password")">
+                                    <i class="bi @(ShowPassword ? "bi-eye-slash" : "bi-eye")"></i>
+                                </button>
+                            </div>
                         </div>
+
                         @if (!string.IsNullOrEmpty(Error))
                         {
-                            <div class="text-danger">@Error</div>
-
-                            <div class="mt-2">
-                                <button type="button" class="btn btn-link p-0" @onclick="ShowResetPassword">Forgot password?</button>
+                            <div class="text-center mt-3">
+                                <button type="button" class="btn btn-link text-decoration-none" @onclick="ShowResetPassword">
+                                    <i class="bi bi-question-circle me-1"></i>Forgot your password?
+                                </button>
                             </div>
                         }
                     </div>
 
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" @onclick="CloseAsync">Cancel</button>
-                        <button type="submit" class="btn btn-primary" disabled="@IsProcessing">Sign in</button>
+                    <div class="modal-footer d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="CloseAsync" disabled="@IsProcessing">
+                            <i class="bi bi-x-lg me-1"></i>Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary btn-lg" disabled="@IsProcessing">
+                            @if (IsProcessing)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <span>Signing in...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-box-arrow-in-right me-2"></i>
+                                <span>Sign In</span>
+                            }
+                        </button>
                     </div>
                 </EditForm>
             </div>
         </div>
     </div>
+    <div class="modal-backdrop fade show"></div>
 }
 
 <ResetPasswordModal @ref="_resetModal" />

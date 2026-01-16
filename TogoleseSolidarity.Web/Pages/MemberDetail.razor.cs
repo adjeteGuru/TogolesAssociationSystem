@@ -378,10 +378,16 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         var val = prop.GetValue(dto);
         if (val is decimal dec) return dec;
         if (val is double d) return Convert.ToDecimal(d);
-        if (val is float f) return Convert.ToDecimal(f);
-        if (val is int i) return i;
         if (val is long l) return l;
+        if (val is int i) return i;
         return 0m;
+    }
+
+    protected string GetInitials(string? firstName, string? lastName)
+    {
+        var firstInitial = !string.IsNullOrEmpty(firstName) ? firstName[0].ToString().ToUpper() : "";
+        var lastInitial = !string.IsNullOrEmpty(lastName) ? lastName[0].ToString().ToUpper() : "";
+        return firstInitial + lastInitial;
     }
 
     //protected async Task CleanupUnpaidMemberships()

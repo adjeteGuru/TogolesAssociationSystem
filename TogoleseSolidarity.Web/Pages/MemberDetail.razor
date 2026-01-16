@@ -2,110 +2,436 @@
 @page "/memberdetail"
 @inherits MemberDetailComponent
 
+<PageTitle>Member Details - @(Member?.FullName ?? "Loading...")</PageTitle>
+
 <style>
-    .scrollable-content {
-        max-height: 80vh;
-        overflow-y: auto;
+    .member-detail-container {
+        background: #f8f9fa;
+        min-height: 100vh;
+        padding: 2rem 0;
     }
-    .grid-container {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
+
+    .profile-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px 12px 0 0;
+        margin-bottom: 0;
+    }
+
+    .profile-avatar {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        color: #667eea;
+        font-weight: bold;
+        border: 4px solid rgba(255,255,255,0.3);
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border: 1px solid #e0e0e0;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.5rem;
+    }
+
+    .section-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+
+    .section-header {
+        background: linear-gradient(90deg, #f8f9fa 0%, #ffffff 100%);
+        padding: 1.25rem 1.5rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-body {
+        padding: 1.5rem;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead {
+        background: #f8f9fa;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .table-modern th {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        padding: 1rem 0.75rem;
+    }
+
+    .table-modern td {
+        padding: 1rem 0.75rem;
+        vertical-align: middle;
+    }
+
+    .table-modern tbody tr {
+        transition: background-color 0.2s ease;
+    }
+
+    .table-modern tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .badge-custom {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .action-bar {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+    }
+
+    .btn-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-gradient:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: #6c757d;
+    }
+
+    .empty-state-icon {
+        font-size: 4rem;
+        opacity: 0.3;
+        margin-bottom: 1rem;
+    }
+
+    @@media (max-width: 768px) {
+        .profile-header {
+            text-align: center;
+        }
+
+        .stat-card {
+            margin-bottom: 1rem;
+        }
+
+        .action-bar {
+            position: sticky;
+            bottom: 0;
+            z-index: 10;
+            border-radius: 0;
+            margin-bottom: 0;
+        }
     }
 </style>
 
-<div class="my-3 d-flex flex-wrap justify-content-between">
-    <div class="btn-group" role="group">
-        <button id="Membership-create" class="btn btn-info" @onclick="@(()=>NavigateToAddContribution(Member.Id))">Pay Contribution to a Campaign</button>     
-       @*  <button id="cleanup-unpaid" class="btn btn-warning ms-2" @onclick="@CleanupUnpaidMemberships">Cleanup Unpaid Memberships</button> *@
+<div class="member-detail-container">
+    <div class="container">
+        @if (Member == null)
+        {
+            <div class="text-center py-5">
+                <Spinner/>
+                <p class="mt-3 text-muted">Loading member details...</p>
+            </div>
+        }
+        else
+        {
+            <EditForm Model="@Member">
+                <DataAnnotationsValidator />
+
+                @* Profile Header *@
+                <div class="section-card">
+                    <div class="profile-header">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <div class="profile-avatar">
+                                    @GetInitials(Member.FirstName, Member.LastName)
+                                </div>
+                            </div>
+                            <div class="col">
+                                <h2 class="mb-1">@Member.FullName</h2>
+                                <p class="mb-2 opacity-75">
+                                    <i class="bi bi-envelope me-2"></i>@Member.Email
+                                </p>
+                                <p class="mb-0 opacity-75">
+                                    <i class="bi bi-telephone me-2"></i>@Member.Telephone
+                                </p>
+                            </div>
+                            <div class="col-auto">
+                                @if (Member.IsActive)
+                                {
+                                    <span class="badge bg-success badge-custom">
+                                        <i class="bi bi-check-circle me-1"></i>Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary badge-custom">
+                                        <i class="bi bi-x-circle me-1"></i>Inactive
+                                    </span>
+                                }
+                                @if (Member.IsAdmin)
+                                {
+                                    <span class="badge bg-warning badge-custom ms-2">
+                                        <i class="bi bi-shield-check me-1"></i>Admin
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Stats Row *@
+                    <div class="section-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="stat-card">
+                                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                                        <i class="bi bi-cash-stack"></i>
+                                    </div>
+                                    <h3 class="mb-1">£@TotalCount</h3>
+                                    <p class="text-muted mb-0 small">Total Contributions</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-card">
+                                    <div class="stat-icon bg-success bg-opacity-10 text-success">
+                                        <i class="bi bi-receipt"></i>
+                                    </div>
+                                    <h3 class="mb-1">@(Member.Memberships?.Count ?? 0)</h3>
+                                    <p class="text-muted mb-0 small">Contributions Made</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-card">
+                                    <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                                        <i class="bi bi-file-earmark-text"></i>
+                                    </div>
+                                    <h3 class="mb-1">@Member.TotalClaimRemain</h3>
+                                    <p class="text-muted mb-0 small">Claims Remaining</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @* Action Bar *@
+                <div class="action-bar">
+                    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                        <button 
+                            type="button"
+                            class="btn btn-gradient btn-lg" 
+                            @onclick="@(()=>NavigateToAddContribution(Member.Id))">
+                            <i class="bi bi-plus-circle me-2"></i>Pay Contribution to a Campaign
+                        </button>
+
+                        <div class="btn-group">
+                            <button 
+                                type="button"
+                                class="btn btn-success btn-lg"
+                                @onclick="@(() => UpdateMemberDetails(Member))"
+                                disabled="@isSubmitting">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-check-circle me-2"></i>
+                                }
+                                Update Details
+                            </button>
+                            <button 
+                                type="button"
+                                class="btn btn-outline-secondary btn-lg"
+                                @onclick="@GoBack">
+                                <i class="bi bi-arrow-left me-2"></i>Go Back
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                @* Member Information *@
+                <div class="section-card">
+                    <div class="section-header">
+                        <h3 class="section-title">
+                            <i class="bi bi-person-vcard text-primary"></i>
+                            Member Information
+                        </h3>
+                    </div>
+                    <div class="section-body">
+                        <MemberItem Member=@Member />
+                    </div>
+                </div>
+
+                @* Contributions & Claims *@
+                <div class="row g-3">
+                    @* Contribution History *@
+                    <div class="col-lg-7">
+                        <div class="section-card h-100">
+                            <div class="section-header">
+                                <h3 class="section-title">
+                                    <i class="bi bi-graph-up-arrow text-success"></i>
+                                    Contribution History
+                                    <span class="badge bg-primary ms-2">£@TotalCount</span>
+                                </h3>
+                            </div>
+                            <div class="section-body p-0">
+                                @if (Member.Memberships == null || !Member.Memberships.Any())
+                                {
+                                    <div class="empty-state">
+                                        <div class="empty-state-icon">
+                                            <i class="bi bi-inbox"></i>
+                                        </div>
+                                        <h5>No Contributions Yet</h5>
+                                        <p class="text-muted">Start by making your first contribution to a campaign.</p>
+                                        <button 
+                                            type="button"
+                                            class="btn btn-primary mt-3" 
+                                            @onclick="@(()=>NavigateToAddContribution(Member.Id))">
+                                            <i class="bi bi-plus-circle me-2"></i>Make First Contribution
+                                        </button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-modern table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Campaign</th>
+                                                    <th>Status</th>
+                                                    <th class="text-end">Amount</th>
+                                                    <th>Payment</th>
+                                                    <th>Date</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var contribution in Member.Memberships)
+                                                {
+                                                    @if (contribution == null)
+                                                    {
+                                                        <tr><td colspan="5"><Spinner/></td></tr>
+                                                    }
+                                                    else
+                                                    {
+                                                        <MembershipItem Membership=@contribution />
+                                                    }
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Claim History *@
+                    <div class="col-lg-5">
+                        <div class="section-card h-100">
+                            <div class="section-header">
+                                <h3 class="section-title">
+                                    <i class="bi bi-file-earmark-check text-warning"></i>
+                                    Claim History
+                                    <span class="badge bg-warning text-dark ms-2">@Member.TotalClaimRemain remaining</span>
+                                </h3>
+                            </div>
+                            <div class="section-body p-0">
+                                @if (Member.Claims == null || !Member.Claims.Any())
+                                {
+                                    <div class="empty-state">
+                                        <div class="empty-state-icon">
+                                            <i class="bi bi-file-earmark-x"></i>
+                                        </div>
+                                        <h6>No Claims Filed</h6>
+                                        <p class="text-muted small mb-0">No claim history available.</p>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-modern table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>Claim Name</th>
+                                                    <th>Type</th>
+                                                    <th>Date</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var claim in Member.Claims)
+                                                {
+                                                    @if (claim == null)
+                                                    {
+                                                        <tr><td colspan="3"><Spinner/></td></tr>
+                                                    }
+                                                    else
+                                                    {
+                                                        <ClaimItem Claim=@claim />
+                                                    }
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </EditForm>
+        }
     </div>
 </div>
-<hr />
-@if (Member == null)
-{
-    <Spinner/>
-}
-else
-{
-    <EditForm Model="@Member">
-        <DataAnnotationsValidator />
-
-        <MemberItem Member=@Member />
-        <div class="btn-group" role="group">
-            <button id="member-update"
-                    class="btn btn-primary"
-                    @onclick="@(() => UpdateMemberDetails(Member))"
-                    title="Update member"
-                    disabled="@isSubmitting">
-                Update
-            </button>
-            &nbsp;
-            <button id="member-delete"
-                    class="btn btn-danger"
-                    @onclick="@GoBack"
-                    title="Cancel member">
-                Cancel
-            </button>
-        </div>
-        <hr />
-
-        <div class="scrollable-content">
-            <div class="grid-container">
-                <div class="table-responsive">                    
-                    <h4 class="nav-link">Contribution history report: <span class="redTextOverride"><b>£@TotalCount</b></span></h4>
-                    <table class="table table-bordered table-hover">
-                        <thead class="thead-light">
-                            <tr class="table-info">
-                                <th>Campaign Name</th>
-                                <th>Campaign status</th>
-                                <th>Amount</th>
-                                <th>Payment Status</th>
-                                <th>Payment date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var contribution in Member.Memberships)
-                            {
-                                @if (contribution == null)
-                                {
-                                    <Spinner/>
-                                }
-                                else
-                                {
-                                    <MembershipItem Membership=@contribution />
-                                }
-                            }
-                        </tbody>
-                    </table>
-                </div>
-                <div class="table-responsive">
-                    <h4 class="nav-link">Claim history report: <span class="redTextOverride"><b>@Member.TotalClaimRemain claim remains</b></span></h4>
-                    <table class="table table-bordered table-hover">
-                        <thead class="thead-light">
-                            <tr class="table-warning">
-                                <th>Claim name</th>
-                                <th>Claim type</th>
-                                <th>Date claimed</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var claim in Member.Claims)
-                            {
-                                @if (claim == null)
-                                {
-                                    <Spinner/>
-                                }
-                                else
-                                {
-                                    <ClaimItem Claim=@claim />
-                                }
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-    </EditForm>
-}
 

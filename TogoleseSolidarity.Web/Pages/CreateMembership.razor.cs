@@ -261,7 +261,6 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         await JSRuntime.InvokeVoidAsync("history.back");
     }
 
-    // Replacement method implementation follows.
     private async Task ResetAsync()
     {
         // 1. Reset the contribution input model
@@ -290,7 +289,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
             Navigation.NavigateTo("/", forceLoad: false);
         }
     }
-
+    
     private bool SetEditMode()
     {
         Edit = Id != Guid.Empty;
@@ -306,21 +305,27 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         }
     }
 
+    protected string GetInitials(string? firstName, string? lastName)
+    {
+        var firstInitial = !string.IsNullOrEmpty(firstName) ? firstName[0].ToString().ToUpper() : "";
+        var lastInitial = !string.IsNullOrEmpty(lastName) ? lastName[0].ToString().ToUpper() : "";
+        return firstInitial + lastInitial;
+    }
+
     public void Dispose()
     {
         try
         {
+            if (!_cts.IsCancellationRequested)
+            {
+                _cts.Cancel();
+            }
+            _cts?.Dispose();
             AlertService.OnAlert -= HandleAlert;
         }
         catch
         {
             // ignore if already removed or disposed
-        }
-
-        if (!_cts.IsCancellationRequested)
-        {
-            _cts.Cancel();
-            _cts.Dispose();
         }
 
         GC.SuppressFinalize(this);

@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Components;
 using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
@@ -8,6 +9,7 @@ public class RegistrationModalComponent : ComponentBase
 {
     [Inject] public IAuthService AuthService { get; set; } = default!;
     [Inject] public NavigationManager NavigationManager { get; set; } = default!;
+    [Inject] public IValidator<MemberRegisterRequestModel> Validator { get; set; } = default!;
 
     [Parameter]
     public bool IsVisible { get; set; }
@@ -16,6 +18,12 @@ public class RegistrationModalComponent : ComponentBase
     public EventCallback<bool> IsVisibleChanged { get; set; }
     public bool IsBusy { get; set; }
     public string? ErrorMessage { get; set; }
+    public List<string> ValidationErrors { get; set; } = [];
+    
+    // Password visibility toggles
+    public bool ShowPassword { get; set; } = false;
+    public bool ShowConfirmPassword { get; set; } = false;
+    public int PasswordStrength { get; set; } = 0;
 
     public MemberRegisterRequestModel RegisterRequest { get; set; } = new MemberRegisterRequestModel
     {
@@ -27,6 +35,10 @@ public class RegistrationModalComponent : ComponentBase
     public Task Show()
     {
         ErrorMessage = null;
+        ValidationErrors.Clear();
+        ShowPassword = false;
+        ShowConfirmPassword = false;
+        PasswordStrength = 0;
         RegisterRequest = new MemberRegisterRequestModel
         {
             Email = string.Empty,
@@ -36,7 +48,7 @@ public class RegistrationModalComponent : ComponentBase
         IsVisible = true;
         return InvokeAsync(StateHasChanged);
     }
-
+    
     protected async Task OnCancelClicked()
     {
         IsVisible = false;
@@ -63,6 +75,7 @@ public class RegistrationModalComponent : ComponentBase
     public async Task HandleSubmitAsync()
     {
         ErrorMessage = null;
+        ValidationErrors.Clear();
         IsBusy = true;
 
         // Immediately update UI so submit button becomes disabled
@@ -70,6 +83,18 @@ public class RegistrationModalComponent : ComponentBase
 
         try
         {
+            // Validate the registration request using FluentValidation
+            var validationResult = await Validator.ValidateAsync(RegisterRequest);
+
+            if (!validationResult.IsValid)
+            {
+                ValidationErrors = validationResult.Errors
+                    .Select(e => e.ErrorMessage)
+                    .ToList();
+                ErrorMessage = "Please correct the validation errors below.";
+                return;
+            }
+
             var hasPassword = !string.IsNullOrWhiteSpace(RegisterRequest.Password);
             var hasPasswordConfirm = !string.IsNullOrWhiteSpace(RegisterRequest.PasswordConfirm);
 
@@ -79,6 +104,7 @@ public class RegistrationModalComponent : ComponentBase
                 if (!hasPassword || !hasPasswordConfirm || RegisterRequest.Password != RegisterRequest.PasswordConfirm)
                 {
                     ErrorMessage = "Passwords do not match.";
+                    ValidationErrors.Add("Passwords must match.");
                     return;
                 }
             }
@@ -141,12 +167,83 @@ public class RegistrationModalComponent : ComponentBase
         catch (Exception ex)
         {
             ErrorMessage = $"Registration failed: {ex.Message}";
+            ValidationErrors.Add(ex.Message);
         }
         finally
         {
             IsBusy = false;
             await InvokeAsync(StateHasChanged);
         }
+    }
+
+    protected void TogglePasswordVisibility()
+    {
+        ShowPassword = !ShowPassword;
+    }
+
+    protected void ToggleConfirmPasswordVisibility()
+    {
+        ShowConfirmPassword = !ShowConfirmPassword;
+    }
+
+    protected void OnPasswordInput(ChangeEventArgs e)
+    {
+        var password = e.Value?.ToString() ?? string.Empty;
+        RegisterRequest.Password = password;
+        PasswordStrength = CalculatePasswordStrength(password);
+    }
+
+    private int CalculatePasswordStrength(string password)
+    {
+        if (string.IsNullOrEmpty(password)) return 0;
+
+        int strength = 0;
+        if (password.Length >= 8) strength++;
+        if (password.Any(char.IsUpper)) strength++;
+        if (password.Any(char.IsLower)) strength++;
+        if (password.Any(char.IsDigit)) strength++;
+        if (password.Any(ch => !char.IsLetterOrDigit(ch))) strength++;
+
+        return strength;
+    }
+
+    protected string GetPasswordStrengthClass()
+    {
+        return PasswordStrength switch
+        {
+            1 => "bg-danger",
+            2 => "bg-warning",
+            3 => "bg-info",
+            4 => "bg-primary",
+            5 => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+
+    protected string GetPasswordStrengthText()
+    {
+        return PasswordStrength switch
+        {
+            1 => "Very Weak",
+            2 => "Weak",
+            3 => "Fair",
+            4 => "Strong",
+            5 => "Very Strong",
+            _ => ""
+        };
+    }
+
+    protected string GetPasswordStrengthTextClass()
+    {
+        return PasswordStrength switch
+        {
+            1 => "text-danger",
+            2 => "text-warning",
+            3 => "text-info",
+            4 => "text-primary",
+            5 => "text-success",
+            _ => "text-muted"
+        };
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

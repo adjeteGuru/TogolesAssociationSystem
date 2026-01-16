@@ -198,20 +198,39 @@ public class ReportComponent : ComponentBase, IDisposable
         showConfirmModal = false;
         confirmAction = null;
         confirmPurposeName = null;
-        _ = InvokeAsync(StateHasChanged);
+    }
+    
+    protected string GetCampaignDuration(CampaignReadDto campaign)
+    {
+        if (campaign == null) return "Unknown";
+        
+        var endDate = campaign.EndDate ?? DateTime.Now;
+        var duration = endDate - campaign.StartDate;
+        
+        if (duration.TotalDays < 1)
+        {
+            return "Less than a day";
+        }
+        else if (duration.TotalDays < 30)
+        {
+            return $"{(int)duration.TotalDays} day{(duration.TotalDays > 1 ? "s" : "")}";
+        }
+        else if (duration.TotalDays < 365)
+        {
+            var months = (int)(duration.TotalDays / 30);
+            return $"{months} month{(months > 1 ? "s" : "")}";
+        }
+        else
+        {
+            var years = (int)(duration.TotalDays / 365);
+            return $"{years} year{(years > 1 ? "s" : "")}";
+        }
     }
 
     public void Dispose()
     {
-        try
-        {
-            _cts.Cancel();
-            _cts.Dispose();
-        }
-        catch
-        {
-            // ignore cancellation errors
-        }
+        _cts.Cancel();
+        _cts.Dispose();
         GC.SuppressFinalize(this);
     }
 }

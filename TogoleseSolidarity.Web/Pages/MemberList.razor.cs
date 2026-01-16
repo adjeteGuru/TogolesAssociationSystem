@@ -350,6 +350,65 @@ public class MemberListComponent : ComponentBase, IDisposable
         Navigation.NavigateTo("/membercreate");
     }
 
+    protected string GetInitials(string? firstName, string? lastName)
+    {
+        var firstInitial = !string.IsNullOrEmpty(firstName) ? firstName[0].ToString().ToUpper() : "";
+        var lastInitial = !string.IsNullOrEmpty(lastName) ? lastName[0].ToString().ToUpper() : "";
+        return firstInitial + lastInitial;
+    }
+
+    protected string GetGenderClass(string? title)
+    {
+        if (string.IsNullOrEmpty(title)) return "bg-secondary bg-opacity-10 text-secondary";
+
+        var lowerTitle = title.ToLower();
+        if (lowerTitle == "mr" || lowerTitle == "dr")
+            return "bg-primary bg-opacity-10 text-primary";
+        else if (lowerTitle == "miss" || lowerTitle == "mrs" || lowerTitle == "ms")
+            return "bg-danger bg-opacity-10 text-danger";
+
+        return "bg-secondary bg-opacity-10 text-secondary";
+    }
+
+    protected string GetGenderBadgeClass(string? title)
+    {
+        if (string.IsNullOrEmpty(title)) return "";
+
+        var lowerTitle = title.ToLower();
+        if (lowerTitle == "mr" || lowerTitle == "dr")
+            return "gender-male";
+        else if (lowerTitle == "miss" || lowerTitle == "mrs" || lowerTitle == "ms")
+            return "gender-female";
+
+        return "";
+    }
+
+    protected string GetGenderIcon(string? title)
+    {
+        if (string.IsNullOrEmpty(title)) return "bi-person";
+
+        var lowerTitle = title.ToLower();
+        if (lowerTitle == "mr" || lowerTitle == "dr")
+            return "bi-gender-male";
+        else if (lowerTitle == "miss" || lowerTitle == "mrs" || lowerTitle == "ms")
+            return "bi-gender-female";
+
+        return "bi-person";
+    }
+
+    protected string GetGender(string? title)
+    {
+        if (string.IsNullOrEmpty(title)) return "Unknown";
+
+        var lowerTitle = title.ToLower();
+        if (lowerTitle == "mr" || lowerTitle == "dr")
+            return "Male";
+        else if (lowerTitle == "miss" || lowerTitle == "mrs" || lowerTitle == "ms")
+            return "Female";
+
+        return "Unknown";
+    }
+
     private void NavigateToAccessDenied()
     {
         // perform cleanup before navigating away to avoid memory leaks or dangling operations

@@ -236,6 +236,15 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         searchUnpaidLastName = string.Empty;
     }
 
+    protected int GetPaymentPercentage()
+    {
+        var totalMembers = (PaidMemberReads?.Count ?? 0) + (UnpaidMemberReads?.Count ?? 0);
+        if (totalMembers == 0) return 0;
+        
+        var paidCount = PaidMemberReads?.Count ?? 0;
+        return (int)Math.Round((double)paidCount / totalMembers * 100);
+    }
+
     public async ValueTask DisposeAsync()
     {
         _cts?.Cancel();

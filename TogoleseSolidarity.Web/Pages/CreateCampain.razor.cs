@@ -24,9 +24,9 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
     public List<MemberRead> Members { get; private set; } = new();
     public CampaignToAddDto ContributionPurposeToAdd { get; private set; } = new();
     protected string SearchedFullName { get; set; } = string.Empty;
-    public string AlertMessage { get; private set; } = string.Empty;
-    public bool IsAlertVisible { get; private set; }
-    public bool IsVisible { get; private set; }
+    public string AlertMessage { get; set; } = string.Empty;
+    public bool IsAlertVisible { get; set; }
+    public bool IsVisible { get; set; }
 
     private string? MemberFullName;
     private string? ErrorMessage;

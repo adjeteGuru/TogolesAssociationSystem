@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
+using TogoleseSolidarity.Core.Validations;
 using TogoleseSolidarity.Web;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
@@ -31,6 +33,9 @@ builder.Services.AddTransient<BrowserCredentialsHandler>();
 builder.Services.AddScoped<ITokenStore, TokenStore>();
 builder.Services.AddScoped<CustomAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<CustomAuthStateProvider>());
+//builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<MemberRegisterRequestValidator>();
+
 
 // Auth message handler that performs refresh + attaches bearer
 builder.Services.AddTransient<AuthMessageHandler>();
