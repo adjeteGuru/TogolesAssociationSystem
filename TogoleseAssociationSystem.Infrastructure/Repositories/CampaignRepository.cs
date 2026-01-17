@@ -19,7 +19,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
         var unpaidContributions = (campaign.Contributions ?? Enumerable.Empty<Contribution>())
             .Where(c => c.PaymentStatus != PaymentStatus.Paid)
             .ToList();
-      
+
         if (unpaidContributions.Count != 0)
         {
             foreach (var unpaid in unpaidContributions)
@@ -59,15 +59,12 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             }
         }
 
-            return true;
+        return true;
     }
 
     public async Task OpenNewCampaignAsync(Campaign contributionPurpose, string memberFullName)
     {
-        if (contributionPurpose == null)
-        {
-            throw new ArgumentNullException(nameof(contributionPurpose));
-        }
+        ArgumentNullException.ThrowIfNull(contributionPurpose);
 
         if (string.IsNullOrWhiteSpace(contributionPurpose.CampaignName))
             throw new ArgumentException("Purpose name must be provided on the contribution purpose.", nameof(contributionPurpose));
@@ -79,7 +76,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
         var purposeNameTrimmed = contributionPurpose.CampaignName.Trim();
         var memberFullNameTrimmed = memberFullName.Trim();
-        
+
         if (await CampaignExistsForMemberAsync(contributionPurpose.Id, memberFullNameTrimmed))
         {
             throw new InvalidOperationException("A purpose with the same name is already associated with the specified member.");
@@ -94,11 +91,12 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
         {
             CampaignName = purposeNameTrimmed,
             Description = contributionPurpose.Description,
+            Amount = contributionPurpose.Amount,
             StartDate = contributionPurpose.StartDate,
             EndDate = contributionPurpose.EndDate,
             ClaimType = contributionPurpose.ClaimType,
             Status = Status.Opened,
-            Contributions = new List<Contribution>()
+            Contributions = []
         };
 
         await dbContext.Campaigns.AddAsync(newContributionPurpose);
@@ -134,13 +132,6 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
     {
         return await dbContext.Campaigns
             .AnyAsync(p => p.Status == Status.Opened && p.CampaignName == purposeName);
-    }
-
-    private async Task<List<Guid>> GetAllMembersIds()
-    {
-        return await dbContext.Members
-            .Select(m => m.Id)
-            .ToListAsync();
     }
 
     public async Task<Campaign> GetCampaignByIdAsync(Guid purposeId)
@@ -184,7 +175,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             await SaveChangesAsync();
         }
     }
-    
+
     public async Task<bool> CampaignExistsForMemberAsync(Guid purposeId, string fullName)
     {
         if (purposeId == Guid.Empty || string.IsNullOrWhiteSpace(fullName))

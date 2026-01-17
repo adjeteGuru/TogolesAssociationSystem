@@ -145,6 +145,11 @@
         color: #2c3e50;
     }
 
+    .amount-input:read-only {
+        background-color: #e9ecef;
+        cursor: not-allowed;
+    }
+
     .campaign-card {
         border: 2px solid #e9ecef;
         border-radius: 8px;
@@ -362,13 +367,18 @@
                                 <InputSelect 
                                     id="campaign"
                                     class="form-select form-select-lg"
-                                    @bind-Value="ContributionToAdd.CampaignId">
+                                    @bind-Value="ContributionToAdd.CampaignId"
+                                    @onchange="OnCampaignSelected">
                                     <option value="">-- Select a Campaign --</option>
                                     @if (FilteredCampaigns != null)
                                     {
                                         @foreach (var campaign in FilteredCampaigns)
                                         {
-                                            <option value="@campaign.Id">@campaign.CampaignName</option>
+                                            <option value="@campaign.Id" class="text-danger">
+                                                @campaign.CampaignName - @($"Contribution amount to paid is £{campaign.Amount?.ToString("N2") ?? "0.00"}")
+                                            </option>
+
+
                                         }
                                     }
                                 </InputSelect>
@@ -377,6 +387,23 @@
                                     Choose the campaign for this contribution
                                 </div>
                             </div>
+
+                            @* Display Campaign Amount *@
+                            @if (SelectedCampaign != null)
+                            {
+                                <div class="col-12">
+                                    <div class="alert alert-info d-flex align-items-center" role="alert">
+                                        <i class="bi bi-info-circle-fill me-3 fs-4"></i>
+                                        <div>
+                                            <strong>Campaign Contribution Amount:</strong>
+                                            <span class="fs-5 ms-2">£@(SelectedCampaign.Amount?.ToString("N2") ?? "0.00")</span>
+                                            <div class="small mt-1">
+                                                This is the fixed contribution amount for <strong>@SelectedCampaign.CampaignName</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
                         </div>
                     </div>
 
@@ -406,7 +433,14 @@
                                 <ValidationMessage For="() => ContributionToAdd.Amount" />
                                 <div class="info-text">
                                     <i class="bi bi-info-circle"></i>
-                                    Enter the contribution amount in GBP
+                                    @if (SelectedCampaign != null)
+                                    {
+                                        <span>Amount automatically set from selected campaign</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Select a campaign to see the contribution amount</span>
+                                    }
                                 </div>
                             </div>
 

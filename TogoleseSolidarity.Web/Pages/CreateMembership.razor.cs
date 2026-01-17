@@ -57,6 +57,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
     public List<CampaignReadDto> Campaigns { get; set; } = new();
     public List<ClaimReadDto> Claims { get; set; } = new();
     public List<CampaignReadDto> FilteredCampaigns { get; set; } = new();
+    public CampaignReadDto? SelectedCampaign { get; set; }
 
     // Cancellation token management for async operations
     private readonly CancellationTokenSource _cts = new();
@@ -105,6 +106,8 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         }
         else
         {
+            // For non-edit mode, show all campaigns
+            FilteredCampaigns = Campaigns?.ToList() ?? new List<CampaignReadDto>();
             ContributionToAdd = new ContributionToAdd();
         }
     }
@@ -289,7 +292,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
             Navigation.NavigateTo("/", forceLoad: false);
         }
     }
-    
+
     private bool SetEditMode()
     {
         Edit = Id != Guid.Empty;
@@ -310,6 +313,31 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         var firstInitial = !string.IsNullOrEmpty(firstName) ? firstName[0].ToString().ToUpper() : "";
         var lastInitial = !string.IsNullOrEmpty(lastName) ? lastName[0].ToString().ToUpper() : "";
         return firstInitial + lastInitial;
+    }
+
+    public void OnCampaignSelected(ChangeEventArgs e)
+    {
+        if (Guid.TryParse(e.Value?.ToString(), out var campaignId))
+        {
+            SelectedCampaign = FilteredCampaigns?.FirstOrDefault(c => c.Id == campaignId);
+
+            // Automatically set the contribution amount from the selected campaign
+            if (SelectedCampaign != null && SelectedCampaign.Amount.HasValue)
+            {
+                ContributionToAdd.Amount = (long?)SelectedCampaign.Amount.Value;
+            }
+            else
+            {
+                ContributionToAdd.Amount = 0;
+            }
+        }
+        else
+        {
+            SelectedCampaign = null;
+            ContributionToAdd.Amount = 0;
+        }
+
+        StateHasChanged();
     }
 
     public void Dispose()

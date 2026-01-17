@@ -28,6 +28,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("CampaignName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -221,7 +224,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 12, 7, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 1, 17, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -243,7 +246,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 12, 7, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 1, 17, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -265,7 +268,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 12, 7, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 1, 17, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",

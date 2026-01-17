@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
 using System.Net.Http.Headers;
@@ -40,7 +39,7 @@ public class CampaignService(
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-               // HandleErrorResponse(httpResponse);
+                // HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to create campaign. Status Code: {StatusCode}", httpResponse.StatusCode);
                 alertService.ShowAlert("Campaign with the same name already exist.");
                 return null;
@@ -83,13 +82,13 @@ public class CampaignService(
             {
                 logger.LogInformation("No contribution purpose found.");
                 HandleErrorResponse(httpResponse);
-                return Enumerable.Empty<CampaignReadDto>();
+                return [];
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
             var data = JsonConvert.DeserializeObject<IEnumerable<CampaignReadDto>>(stringContent);
             logger.LogInformation("Contribution purposes successfully found.");
-            return data ?? Enumerable.Empty<CampaignReadDto>();
+            return data ?? [];
         }
         catch (Exception ex)
         {
@@ -156,7 +155,7 @@ public class CampaignService(
             if (!httpResponse.IsSuccessStatusCode)
             {
                 logger.LogWarning("Failed to update status for campaign with ID: {Id}. Status Code: {StatusCode}", purpose.Id, httpResponse.StatusCode);
-                HandleErrorResponse(httpResponse);               
+                HandleErrorResponse(httpResponse);
             }
             else
             {
@@ -297,5 +296,5 @@ public class CampaignService(
         {
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
         }
-    }   
+    }
 }

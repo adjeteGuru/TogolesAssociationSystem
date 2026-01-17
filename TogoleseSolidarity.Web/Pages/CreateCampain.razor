@@ -205,9 +205,9 @@
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" @onclick="() => IsAlertVisible = false"></button>
-                    @code {
+  @*                   @code {
     void CloseAlert() => IsAlertVisible = false;
-}
+} *@
                 </div>
             </div>
         }
@@ -309,6 +309,19 @@
                                     <i class="bi bi-info-circle"></i>
                                     Set to "Opened" to allow contributions
                                 </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="status" class="form-label">
+                                    <i class="bi bi-toggle-on"></i>
+                                    Amount
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputNumber 
+                                    id="amount"
+                                    class="form-control form-control-lg"
+                                    @bind-Value="ContributionPurposeToAdd.Amount"
+                                    placeholder="Enter the contribution amount..." />                                
                             </div>
                         </div>
                     </div>

@@ -28,9 +28,9 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
     public bool IsAlertVisible { get; set; }
     public bool IsVisible { get; set; }
 
-    private string? MemberFullName;
-    private string? ErrorMessage;
-    private string? SuccessMessage;
+    private readonly string? MemberFullName;
+    private readonly string? ErrorMessage;
+    private readonly string? SuccessMessage;
 
     protected bool IsSubmitting { get; private set; } = false;
 
@@ -109,7 +109,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
         catch (Exception ex)
         {
             Logger?.LogError(ex, "Failed to load members.");
-            Members = new List<MemberRead>();
+            Members = [];
             try
             {
                 AlertService?.ShowAlert("Unable to load members. Please try again later.");

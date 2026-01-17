@@ -5,12 +5,12 @@
     <td>@Member.FirstName</td>
     <td>@Member.LastName</td>
     <td>@Member.Telephone</td>
-    <td>
+    <td class="text-end">
         @if (Member.Memberships != null && Member.Memberships.Any())
         {
             @foreach (var membership in Member.Memberships)
             {
-                <div>@membership?.Amount</div>
+                <div>@($"£{membership?.Amount.ToString("N2") ?? "0.00"}")</div>
             }
         }
     </td>

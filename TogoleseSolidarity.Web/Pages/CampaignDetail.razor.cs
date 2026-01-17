@@ -33,7 +33,6 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     {
         PaidMemberReads = [];
         UnpaidMemberReads = [];
-        Campaign = new CampaignReadDto();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -46,7 +45,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         var ct = _cts.Token;
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
-        
+
         var isAdminClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
         if (!string.IsNullOrEmpty(isAdminClaim) && bool.TryParse(isAdminClaim, out var parsedFlag))
         {
@@ -68,7 +67,8 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
             // Compute lists (get both paid & unpaid from single helper)
             TotalCount = 0M;
-            var (paidMembers, unpaidMembers) = GetMembersByContributionForAGivenCampaign(allMembers, Id, accumulateTotal: true);
+            var campaignAmount = Campaign?.Amount ?? 0M;
+            var (paidMembers, unpaidMembers) = GetMembersByContributionForAGivenCampaign(allMembers, Id, campaignAmount, accumulateTotal: true);
 
             PaidMemberReads = paidMembers?.ToList() ?? [];
             UnpaidMemberReads = unpaidMembers?.ToList() ?? [];
@@ -84,7 +84,11 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         }
     }
 
-    private (IEnumerable<MemberRead> paidMembers, IEnumerable<MemberRead> unpaidMembers) GetMembersByContributionForAGivenCampaign(List<MemberRead> allMembers, Guid campaignId, bool accumulateTotal)
+    private (IEnumerable<MemberRead> paidMembers, IEnumerable<MemberRead> unpaidMembers) GetMembersByContributionForAGivenCampaign(
+        List<MemberRead> allMembers,
+        Guid campaignId,
+        decimal campaignAmount,
+        bool accumulateTotal)
     {
         if (allMembers == null || allMembers.Count == 0)
             return (Enumerable.Empty<MemberRead>(), Enumerable.Empty<MemberRead>());
@@ -127,13 +131,13 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                 continue;
             }
 
+            // For unpaid members, check if they have any unpaid entries
             var unpaidEntries = campaignMemberships
-                .Where(c => c != null
-                            && c.PaymentStatus == PaymentStatus.Unpaid
-                            && (c?.Amount ?? 0) == 0)
+                .Where(c => c != null && c.PaymentStatus == PaymentStatus.Unpaid)
                 .ToList() ?? [];
 
             // If the member has no entries for this campaign at all, create a synthetic unpaid entry
+            // with the campaign's expected contribution amount
             if (unpaidEntries.Count == 0)
             {
                 var syntheticUnpaid = new ContributionReadDto
@@ -141,11 +145,22 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                     Id = Guid.Empty,
                     CampaignId = campaignId,
                     CampaignName = null,
-                    Amount = 0,
+                    Amount = (long)campaignAmount, // Use campaign amount for unpaid members
                     MemberId = member.Id,
                     PaymentStatus = PaymentStatus.Unpaid
                 };
-                unpaidEntries = new List<ContributionReadDto?> { syntheticUnpaid };
+                unpaidEntries = [syntheticUnpaid];
+            }
+            else
+            {
+                // Update existing unpaid entries to show the expected campaign amount
+                foreach (var unpaidEntry in unpaidEntries)
+                {
+                    if (unpaidEntry != null && (unpaidEntry.Amount == 0 || unpaidEntry.Amount == null))
+                    {
+                        unpaidEntry.Amount = (long)campaignAmount;
+                    }
+                }
             }
 
             var unpaidMember = new MemberRead
@@ -155,14 +170,12 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
                 LastName = member.LastName,
                 Telephone = maskedTelephone,
                 Memberships = unpaidEntries,
-                Claims = member.Claims != null ? [.. member.Claims] : new List<ClaimReadDto?>()
+                Claims = member.Claims != null ? [.. member.Claims] : []
             };
             unpaidList.Add(unpaidMember);
 
-            if (accumulateTotal)
-            {
-                TotalCount += unpaidEntries.Sum(m => (decimal?)(m?.Amount ?? 0)) ?? 0M;
-            }
+            // Note: We don't accumulate unpaid amounts to the total collected
+            // as they haven't been paid yet
         }
 
         return (paidList, unpaidList);
@@ -193,7 +206,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
             await JSRuntime.InvokeVoidAsync("history.back");
         }
     }
-    
+
     // Search methods for Paid Members
     protected IEnumerable<MemberRead> GetFilteredPaidMembers()
     {
@@ -240,7 +253,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     {
         var totalMembers = (PaidMemberReads?.Count ?? 0) + (UnpaidMemberReads?.Count ?? 0);
         if (totalMembers == 0) return 0;
-        
+
         var paidCount = PaidMemberReads?.Count ?? 0;
         return (int)Math.Round((double)paidCount / totalMembers * 100);
     }

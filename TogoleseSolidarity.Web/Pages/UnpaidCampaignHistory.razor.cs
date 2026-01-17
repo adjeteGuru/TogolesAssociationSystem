@@ -61,6 +61,27 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         return camapign?.CampaignName ?? "Unknown";
     }
 
+    protected decimal? GetCampaignAmount(Guid campaignId)
+    {
+        var campaign = Campaigns.FirstOrDefault(cp => cp.Id == campaignId);
+        return campaign?.Amount ?? 0;
+    }
+
+    protected void ShowConfirmModalForMember(MemberRead member, Guid campaignKey)
+    {
+        if (!isAdminFromClaim)
+        {
+            Navigation.NavigateTo("/accessdenied", replace: true);
+            return;
+        }
+        
+        var campaignAmount = GetCampaignAmount(campaignKey);
+        amountInput = campaignAmount ?? 0;
+        confirmModalMember = member;
+        confirmModalCampaignKey = campaignKey;
+        showConfirmModal = true;
+    }
+
     protected IOrderedEnumerable<IGrouping<Guid, MemberRead>> GetGroupedMembersByUnpaidCampaign()
     {
         var unpaidCampaignIds = UnpaidContributionLogDtos.Select(u => u.CampaignId).Distinct();

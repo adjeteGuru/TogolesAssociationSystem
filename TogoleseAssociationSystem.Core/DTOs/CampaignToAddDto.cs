@@ -13,6 +13,8 @@ public class CampaignToAddDto
     [Required(ErrorMessage = "Description is required")]
     public string? Description { get; set; }
     public ClaimType ClaimType { get; set; }
+    [Required(ErrorMessage = "Amount is required")]
+    public decimal? Amount { get; set; }
     public DateTime? EndDate { get; set; }
     public Status Status { get; set; }
 
