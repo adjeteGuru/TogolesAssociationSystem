@@ -41,7 +41,7 @@ public class CampaignService(
             {
                 // HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to create campaign. Status Code: {StatusCode}", httpResponse.StatusCode);
-                alertService.ShowAlert("Campaign with the same name already exist.");
+                alertService.ShowAlert("A campaign with the same claim type already exists.");
                 return null;
             }
             //no need to read because endpoint id not return

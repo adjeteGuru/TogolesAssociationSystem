@@ -27,7 +27,7 @@ public class AuthService : IAuthService
     public async Task<bool> Login(MemberLoginRequest loginRequest)
     {
         var res = await _http.PostAsJsonAsync("api/authentication/login",
-            new { Email = loginRequest.Email, Password = loginRequest.Password });
+            new { loginRequest.Email, loginRequest.Password });
 
         if (!res.IsSuccessStatusCode) return false;
 
