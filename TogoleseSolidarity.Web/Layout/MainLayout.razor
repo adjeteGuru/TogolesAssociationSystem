@@ -7,9 +7,27 @@
     <NavMenu />
 </header>
 
-<div class="container">
-    @Body
-</div>
+<main class="main-content">
+    <div class="container">
+        @Body
+    </div>
+</main>
 
-<br />
-<FooterMenu/>
+<footer class="footer mt-auto py-3 bg-light">
+    <div class="container text-center">
+        <FooterMenu />
+        <small class="text-muted">© 2023 Togolese Association System. All rights reserved.</small>
+    </div>
+</footer>
+
+<style>
+    .main-content {
+        min-height: calc(100vh - 120px); /* Adjust based on header and footer height */
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+
+    .footer {
+        border-top: 1px solid #e9ecef;
+    }
+</style>
