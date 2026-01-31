@@ -8,22 +8,21 @@
                 <NotAuthorized>
                     @if (context.User.Identity?.IsAuthenticated != true)
                     {
-                        <p role="alert"><b>Please click the ‘Log in’ button and sign in to access this resource, or click the ‘Sign Up’ button to create an account.</b></p>
+                        <p role="alert"><b>Please log in to access this resource, or sign up to create an account.</b></p>
                     }
                     else
                     {
-                        <AccessDenied/>
+                        <AccessDenied />
                     }
                 </NotAuthorized>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="@routeData" Selector="h1" />
         </Found>
         <NotFound>
-            <PageTitle>Not found</PageTitle>
+            <PageTitle>Not Found</PageTitle>
             <LayoutView Layout="@typeof(MainLayout)">
-                <p role="alert"><b>Please click the ‘Log in’ button and sign in to access this resource, or click the ‘Sign Up’ button to create an account.</b></p>
+                <p role="alert"><b>Please log in to access any resource, or sign up to create an account.</b></p>
             </LayoutView>
         </NotFound>
     </Router>
 </CascadingAuthenticationState>
-

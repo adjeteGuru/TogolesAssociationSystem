@@ -19,6 +19,12 @@
     transition: opacity .2s linear, visibility 0.2s, width 2s ease-in;
 }
 
+@media (max-width: 768px) {
+    .navbar-collapse {
+        display: none !important;
+    }
+}
+
     .screen-darken.active {
         z-index: 10;
         transition: opacity .3s ease, width 0s;
@@ -58,4 +64,28 @@
         .mobile-offcanvas .container, .mobile-offcanvas .container-fluid {
             display: block;
         }
+}
+
+.nav-link {
+    color: #007bff; /* Ensure links are visible */
+    text-decoration: none;
+}
+
+.nav-link:hover {
+    color: #0056b3; /* Add hover effect for better UX */
+}
+
+.navbar-nav .nav-item .nav-link {
+    font-weight: bold; /* Ensure the "Sign In" button is bold */
+}
+
+.navbar-nav .nav-item .nav-link[role="button"] {
+    background-color: #f8f9fa; /* Add a background color for visibility */
+    border: 1px solid #007bff; /* Add a border for emphasis */
+    border-radius: 5px;
+    padding: 5px 10px;
+}
+
+.navbar-nav .nav-item .nav-link[role="button"]:hover {
+    background-color: #e2e6ea; /* Hover effect for the button */
 }
