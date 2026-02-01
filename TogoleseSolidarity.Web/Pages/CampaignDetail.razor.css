@@ -4,7 +4,7 @@ table {
 }
 
 th, td {
-    text-align: center; /* Center-align all headers and cells */
+    text-align: center;
     padding: 10px;
 }
 

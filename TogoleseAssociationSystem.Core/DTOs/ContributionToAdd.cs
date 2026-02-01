@@ -12,8 +12,6 @@ public class ContributionToAdd
     [Required(ErrorMessage = "Amount is required.")]
     public long? Amount { get; set; }
     public string? Currency { get; set; } = "GBP";
-
-    [Required(ErrorMessage = "Date of Contribution is required.")]
     public DateTime? DateOfContribution { get; set; }
     public Guid MemberId { get; set; }
 

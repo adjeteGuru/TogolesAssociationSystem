@@ -54,9 +54,9 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected bool isSubmitting = false;
 
-    public List<CampaignReadDto> Campaigns { get; set; } = new();
-    public List<ClaimReadDto> Claims { get; set; } = new();
-    public List<CampaignReadDto> FilteredCampaigns { get; set; } = new();
+    public List<CampaignReadDto> Campaigns { get; set; } = [];
+    public List<ClaimReadDto> Claims { get; set; } = [];
+    public List<CampaignReadDto> FilteredCampaigns { get; set; } = [];
     public CampaignReadDto? SelectedCampaign { get; set; }
 
     // Cancellation token management for async operations
@@ -70,15 +70,19 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         try
         {
             var campaigns = await CampaignService.GetAllOpenedCampaignsAsync();
-            Campaigns = campaigns?.ToList() ?? new List<CampaignReadDto>();
+            Campaigns = campaigns?.ToList() ?? [];
             var claims = await ClaimService.GetClaimsAsync();
-            Claims = claims?.ToList() ?? new List<ClaimReadDto>();
+            Claims = claims?.ToList() ?? [];
         }
         catch
         {
-            Campaigns = new List<CampaignReadDto>();
+            Campaigns = [];
         }
 
+        if (ContributionToAdd.DateOfContribution == default)
+        {
+            ContributionToAdd.DateOfContribution = DateTime.Today;
+        }
         ContributionToAdd ??= new ContributionToAdd();
     }
 
@@ -101,7 +105,9 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
                     Member = null;
                 }
             }
-            FilteredCampaigns = FilteredAndRemoveCampaignNameMatchingMemberClaimNameAsync() ?? new List<CampaignReadDto>();
+
+            // Filter campaigns to exclude those already paid for by the member
+            FilteredCampaigns = FilteredAndRemoveCampaignsAlreadyPaidFor() ?? new List<CampaignReadDto>();
             SetCurrentMemberToContributeDetails();
         }
         else
@@ -112,29 +118,24 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         }
     }
 
-    protected List<CampaignReadDto> FilteredAndRemoveCampaignNameMatchingMemberClaimNameAsync()
+    protected List<CampaignReadDto> FilteredAndRemoveCampaignsAlreadyPaidFor()
     {
         var campaigns = Campaigns?.ToList() ?? new List<CampaignReadDto>();
 
-        // If there's no member or no member claims, nothing to remove
-        if (Member?.Claims == null || Member.Claims.Count == 0)
+        // If there's no member or no memberships, return all campaigns
+        if (Member?.Memberships == null || Member.Memberships.Count == 0)
             return campaigns;
 
-        // Build a set of claim names that the member already has (case-insensitive)
-        var memberClaimNames = new HashSet<string>(
-            Member.Claims
-                .Where(c => c?.Name is not null && !string.IsNullOrWhiteSpace(c.Name))
-                .Select(c => c!.Name!.Trim()),
-            StringComparer.OrdinalIgnoreCase
+        // Build a set of campaign IDs that the member has already paid for
+        var paidCampaignIds = new HashSet<Guid>(
+            Member.Memberships
+                .Where(m => m != null && m.PaymentStatus == PaymentStatus.Paid)
+                .Select(m => m.CampaignId)
         );
 
-        if (memberClaimNames.Count == 0)
-            return campaigns;
-
-        // Return campaigns that do NOT match any of the member's claim names
+        // Return campaigns that are not in the paid list
         var filtered = campaigns
-            .Where(c => string.IsNullOrWhiteSpace(c?.CampaignName) ||
-                        !memberClaimNames.Contains(c.CampaignName.Trim()))
+            .Where(c => c != null && !paidCampaignIds.Contains(c.Id))
             .ToList();
 
         return filtered;

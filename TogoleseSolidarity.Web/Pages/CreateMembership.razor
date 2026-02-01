@@ -448,13 +448,11 @@
                                 <label for="dateOfContribution" class="form-label">
                                     <i class="bi bi-calendar-check"></i>
                                     Date of Contribution
-                                    <span class="required-asterisk">*</span>
                                 </label>
                                 <InputDate 
                                     id="dateOfContribution"
                                     class="form-control form-control-lg"
-                                    @bind-Value="ContributionToAdd.DateOfContribution" />
-                                <ValidationMessage For="() => ContributionToAdd.DateOfContribution" />
+                                    @bind-Value="ContributionToAdd.DateOfContribution" />                                
                                 <div class="info-text">
                                     <i class="bi bi-info-circle"></i>
                                     When was this contribution made?
