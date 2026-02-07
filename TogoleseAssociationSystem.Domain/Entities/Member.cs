@@ -26,7 +26,7 @@ public class Member : BaseEntity
 
     [MaxLength(50)]
     public string? City { get; set; }
-    public DateTime? DateOfBirth { get; set; }
+    //public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsEligibleToClaim { get; set; } = true;
     public bool IsAdmin { get; set; } = false;

@@ -141,9 +141,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<DateTime?>("DateOfBirth")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("Email")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -216,7 +213,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             Id = new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
-                            DateOfBirth = new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "brandan@mail.com",
                             FailedLoginAttempts = 0,
                             FirstName = "John",
@@ -224,7 +220,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2026, 1, 17, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -238,7 +234,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             Id = new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
-                            DateOfBirth = new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "john@mail.com",
                             FailedLoginAttempts = 0,
                             FirstName = "Brenda",
@@ -246,7 +241,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2026, 1, 17, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -260,7 +255,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             Id = new Guid("d050288a-90f0-4066-a266-aff20730d1c9"),
                             Address = "5 Batman garden",
                             City = "Nottingham",
-                            DateOfBirth = new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "jenny@mail.com",
                             FailedLoginAttempts = 0,
                             FirstName = "Smith",
@@ -268,7 +262,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2026, 1, 17, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",

@@ -85,11 +85,11 @@ namespace TogoleseSolidarity.IntegrationTests.Helpers
                 Telephone = member.Telephone,
                 IsActive = member.IsActive,
                 IsChair = member.IsEligibleToClaim,
-                DateOfBirth = member.DateOfBirth,
+                //DateOfBirth = member.DateOfBirth,
                 NextOfKin = member.NextOfKin,
                 Title = member.Title,
                 Relationship = member.Relationship,
-                MembershipDate = member.DateOfBirth,
+                MembershipDate = member.MembershipDate,
                 //PhotoUrl = member.PhotoUrl
             });
 
