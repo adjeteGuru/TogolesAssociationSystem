@@ -1,0 +1,18 @@
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: center;
+    padding: 10px;
+}
+
+th:nth-child(4), td:nth-child(4) { /* Specifically target the "Amount" column */
+    text-align: center; /* Center-align the "Amount" column */
+    width: 15%; /* Adjust width for better spacing */
+}
+
+td {
+    padding: 10px;
+}

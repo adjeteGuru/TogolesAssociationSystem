@@ -1,0 +1,463 @@
+﻿@page "/campaincreate"
+@inherits CreateCampainComponent
+
+<PageTitle>Create New Campaign</PageTitle>
+
+<style>
+    .create-campaign-container {
+        background: #f8f9fa;
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    .form-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .form-section {
+        padding: 2rem;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .form-section:last-child {
+        border-bottom: none;
+    }
+
+    .section-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title i {
+        font-size: 1.5rem;
+        color: #667eea;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .form-label i {
+        color: #6c757d;
+    }
+
+    .required-asterisk {
+        color: #dc3545;
+        margin-left: 0.25rem;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .search-box-container {
+        position: relative;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+        pointer-events: none;
+    }
+
+    .search-input {
+        padding-left: 2.5rem;
+    }
+
+    .member-select {
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .form-actions {
+        padding: 2rem;
+        background: #f8f9fa;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .btn-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-gradient:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+
+    .btn-gradient:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .success-alert {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        animation: slideDown 0.3s ease;
+    }
+
+    @@keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .date-input-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .date-input-group input {
+        flex: 1;
+    }
+
+    .info-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .validation-message {
+        color: #dc3545;
+        font-size: 0.875rem;
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    @@media (max-width: 768px) {
+        .form-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .form-actions button {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="create-campaign-container">
+    <div class="container">
+        @* Success Alert *@
+        @if (IsAlertVisible)
+        {
+            <div class="success-alert mb-4">
+                <div class="d-flex align-items-start justify-content-between">
+                    <div class="d-flex align-items-start gap-3">
+                        <i class="bi bi-check-circle-fill fs-1"></i>
+                        <div>
+                            <h5 class="mb-2">Campaign Created Successfully!</h5>
+                            <p class="mb-3 opacity-75">@AlertMessage</p>
+                            <button class="btn btn-light" @onclick="GoBackToHome">
+                                <i class="bi bi-house-door me-2"></i>Go to Home
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => IsAlertVisible = false"></button>
+  @*                   @code {
+    void CloseAlert() => IsAlertVisible = false;
+} *@
+                </div>
+            </div>
+        }
+
+        @* Page Header *@
+        <div class="page-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="bi bi-megaphone-fill me-2"></i>Create New Campaign
+                    </h1>
+                    <p class="mb-0 opacity-75">
+                        Set up a new contribution campaign to collect funds from members
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @* Campaign Form *@
+        @if (ContributionPurposeToAdd != null)
+        {
+            <EditForm Model="@ContributionPurposeToAdd" OnValidSubmit="@Submit">
+                <DataAnnotationsValidator />
+
+                <div class="form-card">
+                    @* Basic Information Section *@
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="bi bi-info-circle-fill"></i>
+                            Campaign Information
+                        </h3>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">
+                                    <i class="bi bi-megaphone"></i>
+                                    Campaign Name
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputText 
+                                    id="name"
+                                    class="form-control form-control-lg"
+                                    @bind-Value="ContributionPurposeToAdd.CampaignName"
+                                    placeholder="Enter campaign name..." />
+                                <ValidationMessage For="@(() => ContributionPurposeToAdd.CampaignName)" class="validation-message" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="claimType" class="form-label">
+                                    <i class="bi bi-tag"></i>
+                                    Claim Type
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputSelect id="claimType" class="form-select form-select-lg" @bind-Value="ContributionPurposeToAdd.ClaimType">
+                                    <option value="">-- Select Claim Type --</option>
+                                    @foreach (var value in Enum.GetValues(typeof(ClaimType)))
+                                    {
+                                        <option value="@value">@value</option>
+                                    }
+                                </InputSelect>
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    Select the type of claim this campaign supports
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="desc" class="form-label">
+                                    <i class="bi bi-text-paragraph"></i>
+                                    Campaign Description
+                                </label>
+                                <InputTextArea 
+                                    id="desc"
+                                    class="form-control"
+                                    rows="4"
+                                    @bind-Value="ContributionPurposeToAdd.Description"
+                                    placeholder="Provide a detailed description of the campaign purpose..." />
+                                <ValidationMessage For="@(() => ContributionPurposeToAdd.Description)" class="validation-message" />
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    Help members understand the purpose and goals of this campaign
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="status" class="form-label">
+                                    <i class="bi bi-toggle-on"></i>
+                                    Campaign Status
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputSelect id="status" class="form-select form-select-lg" @bind-Value="ContributionPurposeToAdd.Status">
+                                    <option value="">-- Select Status --</option>
+                                    @foreach (var value in Enum.GetValues(typeof(Status)))
+                                    {
+                                        <option value="@value">@value</option>
+                                    }
+                                </InputSelect>
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    Set to "Opened" to allow contributions
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="status" class="form-label">
+                                    <i class="bi bi-toggle-on"></i>
+                                    Amount
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputNumber 
+                                    id="amount"
+                                    class="form-control form-control-lg"
+                                    @bind-Value="ContributionPurposeToAdd.Amount"
+                                    placeholder="Enter the contribution amount..." />                                
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Member Assignment Section *@
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="bi bi-person-check-fill"></i>
+                            Member Assignment
+                        </h3>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="memberSearch" class="form-label">
+                                    <i class="bi bi-search"></i>
+                                    Search Member
+                                </label>
+                                <div class="search-box-container">
+                                    <i class="bi bi-search search-icon"></i>
+                                    <InputText 
+                                        id="memberSearch"
+                                        placeholder="Type member name to search..."
+                                        @bind-Value="SearchedFullName"
+                                        class="form-control form-control-lg search-input" />
+                                </div>
+                                <div class="info-text">
+                                    <i class="bi bi-lightbulb"></i>
+                                    Start typing to filter members by name
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="memberFullName" class="form-label">
+                                    <i class="bi bi-person"></i>
+                                    Select Member
+                                </label>
+                                @if (FilteredMembers != null && FilteredMembers.Any())
+                                {
+                                    <InputSelect 
+                                        id="memberFullName"
+                                        class="form-select form-select-lg member-select"
+                                        @bind-Value="ContributionPurposeToAdd.FullName">
+                                        <option value="">-- Select a member --</option>
+                                        @foreach (var member in FilteredMembers)
+                                        {
+                                            <option value="@member.FullName">@member.FullName</option>
+                                        }
+                                    </InputSelect>
+                                }
+                                else
+                                {
+                                    <div class="form-control form-control-lg d-flex align-items-center text-muted">
+                                        <i class="bi bi-inbox me-2"></i>
+                                        <em>No members found. Try adjusting your search.</em>
+                                    </div>
+                                }
+                                <ValidationMessage For="@(() => ContributionPurposeToAdd.FullName)" class="validation-message" />
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Date Settings Section *@
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="bi bi-calendar-range-fill"></i>
+                            Campaign Duration
+                        </h3>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="startDate" class="form-label">
+                                    <i class="bi bi-calendar-check"></i>
+                                    Start Date
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <div class="date-input-group">
+                                    <InputDate 
+                                        id="startDate"
+                                        class="form-control form-control-lg"
+                                        @bind-Value="ContributionPurposeToAdd.StartDate" />
+                                </div>
+                                <ValidationMessage For="@(() => ContributionPurposeToAdd.StartDate)" class="validation-message" />
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    When should the campaign begin accepting contributions?
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="endDate" class="form-label">
+                                    <i class="bi bi-calendar-x"></i>
+                                    End Date
+                                </label>
+                                <div class="date-input-group">
+                                    <InputDate 
+                                        id="endDate"
+                                        class="form-control form-control-lg"
+                                        @bind-Value="ContributionPurposeToAdd.EndDate" />
+                                </div>
+                                <ValidationMessage For="@(() => ContributionPurposeToAdd.EndDate)" class="validation-message" />
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    Optional: Leave blank for an ongoing campaign
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Form Actions *@
+                    <div class="form-actions">
+                        <button 
+                            type="button"
+                            class="btn btn-outline-secondary btn-lg"
+                            @onclick="@NavigateToHome"
+                            disabled="@IsSubmitting">
+                            <i class="bi bi-x-circle me-2"></i>Cancel
+                        </button>
+
+                        <button 
+                            type="submit"
+                            class="btn btn-gradient btn-lg"
+                            disabled="@IsSubmitting">
+                            @if (IsSubmitting)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Creating Campaign...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-check-circle me-2"></i>
+                                <span>Create Campaign</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+        }
+    </div>
+</div>

@@ -1,0 +1,32 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using TogoleseSolidarity.Core.Auth
+@inherits LayoutComponentBase
+
+<header>
+    <NavMenu />
+</header>
+
+<main class="main-content">
+    <div class="container">
+        @Body
+    </div>
+</main>
+
+<footer class="footer mt-auto py-3 bg-light">
+    <div class="container text-center">
+        <FooterMenu />
+        <small class="text-muted">© 2026 Togo Diaspora Solidarite. All rights reserved.</small>
+    </div>
+</footer>
+
+<style>
+    .main-content {
+        min-height: calc(100vh - 120px);
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+    }
+
+    .footer {
+        border-top: 1px solid #e9ecef;
+    }
+</style>

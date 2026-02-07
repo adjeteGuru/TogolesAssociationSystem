@@ -28,6 +28,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("CampaignName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -138,12 +141,12 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<DateTime?>("DateOfBirth")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("Email")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("FailedLoginAttempts")
+                        .HasColumnType("int");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -164,6 +167,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<DateTime?>("LockoutEnd")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("MembershipDate")
                         .HasColumnType("datetime2");
 
@@ -174,6 +180,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<string>("NextOfKinContact")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Postcode")
                         .HasMaxLength(20)
@@ -204,14 +213,14 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             Id = new Guid("f854fea5-35bd-4db4-9dc7-175b92e0cdc8"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
-                            DateOfBirth = new DateTime(2000, 1, 31, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "brandan@mail.com",
+                            FailedLoginAttempts = 0,
                             FirstName = "John",
                             IsActive = true,
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2025, 10, 12, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -225,14 +234,14 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             Id = new Guid("6451870a-f428-48b4-a839-1635b8cfd98a"),
                             Address = "34 Bentley road",
                             City = "Birmingham",
-                            DateOfBirth = new DateTime(1980, 11, 20, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "john@mail.com",
+                            FailedLoginAttempts = 0,
                             FirstName = "Brenda",
                             IsActive = true,
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2025, 10, 12, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -246,14 +255,14 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             Id = new Guid("d050288a-90f0-4066-a266-aff20730d1c9"),
                             Address = "5 Batman garden",
                             City = "Nottingham",
-                            DateOfBirth = new DateTime(1970, 7, 30, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             Email = "jenny@mail.com",
+                            FailedLoginAttempts = 0,
                             FirstName = "Smith",
                             IsActive = true,
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2025, 10, 12, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
@@ -262,6 +271,36 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             Title = "Mr",
                             TotalClaimRemain = 2
                         });
+                });
+
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Revoked")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RefreshTokens");
                 });
 
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.UnpaidContributionLog", b =>

@@ -1,17 +1,32 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.Infrastructure.Repositories;
 
-public class MemberRepository(AppDbContext dbContext) : IMemberRepository
+public class MemberRepository(
+    AppDbContext dbContext, 
+    IConfiguration configuration,
+    IOptions<AzureAdSettings> authOptions) : IMemberRepository
 {
-    public async Task CreateMember(Member member)
+    private string GetJwtSecret()
+    {
+        return configuration["JwtSecret"] 
+            ?? configuration["Authentication:SecretForKey"]
+            ?? throw new InvalidOperationException("JWT secret not configured");
+    }
+
+    public async Task<(string, DateTime)> CreateMember(Member member)
     {
         if (member is null)
         {
-            return;
+            return default;
         }
 
         try
@@ -19,6 +34,38 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
             await dbContext.Members.AddAsync(member);
 
             await SaveChangesAsync();
+
+            var created = await GetMemberByEmail(member.Email);
+            if (created != null)
+            {
+                var userId = created.Id;
+                var secretValue = GetJwtSecret();
+                
+                var claims = new List<System.Security.Claims.Claim>
+                {
+                    new(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                    new("email", created.Email ?? string.Empty),
+                    new("registration", "true") // signal this token is for registration flow only
+                };
+                var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));
+                var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
+
+                var expires = DateTime.UtcNow.AddMinutes(15); // short-lived
+
+                var jwt = new JwtSecurityToken(
+                    issuer: authOptions.Value.Issuer,
+                    audience: authOptions.Value.Audience,
+                    claims: claims,
+                    notBefore: DateTime.UtcNow,
+                    expires: expires,
+                    signingCredentials: signingCredentials);
+
+                var registrationToken = new JwtSecurityTokenHandler().WriteToken(jwt);
+
+                return (registrationToken, expires);
+            }
+
+            return default;
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -130,7 +177,7 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync() ?? new Member();
     }
-    
+
     public async Task<Guid?> GetMemberIdByDetailsAsync(string? firstName, string? lastName, string? email = null)
     {
         Member? member = null;
@@ -139,15 +186,6 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         {
             member = await dbContext.Members
                 .Where(x => x.Email != null && x.Email.ToLower() == email.ToLower())
-                .FirstOrDefaultAsync();
-        }
-
-        if (member == null && !string.IsNullOrWhiteSpace(firstName) && !string.IsNullOrWhiteSpace(lastName))
-        {
-            member = await dbContext.Members
-                .Where(x => x.FirstName != null && x.LastName != null &&
-                            x.FirstName.ToLower() == firstName.ToLower() &&
-                            x.LastName.ToLower() == lastName.ToLower())
                 .FirstOrDefaultAsync();
         }
 
@@ -165,33 +203,22 @@ public class MemberRepository(AppDbContext dbContext) : IMemberRepository
         return dbContext.Members.Any(x => x.Id == member.Id && x.IsEligibleToClaim);
     }
 
-//    public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
-//    {
-//        if (contribution == null || contribution.Id == Guid.Empty)
-//        {
-//            return;
-//        }
+    public async Task<bool> CheckMemberExists(string email)
+    {
+        return await dbContext.Members.AnyAsync(x => x.Email == email);
+    }
 
-//        var member = await dbContext.Members
-//            .Include(m => m.Memberships)
-//            .FirstOrDefaultAsync(m => m.Id == contribution.MemberId);
-
-//        if (member?.Memberships == null)
-//        {
-//            return;
-//        }
-
-//        var membershipContribution = member.Memberships.FirstOrDefault(mc => mc != null && mc.Id == contribution.Id);
-//        if (membershipContribution == null)
-//        {
-//            return;
-//        }
-
-//        //membershipContribution.PaymentStatus = contribution.PaymentStatus;
-//        //membershipContribution.Amount = contribution.Amount;
-
-//       // dbContext.MembershipContributions.Update(membershipContribution);
-//        dbContext.Members.Update(member);
-//        await SaveChangesAsync();
-//    }
+    public async Task<int> CountMembersAsync(String? filter)
+    {
+        var collection = dbContext.Members
+            .Where(m => m.IsActive && m.Claims.All(c => c.ClaimType != ClaimType.Death)) as IQueryable<Member>;
+        if (!string.IsNullOrWhiteSpace(filter))
+        {
+            var sanitizedFilter = filter.Trim().Replace("'", "''");
+            collection = collection
+                .Where(member => member.LastName != null && member.LastName.ToLower()
+                .Contains(sanitizedFilter.ToLower()));
+        }
+        return await collection.CountAsync();
+    }
 }

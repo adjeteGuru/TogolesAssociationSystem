@@ -1,0 +1,501 @@
+﻿@page "/membershipcreate/{id:guid}/edit"
+@page "/membershipcreate"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inherits CreateMembershipComponent
+
+<PageTitle>Make Contribution Payment</PageTitle>
+
+<style>
+    .contribution-container {
+        background: #f8f9fa;
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .form-wizard {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .wizard-steps {
+        display: flex;
+        background: linear-gradient(90deg, #f8f9fa 0%, #ffffff 100%);
+        padding: 1.5rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .wizard-step {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e9ecef;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+    }
+
+    .wizard-step.active .step-number {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+    }
+
+    .step-label {
+        font-weight: 600;
+        color: #6c757d;
+    }
+
+    .wizard-step.active .step-label {
+        color: #10b981;
+    }
+
+    .form-section {
+        padding: 2rem;
+    }
+
+    .section-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title i {
+        font-size: 1.5rem;
+        color: #10b981;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .required-asterisk {
+        color: #dc3545;
+    }
+
+    .member-info-card {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+    }
+
+    .member-avatar-large {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: white;
+        color: #10b981;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        border: 3px solid rgba(255,255,255,0.3);
+    }
+
+    .amount-input-group {
+        position: relative;
+    }
+
+    .currency-symbol {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #10b981;
+        pointer-events: none;
+    }
+
+    .amount-input {
+        padding-left: 3rem;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .amount-input:read-only {
+        background-color: #e9ecef;
+        cursor: not-allowed;
+    }
+
+    .campaign-card {
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .campaign-card:hover {
+        border-color: #10b981;
+        background: #f0fdf4;
+    }
+
+    .campaign-card.selected {
+        border-color: #10b981;
+        background: #f0fdf4;
+    }
+
+    .form-actions {
+        padding: 2rem;
+        background: #f8f9fa;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .btn-success-gradient {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border: none;
+        color: white;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-success-gradient:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        color: white;
+    }
+
+    .info-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .success-alert {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        animation: slideDown 0.3s ease;
+    }
+
+    @@keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .wizard-steps {
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-actions {
+            flex-direction: column;
+        }
+
+        .form-actions button {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="contribution-container">
+    <div class="container">
+        @* Success Alert *@
+        @if (IsAlertVisible)
+        {
+            <div class="success-alert mb-4">
+                <div class="d-flex align-items-start justify-content-between">
+                    <div class="d-flex align-items-start gap-3">
+                        <i class="bi bi-check-circle-fill fs-1"></i>
+                        <div>
+                            <h5 class="mb-2">Payment Processed Successfully!</h5>
+                            <p class="mb-3 opacity-75">@AlertMessage</p>
+                            <button class="btn btn-light" @onclick="NavigateToHome">
+                                <i class="bi bi-house-door me-2"></i>Go to Home
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => IsAlertVisible = false"></button>
+                </div>
+            </div>
+        }
+
+        @* Page Header *@
+        <div class="page-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="bi bi-cash-coin me-2"></i>Make Contribution Payment
+                    </h1>
+                    <p class="mb-0 opacity-75">
+                        Process a contribution payment for a campaign
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @* Payment Form *@
+        @if (ContributionToAdd != null)
+        {
+            <EditForm Model="@ContributionToAdd" OnValidSubmit="Submit">
+                <DataAnnotationsValidator />
+
+                <div class="form-wizard">
+                    @* Wizard Steps *@
+                    <div class="wizard-steps">
+                        <div class="wizard-step active">
+                            <div class="step-number">1</div>
+                            <div class="step-label">Member Info</div>
+                        </div>
+                        <div class="wizard-step active">
+                            <div class="step-number">2</div>
+                            <div class="step-label">Campaign</div>
+                        </div>
+                        <div class="wizard-step active">
+                            <div class="step-number">3</div>
+                            <div class="step-label">Payment</div>
+                        </div>
+                    </div>
+
+                    @* Member Information *@
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="bi bi-person-circle"></i>
+                            Member Information
+                        </h3>
+
+                        <div class="member-info-card">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="member-avatar-large">
+                                    @GetInitials(ContributionToAdd.MemberFirstName, ContributionToAdd.MemberLastName)
+                                </div>
+                                <div>
+                                    <h5 class="mb-1">@ContributionToAdd.MemberFirstName @ContributionToAdd.MemberLastName</h5>
+                                    <p class="mb-0 opacity-75">Contributing Member</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="firstname" class="form-label">
+                                    <i class="bi bi-person"></i>
+                                    First Name
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputText 
+                                    id="firstname"
+                                    class="form-control form-control-lg"
+                                    @bind-Value="ContributionToAdd.MemberFirstName"
+                                    disabled="@Edit"
+                                    placeholder="Member first name" />
+                                <ValidationMessage For="() => ContributionToAdd.MemberFirstName" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="lastname" class="form-label">
+                                    <i class="bi bi-person"></i>
+                                    Last Name
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputText 
+                                    id="lastname"
+                                    class="form-control form-control-lg"
+                                    @bind-Value="ContributionToAdd.MemberLastName"
+                                    disabled="@Edit"
+                                    placeholder="Member last name" />
+                                <ValidationMessage For="() => ContributionToAdd.MemberLastName" />
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Campaign Selection *@
+                    <div class="form-section" style="background: #f8f9fa;">
+                        <h3 class="section-title">
+                            <i class="bi bi-megaphone-fill"></i>
+                            Select Campaign
+                        </h3>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="campaign" class="form-label">
+                                    <i class="bi bi-tag"></i>
+                                    Campaign
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <InputSelect 
+                                    id="campaign"
+                                    class="form-select form-select-lg"
+                                    @bind-Value="ContributionToAdd.CampaignId"
+                                    @onchange="OnCampaignSelected">
+                                    <option value="">-- Select a Campaign --</option>
+                                    @if (FilteredCampaigns != null)
+                                    {
+                                        @foreach (var campaign in FilteredCampaigns)
+                                        {
+                                            <option value="@campaign.Id" class="text-danger">
+                                                @campaign.CampaignName - @($"Contribution amount to paid is £{campaign.Amount?.ToString("N2") ?? "0.00"}")
+                                            </option>
+
+
+                                        }
+                                    }
+                                </InputSelect>
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    Choose the campaign for this contribution
+                                </div>
+                            </div>
+
+                            @* Display Campaign Amount *@
+                            @if (SelectedCampaign != null)
+                            {
+                                <div class="col-12">
+                                    <div class="alert alert-info d-flex align-items-center" role="alert">
+                                        <i class="bi bi-info-circle-fill me-3 fs-4"></i>
+                                        <div>
+                                            <strong>Campaign Contribution Amount:</strong>
+                                            <span class="fs-5 ms-2">£@(SelectedCampaign.Amount?.ToString("N2") ?? "0.00")</span>
+                                            <div class="small mt-1">
+                                                This is the fixed contribution amount for <strong>@SelectedCampaign.CampaignName</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @* Payment Details *@
+                    <div class="form-section">
+                        <h3 class="section-title">
+                            <i class="bi bi-currency-pound"></i>
+                            Payment Details
+                        </h3>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="amount" class="form-label">
+                                    <i class="bi bi-cash-stack"></i>
+                                    Contribution Amount
+                                    <span class="required-asterisk">*</span>
+                                </label>
+                                <div class="amount-input-group">
+                                    <span class="currency-symbol">£</span>
+                                    <InputNumber 
+                                        id="amount"
+                                        class="form-control form-control-lg amount-input"
+                                        @bind-Value="ContributionToAdd.Amount"
+                                        placeholder="0.00"
+                                        step="0.01" />
+                                </div>
+                                <ValidationMessage For="() => ContributionToAdd.Amount" />
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    @if (SelectedCampaign != null)
+                                    {
+                                        <span>Amount automatically set from selected campaign</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Select a campaign to see the contribution amount</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="dateOfContribution" class="form-label">
+                                    <i class="bi bi-calendar-check"></i>
+                                    Date of Contribution
+                                </label>
+                                <InputDate 
+                                    id="dateOfContribution"
+                                    class="form-control form-control-lg"
+                                    @bind-Value="ContributionToAdd.DateOfContribution" />                                
+                                <div class="info-text">
+                                    <i class="bi bi-info-circle"></i>
+                                    When was this contribution made?
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @* Form Actions *@
+                    <div class="form-actions">
+                        <button 
+                            type="button"
+                            class="btn btn-outline-secondary btn-lg"
+                            @onclick="@GoBack"
+                            disabled="@isSubmitting">
+                            <i class="bi bi-x-circle me-2"></i>Cancel
+                        </button>
+
+                        <button 
+                            type="submit"
+                            class="btn btn-success-gradient btn-lg"
+                            disabled="@isSubmitting">
+                            @if (isSubmitting)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Processing Payment...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-credit-card me-2"></i>
+                                <span>Process Payment</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <Spinner/>
+                <p class="mt-3 text-muted">Loading payment form...</p>
+            </div>
+        }
+    </div>
+</div>

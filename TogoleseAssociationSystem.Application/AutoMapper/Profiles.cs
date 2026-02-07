@@ -11,7 +11,11 @@ public class Profiles : Profile
         //source --> destination
         CreateMap<Member, MemberRead>();
         CreateMap<MemberRead, Member>();
-        CreateMap<MemberToAdd, Member>();
+        // In your AutoMapper profile configuration
+        CreateMap<MemberToAdd, Member>()
+            .ForMember(dest => dest.Memberships, opt => opt.Ignore())
+            .ForMember(dest => dest.Claims, opt => opt.Ignore())
+            .ForMember(dest => dest.Id, opt => opt.Ignore()); // Also ignore ID to prevent overwrite
         CreateMap<Member, MemberToAdd>();
         CreateMap<Member, MemberUpdateDto>();
         CreateMap<MemberUpdateDto, Member>();

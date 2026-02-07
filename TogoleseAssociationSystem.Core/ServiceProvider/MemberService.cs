@@ -1,30 +1,63 @@
-﻿using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
+using TogoleseSolidarity.Core.Auth;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
 namespace TogoleseSolidarity.Core.ServiceProvider;
 
-public class MemberService(HttpClient httpClient, IAlertService alertService, ILogger<MemberService> logger, IAccessTokenProvider tokenProvider) : IMemberService
+public class MemberService : IMemberService
 {
     private const string MemberUri = "api/v1/members";
 
+    private readonly HttpClient httpClient;
+    private readonly IAlertService alertService;
+    private readonly ILogger<MemberService> logger;
+    private readonly ITokenStore tokenStore;
+    private readonly CustomAuthStateProvider authStateProvider;
+    private readonly IRegistrationTokenStore registrationTokenStore;
+    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+    public int LastTotalCount { get; private set; } = 0;
+
+    public MemberService(
+        HttpClient httpClient,
+        IAlertService alertService,
+        ILogger<MemberService> logger,
+        ITokenStore tokenStore,
+        CustomAuthStateProvider authStateProvider,
+        IRegistrationTokenStore registrationTokenStore)
+    {
+        this.httpClient = httpClient;
+        this.alertService = alertService;
+        this.logger = logger;
+        this.tokenStore = tokenStore;
+        this.authStateProvider = authStateProvider;
+        this.registrationTokenStore = registrationTokenStore;
+    }
+
     public async Task<Guid?> CheckExistingMemberByNameAsync(string firstname, string lastname, string? email = null)
     {
-        var message = string.Empty;
-
         logger.LogInformation("Request received to check existing member");
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            else
+            {
+                // fallback to registration token (limited-scope)
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
             }
 
             string uri = $"{MemberUri}/name?firstname={firstname}&lastname={lastname}";
@@ -61,17 +94,27 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         }
     }
 
-    public async Task<MemberRead?> GetMemberByIdAsync(Guid id)
+    public async Task<MemberRead?> GetMemberByIdAsync(Guid? id)
     {
         logger.LogInformation("Request received to get member by ID: {Id}", id);
 
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             }
+            else
+            {
+                // fallback to registration token (limited-scope)
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
+            }
+
             var httpResponse = await httpClient.GetAsync($"{MemberUri}/{id}");
 
             if (!httpResponse.IsSuccessStatusCode)
@@ -103,18 +146,48 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         try
         {
             logger.LogInformation("Request received to get members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            else
+            {
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
             }
 
-            var httpResponse = await httpClient.GetAsync($"{MemberUri}?filter={filter}&currentPage={currentPage}&itemsPerPage={itemsPerPage}");
+            var queryParts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(filter))
+            {
+                queryParts.Add($"filter={Uri.EscapeDataString(filter)}");
+            }
+            queryParts.Add($"currentPage={currentPage}");
+            queryParts.Add($"itemsPerPage={itemsPerPage}");
+            var uri = $"{MemberUri}?{string.Join('&', queryParts)}";
+
+            var httpResponse = await httpClient.GetAsync(uri);
 
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
-                return [];
+                LastTotalCount = 0;
+                return Enumerable.Empty<MemberRead>();
+            }
+
+            // Read total count header if present
+            LastTotalCount = 0;
+            if (httpResponse.Headers.TryGetValues("X-Total-Count", out var headerValues))
+            {
+                var header = headerValues.FirstOrDefault();
+                if (!string.IsNullOrEmpty(header) && int.TryParse(header, out var parsed))
+                {
+                    LastTotalCount = parsed;
+                }
             }
 
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
@@ -123,57 +196,68 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             if (paginatedMembers is null || !paginatedMembers.Any())
             {
                 logger.LogWarning("No members found for the given filter and pagination.");
-                return [];
+                return Enumerable.Empty<MemberRead>();
             }
 
-            logger.LogInformation("Successfully retrieved members.");
+            logger.LogInformation("Successfully retrieved members. Count: {Count}", paginatedMembers.Count());
             return paginatedMembers;
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error getting members with filter: {Filter}, currentPage: {CurrentPage}, itemsPerPage: {ItemsPerPage}", filter, currentPage, itemsPerPage);
             alertService.ShowAlert(ex.Message);
-            return [];
+            LastTotalCount = 0;
+            return Enumerable.Empty<MemberRead>();
         }
     }
 
     public async Task<MemberRead> CreateMemberAsync(MemberToAdd memberToAdd)
     {
         logger.LogInformation("Request received to create member: {MemberToAdd}", memberToAdd);
-        var message = string.Empty;
+
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            else
+            {
+                var regToken = registrationTokenStore.RegistrationToken;
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
             }
 
             var httpResponse = await httpClient.PostAsJsonAsync($"{MemberUri}/create-member", memberToAdd);
-           
+
             if (!httpResponse.IsSuccessStatusCode)
             {
                 HandleErrorResponse(httpResponse);
                 return new MemberRead();
             }
+
             var stringContent = await httpResponse.Content.ReadAsStringAsync();
             var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
-
             if (member is null)
             {
-                message = "No member found";
+                var message = "No member found in the response.";
                 logger.LogWarning(message);
                 alertService.ShowAlert(message);
+                return new MemberRead();
             }
-            message = $"Successfully created member with ID: {member.Id.ToString()}";
-            logger.LogInformation(message);
-            alertService.ShowAlert(message);
+
+            logger.LogInformation("Successfully created member with ID: {MemberId}", member.Id);
+            alertService.ShowAlert($"Successfully created member: {member.FullName}");
             return member;
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            logger.LogError(e, "Error creating member: {MemberToAdd}", memberToAdd);
-            alertService.ShowAlert(e.Message);
+            logger.LogError(ex, "Error creating member: {MemberToAdd}", memberToAdd);
+            alertService.ShowAlert(ex.Message);
             return new MemberRead();
         }
     }
@@ -188,10 +272,11 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
 
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
             var httpResponse = await httpClient.PatchAsync(requestUri, content);
 
@@ -216,12 +301,20 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
     {
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             }
-
+            else
+            {
+                // fallback to registration token (limited-scope)
+                var regToken = registrationTokenStore.RegistrationToken; // inject IRegistrationTokenStore
+                if (!string.IsNullOrEmpty(regToken))
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regToken);
+                }
+            }
             var httpResponse = await httpClient.GetAsync($"{MemberUri}/all-members");
 
             if (!httpResponse.IsSuccessStatusCode)
@@ -255,10 +348,11 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         logger.LogInformation("Request received to update member contribution status");
         try
         {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
             var httpResponse = await httpClient.PatchAsync(
@@ -281,6 +375,62 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
             return;
         }
     }
+
+    public async Task<MemberRead?> CheckExistingMemberByEmailAsync(string email)
+    {
+        var message = string.Empty;
+        logger.LogInformation("Request received to check existing member by email: {Email}", email);
+        try
+        {
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+            var httpResponse = await httpClient.GetAsync($"{MemberUri}/email?email={email}");
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                return default;
+            }
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
+            if (member is null)
+            {
+                message = "No member found";
+                logger.LogWarning(message);
+                alertService.ShowAlert(message);
+                return default;
+            }
+            message = $"Member exists with email: {email}";
+            logger.LogInformation(message);
+            return member;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error checking existing member by email: {Email}", email);
+            alertService.ShowAlert(ex.Message);
+            return default;
+        }
+    }
+
+    public async Task<(bool isComplete, MemberRead member)> IsMemberRegistrationComplete(Guid? memberId)
+    {
+        var member = await GetMemberByIdAsync(memberId);
+
+        if (member == null)
+            return (false, null);
+
+        bool isComplete =
+            !string.IsNullOrEmpty(member.Title) &&
+            !string.IsNullOrEmpty(member.NextOfKin) &&
+            !string.IsNullOrEmpty(member.NextOfKinContact) &&
+            !string.IsNullOrEmpty(member.Relationship) &&
+            member.MembershipDate.HasValue;
+
+        return (isComplete, member);
+    }   
 
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
@@ -307,44 +457,6 @@ public class MemberService(HttpClient httpClient, IAlertService alertService, IL
         else
         {
             alertService.ShowAlert($"Error: {httpResponse.ReasonPhrase}");
-        }
-    }
-
-    public async Task<MemberRead?> CheckExistingMemberByEmailAsync(string email)
-    {
-        var message = string.Empty;
-        logger.LogInformation("Request received to check existing member by email: {Email}", email);
-        try
-        {
-            var token = await tokenProvider.RequestAccessToken();
-            if (token.TryGetToken(out var accessToken))
-            {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken.Value);
-            }
-            var httpResponse = await httpClient.GetAsync($"{MemberUri}/email?email={email}");
-            if (!httpResponse.IsSuccessStatusCode)
-            {
-                HandleErrorResponse(httpResponse);
-                return default;
-            }
-            var stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var member = JsonConvert.DeserializeObject<MemberRead>(stringContent);
-            if (member is null)
-            {
-                message = "No member found";
-                logger.LogWarning(message);
-                alertService.ShowAlert(message);
-                return default;
-            }
-            message = $"Member exists with email: {email}";
-            logger.LogInformation(message);
-            return member;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error checking existing member by email: {Email}", email);
-            alertService.ShowAlert(ex.Message);
-            return default;
         }
     }
 }

@@ -21,8 +21,8 @@ public class MemberRead
     [Required(ErrorMessage = "City is required")]
     public string? City { get; set; }
 
-    [Required(ErrorMessage = "Date of birth is required")]
-    public DateTime? DateOfBirth { get; set; }
+    //[Required(ErrorMessage = "Date of birth is required")]
+    //public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; }
     public bool IsAdmin { get; set; } = false;
     public bool IsEligibleToClaim { get; set; }

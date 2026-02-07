@@ -137,7 +137,6 @@ public class CampaignController(
 
             if (closedCampaigns == null || !closedCampaigns.Any())
             {
-                logger.LogWarning("No closed campaigns found.");
                 return NotFound();
             }
             logger.LogInformation("Successfully retrieved all closed campaigns.");

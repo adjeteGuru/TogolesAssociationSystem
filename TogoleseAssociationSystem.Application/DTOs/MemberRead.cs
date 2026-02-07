@@ -10,7 +10,7 @@ public class MemberRead
     public string? Address { get; set; }
     public string? Postcode { get; set; }
     public string? City { get; set; }
-    public DateTime? DateOfBirth { get; set; }
+    //public DateTime? DateOfBirth { get; set; }
     public bool IsAdmin { get; set; } = false;
     public bool IsActive { get; set; }
     public bool IsEligibleToClaim { get; set; }

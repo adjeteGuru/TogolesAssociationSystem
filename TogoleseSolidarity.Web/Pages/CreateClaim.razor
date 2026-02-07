@@ -1,0 +1,115 @@
+﻿@page "/claimcreate/{id:guid}/edit"
+@page "/claimcreate"
+@using Microsoft.AspNetCore.Authorization
+@using TogoleseSolidarity.Core.DTOs
+@attribute [Authorize]
+@inherits CreateClaimComponent
+
+@if (IsAlertVisible)
+{
+    <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
+        @AlertMessage
+    </div>
+}
+
+<div class="my-3 d-flex flex-wrap justify-content-between">
+    <h3 class="nav-link">Start a claim</h3>
+</div>
+<hr />
+
+@if (Claim != null)
+{
+    <EditForm Model="Claim" OnValidSubmit="Submit">
+  <DataAnnotationsValidator />
+
+    <div class="mb-3 row">
+        <div class="form-group col-md-3">
+            <label for="inputZip"><b>Claim type</b></label>
+            <InputSelect class="form-control" @bind-Value="Claim.ClaimType">
+                @foreach (var value in Enum.GetValues(typeof(ClaimType)))
+                {
+                    <option value="@value">@value</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="form-group col-md-3">
+            <label for="name"><b>Claim name</b></label>
+            <InputText id="name"
+                           class="form-control form-control-large"
+                       @bind-Value="Claim.Name" />
+            <ValidationMessage For="@(() => Claim.Name)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="desc"><b>Claim purpose</b></label>
+            <InputTextArea id="desc"
+                               class="form-control form-control-large"
+                           @bind-Value="Claim.Description" />
+            <ValidationMessage For="@(() => Claim.Description)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="DateOfClaim"><b>Date of Claim</b></label>
+            <InputDate id="DateOfClaim"
+                       class="form-control-lg"
+                       @bind-Value="Claim.ClaimDate" />
+            <ValidationMessage For="@(() => Claim.ClaimDate)" />
+        </div>
+    </div>
+    <div class="mb-3 row">
+        <div class="form-group col-md-3">
+            <label for="MemberFirstName"><b>Member Firstname</b></label>
+            <InputText id="MemberFirstName"
+                       class="form-control form-control"
+                       @bind-Value="Claim.MemberFirstName"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.MemberFirstName)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="MemberLastName"><b>Member Surname</b></label>
+            <InputText id="MemberLastName"
+                       class="form-control form-control"
+                       @bind-Value="Claim.MemberLastName"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.MemberLastName)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="NextOfKinName"><b>Member Next of kin</b></label>
+            <InputText id="NextOfKinName"
+                       class="form-control form-control"
+                       @bind-Value="Claim.NextOfKinName"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.NextOfKinName)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label for="NextOfKinContact"><b>Next of kin contact</b></label>
+            <InputText id="NextOfKinContact"
+                       class="form-control form-control"
+                       @bind-Value="Claim.NextOfKinContact"
+                       disabled="@Edit" />
+            <ValidationMessage For="@(() => Claim.NextOfKinContact)" />
+        </div>
+    </div>
+
+    <br />
+    <div class="btn-group" role="group">
+        <button id="member-update"
+                class="btn btn-primary"
+                type="submit"
+                title="Save member"
+                disabled="@isSubmitting">
+            Save
+        </button>
+        &nbsp;
+        <button id="member-delete"
+                class="btn btn-danger"
+                @onclick="@NavigateToHome"
+                title="Cancel member"
+                disabled="@isSubmitting">
+            Cancel
+        </button>
+    </div>
+</EditForm>
+}
+else
+{
+    <Spinner />
+}

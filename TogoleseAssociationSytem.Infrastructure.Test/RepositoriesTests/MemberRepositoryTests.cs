@@ -25,7 +25,6 @@
 //            IsActive = true,
 //            IsEligibleToClaim = false,
 //            MembershipDate = DateTime.Today,
-//            //PhotoUrl = Array.Empty<byte>()
 //        };
 
 //        members = new List<Member>
@@ -39,7 +38,7 @@
 //                IsActive=true,
 //                IsEligibleToClaim = false,
 //                MembershipDate = DateTime.Today,
-//                //PhotoUrl = Array.Empty<byte>()
+//                PhotoUrl = Array.Empty<byte>()
 //            },
 //            new Member
 //            {
@@ -50,7 +49,7 @@
 //                IsActive=true,
 //                IsEligibleToClaim = true,
 //                MembershipDate = DateTime.Today,
-//                //PhotoUrl = Array.Empty<byte>()
+//                PhotoUrl = Array.Empty<byte>()
 //            },
 //            new Member
 //            {
@@ -61,7 +60,7 @@
 //                IsActive=true,
 //                IsEligibleToClaim = false,
 //                MembershipDate = DateTime.Today,
-//                //PhotoUrl = Array.Empty<byte>()
+//                PhotoUrl = Array.Empty<byte>()
 //            },
 //        };
 //    }
@@ -81,7 +80,7 @@
 //        await context.SaveChangesAsync();
 //        var systemUnderTest = new MemberRepository(context);
 
-//        Func<Task> func = async () => await systemUnderTest.GetMembersAsync(null,0,0);
+//        Func<Task> func = async () => await systemUnderTest.GetMembersAsync(null, 0, 0);
 //        await func.Should().NotThrowAsync();
 //    }
 
@@ -95,7 +94,7 @@
 //        await context.SaveChangesAsync();
 //        var systemUnderTest = new MemberRepository(context);
 
-//        var result = await systemUnderTest.GetMembersAsync(null,1,10);
+//        var result = await systemUnderTest.GetMembersAsync(null, 1, 10);
 //        result.Should().NotBeNull();
 //        result.Should().HaveCount(3);
 //    }
@@ -111,7 +110,7 @@
 //        var systemUnderTest = new MemberRepository(context);
 
 
-//        var result = await systemUnderTest.GetMembersAsync(null,1,10);
+//        var result = await systemUnderTest.GetMembersAsync(null, 1, 10);
 //        result.Should().NotBeNull();
 //        result.Should().BeEquivalentTo(members);
 //    }
@@ -129,7 +128,7 @@
 //        await context.SaveChangesAsync();
 //        var systemUnderTest = new MemberRepository(context);
 
-//        var result = await systemUnderTest.GetMembersAsync("Doe",1,10);
+//        var result = await systemUnderTest.GetMembersAsync("Doe", 1, 10);
 //        result.Should().BeEquivalentTo(searchMembers);
 
 //    }
@@ -182,7 +181,7 @@
 //        var memberId = Guid.NewGuid();
 //        var member = new Member { Id = memberId, FirstName = "test", LastName = "testLast", IsActive = true, TotalClaimRemain = 2, Claims = [] };
 //        var claim = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
-        
+
 //        await using var context = GetContext();
 //        context.Members.AddRange(member);
 //        await context.SaveChangesAsync();
@@ -238,7 +237,7 @@
 //    public async Task CreateClaimAsync_WhenClaimTypeIsDisabilityAgain_ShouldNotAddClaim()
 //    {
 //        var memberId = Guid.NewGuid();
-//        var member = new Member { Id = memberId, FirstName = "test", LastName = "testLast", IsActive = true, TotalClaimRemain = 1, Claims = [ new Claim() { ClaimType = ClaimType.Disability}] };
+//        var member = new Member { Id = memberId, FirstName = "test", LastName = "testLast", IsActive = true, TotalClaimRemain = 1, Claims = [new Claim() { ClaimType = ClaimType.Disability }] };
 //        var anotherSameClaimType = new Claim() { MemberId = memberId, ClaimType = ClaimType.Disability };
 //        await using var context = GetContext();
 //        context.Members.AddRange(member);
@@ -375,88 +374,88 @@
 //    }
 //    #endregion
 
-//    //#region
-//    //[Test]
-//    //public async Task GetAllExisitingMembersAsync_ShouldReturnMembers()
-//    //{
-//    //    // Arrange
-//    //    var members = new List<Member> { new Member { Id = Guid.NewGuid() } };
-//    //    //mockDbContext.Setup(db => db.Members.ToListAsync()).ReturnsAsync(members);
+//    #region
+//    [Test]
+//    public async Task GetAllExisitingMembersAsync_ShouldReturnMembers()
+//    {
+//        // Arrange
+//        var members = new List<Member> { new Member { Id = Guid.NewGuid() } };
+//        //mockDbContext.Setup(db => db.Members.ToListAsync()).ReturnsAsync(members);
 
-//    //    // Act
-//    //    var result = await memberRepository.GetAllExisitingMembersAsync();
+//        // Act
+//        var result = await memberRepository.GetAllExisitingMembersAsync();
 
-//    //    // Assert
-//    //    Assert.Equals(members, result);
-//    //}
-//    //#endregion
+//        // Assert
+//        Assert.Equals(members, result);
+//    }
+//    #endregion
 
-//    //#region
-//    //[Test]
-//    //public async Task GetClaimByIdAsync_ShouldReturnClaim()
-//    //{
-//    //    // Arrange
-//    //    var claimId = Guid.NewGuid();
-//    //    var claim = new Claim { Id = claimId };
-//    //    mockDbContext.Setup(db => db.Claims.FindAsync(claimId)).ReturnsAsync(claim);
+//    #region
+//    [Test]
+//    public async Task GetClaimByIdAsync_ShouldReturnClaim()
+//    {
+//        // Arrange
+//        var claimId = Guid.NewGuid();
+//        var claim = new Claim { Id = claimId };
+//        mockDbContext.Setup(db => db.Claims.FindAsync(claimId)).ReturnsAsync(claim);
 
-//    //    // Act
-//    //    var result = await memberRepository.GetClaimByIdAsync(claimId);
+//        // Act
+//        var result = await memberRepository.GetClaimByIdAsync(claimId);
 
-//    //    // Assert
-//    //    Assert.Equals(claim, result);
-//    //}
+//        // Assert
+//        Assert.Equals(claim, result);
+//    }
 
-//    //[Test]
-//    //public async Task GetClaimsAsync_ShouldReturnClaims()
-//    //{
-//    //    // Arrange
-//    //    var claims = new List<Claim> { new Claim { Id = Guid.NewGuid() } };
-//    //    mockDbContext.Setup(db => db.Claims.ToListAsync()).ReturnsAsync(claims);
+//    [Test]
+//    public async Task GetClaimsAsync_ShouldReturnClaims()
+//    {
+//        // Arrange
+//        var claims = new List<Claim> { new Claim { Id = Guid.NewGuid() } };
+//        mockDbContext.Setup(db => db.Claims.ToListAsync()).ReturnsAsync(claims);
 
-//    //    // Act
-//    //    var result = await memberRepository.GetClaimsAsync();
+//        // Act
+//        var result = await memberRepository.GetClaimsAsync();
 
-//    //    // Assert
-//    //    Assert.Equals(claims, result);
-//    //}
-//    //#endregion
+//        // Assert
+//        Assert.Equals(claims, result);
+//    }
+//    #endregion
 
-//    //#region
-//    //[Test]
-//    //public async Task GetClaimsByMemberIdAsync_ShouldReturnClaims_WhenMemberExists()
-//    //{
-//    //    // Arrange
-//    //    var memberId = Guid.NewGuid();
-//    //    var member = new Member { Id = memberId };
-//    //    var claims = new List<Claim> { new Claim { MemberId = memberId } };
+//    #region
+//    [Test]
+//    public async Task GetClaimsByMemberIdAsync_ShouldReturnClaims_WhenMemberExists()
+//    {
+//        // Arrange
+//        var memberId = Guid.NewGuid();
+//        var member = new Member { Id = memberId };
+//        var claims = new List<Claim> { new Claim { MemberId = memberId } };
 
-//    //    mockDbContext.Setup(db => db.Members.FindAsync(memberId)).ReturnsAsync(member);
-//    //    mockDbContext.Setup(db => db.Claims.Where(c => c.MemberId == memberId).ToListAsync()).ReturnsAsync(claims);
+//        mockDbContext.Setup(db => db.Members.FindAsync(memberId)).ReturnsAsync(member);
+//        mockDbContext.Setup(db => db.Claims.Where(c => c.MemberId == memberId).ToListAsync()).ReturnsAsync(claims);
 
-//    //    // Act
-//    //    var result = await memberRepository.GetClaimsByMemberIdAsync(memberId);
+//        // Act
+//        var result = await memberRepository.GetClaimsByMemberIdAsync(memberId);
 
-//    //    // Assert
-//    //    Assert.Equals(claims, result);
-//    //}
-//    //#endregion
+//        // Assert
+//        Assert.Equals(claims, result);
+//    }
+//    #endregion
 
-//    //#region
-//    //[Test]
-//    //public async Task GetContributionsAsync_ShouldReturnContributions()
-//    //{
-//    //    // Arrange
-//    //    var contributions = new List<MembershipContribution> { new MembershipContribution { Id = Guid.NewGuid() } };
-//    //    mockDbContext.Setup(db => db.MembershipContributions.ToListAsync()).ReturnsAsync(contributions);
+//    #region
+//    [Test]
+//    public async Task GetContributionsAsync_ShouldReturnContributions()
+//    {
+//        // Arrange
+//        var contributions = new List<MembershipContribution> { new MembershipContribution { Id = Guid.NewGuid() } };
+//        mockDbContext.Setup(db => db.MembershipContributions.ToListAsync()).ReturnsAsync(contributions);
 
-//    //    // Act
-//    //    var result = await memberRepository.GetContributionsAsync();
+//        // Act
+//        var result = await memberRepository.GetContributionsAsync();
 
-//    //    // Assert
-//    //    Assert.Equals(contributions, result);
-//    //}
-//    //#endregion
+//        // Assert
+//        Assert.Equals(contributions, result);
+//    }
+//    #endregion
 
 //    private AppDbContext GetContext()
 //    {
@@ -479,7 +478,7 @@
 //            IsActive = true,
 //            IsEligibleToClaim = false,
 //            MembershipDate = DateTime.Today,
-//            //PhotoUrl = Array.Empty<byte>()
+//            PhotoUrl = Array.Empty<byte>()
 //        };
 //        memberList.Add(member);
 
@@ -492,7 +491,7 @@
 //            IsActive = true,
 //            IsEligibleToClaim = true,
 //            MembershipDate = DateTime.Today,
-//            //PhotoUrl = Array.Empty<byte>()
+//            PhotoUrl = Array.Empty<byte>()
 //        };
 //        memberList.Add(member);
 
@@ -505,84 +504,84 @@
 //            IsActive = true,
 //            IsEligibleToClaim = false,
 //            MembershipDate = DateTime.Today,
-//            //PhotoUrl = Array.Empty<byte>()
+//            PhotoUrl = Array.Empty<byte>()
 //        };
 //        memberList.Add(member);
 
 //        return memberList;
 //    }
 
-//    //[Test]
-//    //public async Task CheckExistMember_WhenMemberExists_ReturnsMemberId()
-//    //{
-//    //    var member = new Member
-//    //    {
-//    //        Id = Guid.NewGuid(),
-//    //        FirstName = "Alice",
-//    //        LastName = "Smith",
-//    //        IsActive = true,
-//    //        IsEligibleToClaim = true
-//    //    };
-//    //    await using var context = GetContext();
-//    //    context.Members.Add(member);
-//    //    await context.SaveChangesAsync();
-//    //    var systemUnderTest = new MemberRepository(context);
+//    [Test]
+//    public async Task CheckExistMember_WhenMemberExists_ReturnsMemberId()
+//    {
+//        var member = new Member
+//        {
+//            Id = Guid.NewGuid(),
+//            FirstName = "Alice",
+//            LastName = "Smith",
+//            IsActive = true,
+//            IsEligibleToClaim = true
+//        };
+//        await using var context = GetContext();
+//        context.Members.Add(member);
+//        await context.SaveChangesAsync();
+//        var systemUnderTest = new MemberRepository(context);
 
-//    //    var result = await systemUnderTest.CheckExistMember("Alice", "Smith");
+//        var result = await systemUnderTest.CheckExistMember("Alice", "Smith");
 
-//    //    result.Should().Be(member.Id);
-//    //}
+//        result.Should().Be(member.Id);
+//    }
 
-//    //[Test]
-//    //public async Task CheckExistMember_WhenMemberDoesNotExist_ReturnsNull()
-//    //{
-//    //    await using var context = GetContext();
-//    //    var systemUnderTest = new MemberRepository(context);
+//    [Test]
+//    public async Task CheckExistMember_WhenMemberDoesNotExist_ReturnsNull()
+//    {
+//        await using var context = GetContext();
+//        var systemUnderTest = new MemberRepository(context);
 
-//    //    var result = await systemUnderTest.CheckExistMember("Nonexistent", "User");
+//        var result = await systemUnderTest.CheckExistMember("Nonexistent", "User");
 
-//    //    result.Should().Be(Guid.Empty);
-//    //}
+//        result.Should().Be(Guid.Empty);
+//    }
 
-//    //[Test]
-//    //public async Task CheckExistMember_WhenFirstNameOrLastNameIsNull_ReturnsNull()
-//    //{
-//    //    var member = new Member
-//    //    {
-//    //        Id = Guid.NewGuid(),
-//    //        FirstName = null,
-//    //        LastName = "Smith",
-//    //        IsActive = true,
-//    //        IsEligibleToClaim = true
-//    //    };
-//    //    await using var context = GetContext();
-//    //    context.Members.Add(member);
-//    //    await context.SaveChangesAsync();
-//    //    var systemUnderTest = new MemberRepository(context);
+//    [Test]
+//    public async Task CheckExistMember_WhenFirstNameOrLastNameIsNull_ReturnsNull()
+//    {
+//        var member = new Member
+//        {
+//            Id = Guid.NewGuid(),
+//            FirstName = null,
+//            LastName = "Smith",
+//            IsActive = true,
+//            IsEligibleToClaim = true
+//        };
+//        await using var context = GetContext();
+//        context.Members.Add(member);
+//        await context.SaveChangesAsync();
+//        var systemUnderTest = new MemberRepository(context);
 
-//    //    var result = await systemUnderTest.CheckExistMember(null, "Smith");
+//        var result = await systemUnderTest.CheckExistMember(null, "Smith");
 
-//    //    result.Should().Be(member.Id);
-//    //}
+//        result.Should().Be(member.Id);
+//    }
 
-//    //[Test]
-//    //public async Task CheckExistMember_WhenCaseInsensitiveMatch_ReturnsMemberId()
-//    //{
-//    //    var member = new Member
-//    //    {
-//    //        Id = Guid.NewGuid(),
-//    //        FirstName = "Bob",
-//    //        LastName = "Johnson",
-//    //        IsActive = true,
-//    //        IsEligibleToClaim = true
-//    //    };
-//    //    await using var context = GetContext();
-//    //    context.Members.Add(member);
-//    //    await context.SaveChangesAsync();
-//    //    var systemUnderTest = new MemberRepository(context);
+//    [Test]
+//    public async Task CheckExistMember_WhenCaseInsensitiveMatch_ReturnsMemberId()
+//    {
+//        var member = new Member
+//        {
+//            Id = Guid.NewGuid(),
+//            FirstName = "Bob",
+//            LastName = "Johnson",
+//            IsActive = true,
+//            IsEligibleToClaim = true
+//        };
+//        await using var context = GetContext();
+//        context.Members.Add(member);
+//        await context.SaveChangesAsync();
+//        var systemUnderTest = new MemberRepository(context);
 
-//    //    var result = await systemUnderTest.CheckExistMember("bob", "JOHNSON");
+//        var result = await systemUnderTest.CheckExistMember("bob", "JOHNSON");
 
-//    //    result.Should().Be(member.Id);
-//    //}
+//        result.Should().Be(member.Id);
+//    }
 //}

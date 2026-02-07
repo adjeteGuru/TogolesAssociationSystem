@@ -1,0 +1,12 @@
+﻿using TogoleseSolidarity.Domain.Entities;
+
+namespace TogoleseSolidarity.Domain.Interfaces;
+
+public interface ITokenService
+{
+    Task<(string, DateTime)> StoreRefreshToken(string email);
+    Task<string> CreateToken(Guid Id, string Email, string firstName, string lastName, bool isAdmin, int expiresMinutes = 15);
+    Task<RefreshToken> GetRefreshToken(string refreshToken);
+    Task RevokeAsync(RefreshToken storedToken);
+    Task RevokeAllRefreshTokensForUserAsync(Guid userId);
+}

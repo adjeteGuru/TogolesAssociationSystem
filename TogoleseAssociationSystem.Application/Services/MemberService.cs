@@ -7,9 +7,9 @@ namespace TogoleseSolidarity.Application.Services;
 
 public class MemberService(IMemberRepository memberRepository, IMemoryCache memoryCache) : IMemberService
 {
-    public async Task CreateMember(Member member)
+    public async Task<(string, DateTime)> CreateMember(Member member)
     {
-        await memberRepository.CreateMember(member);
+        return await memberRepository.CreateMember(member);
     }
 
     public async Task<Member?> GetMemberByIdAsync(Guid id)
@@ -21,17 +21,24 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     public async Task<Member?> RetrieveMember(string firstname, string lastname)
     {
         var cacheKey = $"member_{firstname}_{lastname}";
-        var member = memoryCache.GetCache<Member>(cacheKey);
-        if (member is null)
+        
+        // Check cache first
+        var cachedMember = memoryCache.GetCache<Member?>(cacheKey);
+        if (cachedMember is not null)
         {
-            member = await memberRepository.RetrieveMember(firstname, lastname);
-            if (member is not null)
-            {
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
+            return cachedMember;
+        }
+        
+        // Fetch from database if not in cache
+        var memberFromDb = await memberRepository.RetrieveMember(firstname, lastname);
+        
+        if (memberFromDb is not null)
+        {
+            // Cache the result from database
+            memoryCache.SetCache(cacheKey, memberFromDb, TimeSpan.FromMinutes(5));
         }
 
-        return member;
+        return memberFromDb;
     }
    
     public async Task<IEnumerable<Member?>> GetMembersAsync(string? filter, int pageNumber, int pageSize)
@@ -52,35 +59,56 @@ public class MemberService(IMemberRepository memberRepository, IMemoryCache memo
     public async Task<Guid?> CheckExistMemberByDetailsAsync(string firstname, string lastname, string? email = null)
     {
         var cacheKey = $"member_{firstname}_{lastname}";
-        var memberId = memoryCache.GetCache<Guid?>(cacheKey);
-        if (memberId is null)
+        
+        // Check cache first
+        var cachedMemberId = memoryCache.GetCache<Guid?>(cacheKey);
+        if (cachedMemberId is not null)
         {
-            memberId = await memberRepository.GetMemberIdByDetailsAsync(firstname, lastname, email);
-            if (memberId is not null)
-            {
-                memoryCache.SetCache(cacheKey, memberId, TimeSpan.FromMinutes(5));
-            }
+            return cachedMemberId;
         }
+        
+        // Fetch from database if not in cache
+        var memberId = await memberRepository.GetMemberIdByDetailsAsync(firstname, lastname, email);
+        
+        if (memberId is not null)
+        {
+            // Cache the result from database
+            memoryCache.SetCache(cacheKey, memberId, TimeSpan.FromMinutes(5));
+        }
+        
         return memberId;
     }
 
     public async Task<Member?> GetMemberByEmail(string email)
     {
         var cacheKey = $"member_email_{email}";
-        var member = memoryCache.GetCache<Member>(cacheKey);
-        if (member is null)
+        
+        // Check cache first
+        var cachedMember = memoryCache.GetCache<Member?>(cacheKey);
+        if (cachedMember is not null)
         {
-            member = await memberRepository.GetMemberByEmail(email);
-            if (member is not null)
-            {
-                memoryCache.SetCache(cacheKey, member, TimeSpan.FromMinutes(5));
-            }
+            return cachedMember;
         }
-        return member;
+        
+        // Fetch from database if not in cache
+        var memberFromDb = await memberRepository.GetMemberByEmail(email);
+        
+        if (memberFromDb is not null)
+        {
+            // Cache the result from database
+            memoryCache.SetCache(cacheKey, memberFromDb, TimeSpan.FromMinutes(5));
+        }
+
+        return memberFromDb;
     }
 
-    //public async Task UpdateContributionStatusAsync(MembershipContribution contribution)
-    //{
-    //    await memberRepository.UpdateContributionStatusAsync(contribution);
-    //}
+    public async Task<bool> CheckMemberExists(string email)
+    {
+        return await memberRepository.CheckMemberExists(email);
+    }
+
+    public async Task<int> CountMembersAsync(string? filter)
+    {
+        return await memberRepository.CountMembersAsync(filter);
+    }
 }

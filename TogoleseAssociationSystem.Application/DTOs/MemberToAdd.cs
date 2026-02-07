@@ -9,7 +9,7 @@ public class MemberToAdd
     public string? Address { get; set; }
     public string? Postcode { get; set; }
     public string? City { get; set; }
-    public DateTime? DateOfBirth { get; set; }
+    //public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsAdmin { get; set; } = false;
     public bool IsEligibleToClaim { get; set; } = true;
@@ -19,6 +19,7 @@ public class MemberToAdd
     public string? Relationship { get; set; }
     public string? NextOfKinContact { get; set; }
     public int TotalClaimRemain { get; set; } = 2;
+    public string? Password { get; set; }
     public ICollection<ContributionToAdd>? Memberships { get; set; } = [];
     public ICollection<ClaimToAdd>? Claims { get; set; } = [];
 }

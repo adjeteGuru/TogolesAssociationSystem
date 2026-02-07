@@ -1,0 +1,31 @@
+﻿@page "/test-cleanup"
+@inherits TestCleanupComponent
+
+<h3>Test Unpaid Membership Cleanup</h3>
+
+<div class="form-group">
+    <label for="memberId">Member ID:</label>
+    <br />
+    
+    <input type="text" id="memberId" class="form-control form-control-lg" @bind="testMemberId" />
+</div>
+<br />
+<br />
+<button id="cleanup-unpaid" class="btn btn-primary" @onclick="RunTestCleanup" disabled="@isTesting">
+    @if (isTesting)
+    {
+        <span class="spinner-border spinner-border-sm"></span>
+        <span> Testing...</span>
+    }
+    else
+    {
+        <span>Run Cleanup Test</span>
+    }
+</button>
+
+@if (!string.IsNullOrEmpty(resultMessage))
+{
+    <div class="alert @alertClass mt-3" role="alert">
+        @resultMessage
+    </div>
+}

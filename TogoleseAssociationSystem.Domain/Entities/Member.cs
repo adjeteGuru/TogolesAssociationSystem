@@ -26,7 +26,7 @@ public class Member : BaseEntity
 
     [MaxLength(50)]
     public string? City { get; set; }
-    public DateTime? DateOfBirth { get; set; }
+    //public DateTime? DateOfBirth { get; set; }
     public bool IsActive { get; set; } = true;
     public bool IsEligibleToClaim { get; set; } = true;
     public bool IsAdmin { get; set; } = false;
@@ -44,6 +44,10 @@ public class Member : BaseEntity
     public string? Relationship { get; set; }
     public int TotalClaimRemain { get; set; } = 2;
     public DateTime? MembershipDate { get; set; }
+
+    public string? PasswordHash { get; set; }
+    public int FailedLoginAttempts { get; set; }
+    public DateTime? LockoutEnd { get; set; }
     public string FullName 
     {
         get
