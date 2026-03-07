@@ -13,6 +13,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     [Inject] public NavigationManager NavigationManager { get; set; } = default!;
     [Inject] public IJSRuntime JSRuntime { get; set; } = default!;
     [Inject] public AuthenticationStateProvider AuthStateProvider { get; set; } = null!;
+    [Inject] public ILogger<CampaignDetailComponent> Logger { get; set; } = default!;
 
     [Parameter] public Guid Id { get; set; }
 
@@ -54,33 +55,29 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
         try
         {
-            // Fetch contribution purpose and members concurrently
-            var campaignTask = ContributionPurposeService.GetCampaignByIdAsync(Id);
-            var allMembersTask = MemberService.GetAllExistingMembersAsync();
-
-            await Task.WhenAll(campaignTask, allMembersTask).WaitAsync(ct);
+            // Fetch campaign and use new optimized endpoint for members
+            Campaign = await ContributionPurposeService.GetCampaignByIdAsync(Id);
 
             ct.ThrowIfCancellationRequested();
 
-            Campaign = await campaignTask;
-            var allMembers = (await allMembersTask)?.Where(m => m != null).ToList() ?? [];
+            // Use optimized API endpoint that returns paid/unpaid members pre-filtered
+            var membersResponse = await MemberService.GetCampaignMembersAsync(Id);
 
-            // Compute lists (get both paid & unpaid from single helper)
-            TotalCount = 0M;
-            var campaignAmount = Campaign?.Amount ?? 0M;
-            var (paidMembers, unpaidMembers) = GetMembersByContributionForAGivenCampaign(allMembers, Id, campaignAmount, accumulateTotal: true);
+            PaidMemberReads = membersResponse.PaidMembers?.ToList() ?? [];
+            UnpaidMemberReads = membersResponse.UnpaidMembers?.ToList() ?? [];
+            TotalCount = membersResponse.TotalAmount;
 
-            PaidMemberReads = paidMembers?.ToList() ?? [];
-            UnpaidMemberReads = unpaidMembers?.ToList() ?? [];
+            Logger.LogInformation("Campaign {CampaignId} loaded: {PaidCount} paid, {UnpaidCount} unpaid, Total: {Total}",
+                Id, PaidMemberReads.Count, UnpaidMemberReads.Count, TotalCount);
         }
         catch (OperationCanceledException)
         {
             // expected when navigation/parameters change quickly; swallow
         }
-        catch
+        catch (Exception ex)
         {
+            Logger.LogError(ex, "Error loading campaign details for campaign: {CampaignId}", Id);
             // swallow or log as appropriate; keep state as-is to avoid throwing from lifecycle method
-            throw;
         }
     }
 

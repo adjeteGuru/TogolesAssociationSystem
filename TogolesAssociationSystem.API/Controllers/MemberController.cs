@@ -17,6 +17,7 @@ public class MemberController(
     IMemberService memberService,
     IMembershipService membershipService,
     IClaimService claimService,
+    ICampaignService purposeService,
     IMapper mapper,
     ILogger<MemberController> logger) : ControllerBase
 {
@@ -360,6 +361,110 @@ public class MemberController(
         catch (Exception ex)
         {
             logger.LogWarning("Error retrieving member by email: {Email}. Error: {ErrorMessage}", email, ex.Message);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [Authorize]
+    [HttpGet("campaigns/{campaignId}/paid-unpaid-members")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<Application.DTOs.CampaignMembersResponse>> GetCampaignMembers(Guid campaignId)
+    {
+        logger.LogInformation("Request received to get paid/unpaid members for campaign: {CampaignId}", campaignId);
+        try
+        {
+            // Get campaign to access its amount
+            var campaign = await purposeService.GetCampaignByIdAsync(campaignId);
+            if (campaign == null)
+            {
+                logger.LogWarning("Campaign not found with ID: {CampaignId}", campaignId);
+                return NotFound("Campaign not found.");
+            }
+
+            var allMembers = await memberService.GetAllExistingMembersAsync();
+            if (allMembers == null || !allMembers.Any())
+            {
+                logger.LogInformation("No members found in system");
+                return Ok(new Application.DTOs.CampaignMembersResponse
+                {
+                    PaidMembers = [],
+                    UnpaidMembers = [],
+                    TotalAmount = 0m
+                });
+            }
+
+            var paidMembers = new List<Application.DTOs.MemberRead>();
+            var unpaidMembers = new List<Application.DTOs.MemberRead>();
+            decimal totalAmount = 0m;
+            var campaignAmount = campaign.Amount ?? 0m;
+
+            foreach (var member in allMembers)
+            {
+                var campaignMemberships = member.Memberships?
+                    .Where(c => c != null && c.CampaignId == campaignId)
+                    .ToList() ?? [];
+
+                var paidEntries = campaignMemberships
+                    .Where(c => c != null
+                                && c.PaymentStatus == PaymentStatus.Paid
+                                && (c?.Amount ?? 0) != 0)
+                    .ToList();
+
+                if (paidEntries.Count > 0)
+                {
+                    var paidMember = mapper.Map<Application.DTOs.MemberRead>(member);
+                    paidMember.Memberships = mapper.Map<List<Application.DTOs.ContributionReadDto>>(paidEntries);
+                    paidMembers.Add(paidMember);
+                    totalAmount += paidEntries.Sum(m => m?.Amount ?? 0);
+                }
+                else
+                {
+                    var unpaidEntries = campaignMemberships
+                        .Where(c => c != null && c.PaymentStatus == PaymentStatus.Unpaid)
+                        .ToList();
+
+                    var unpaidMember = mapper.Map<Application.DTOs.MemberRead>(member);
+
+                    // If no unpaid entries exist, create a synthetic one with campaign amount
+                    if (unpaidEntries.Count == 0)
+                    {
+                        var syntheticUnpaid = new Application.DTOs.ContributionReadDto
+                        {
+                            Id = Guid.Empty,
+                            CampaignId = campaignId,
+                            CampaignName = campaign.CampaignName,
+                            Amount = (long)campaignAmount,
+                            MemberId = member.Id,
+                            PaymentStatus = PaymentStatus.Unpaid,
+                            DateOfContribution = null
+                        };
+                        unpaidMember.Memberships = [syntheticUnpaid];
+                    }
+                    else
+                    {
+                        unpaidMember.Memberships = mapper.Map<List<Application.DTOs.ContributionReadDto>>(unpaidEntries);
+                    }
+
+                    unpaidMembers.Add(unpaidMember);
+                }
+            }
+
+            logger.LogInformation("Campaign {CampaignId}: {PaidCount} paid, {UnpaidCount} unpaid members, Total: {Total}",
+                campaignId, paidMembers.Count, unpaidMembers.Count, totalAmount);
+
+            return Ok(new Application.DTOs.CampaignMembersResponse
+            {
+                PaidMembers = paidMembers,
+                UnpaidMembers = unpaidMembers,
+                TotalAmount = totalAmount
+            });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting campaign members for campaign: {CampaignId}", campaignId);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }

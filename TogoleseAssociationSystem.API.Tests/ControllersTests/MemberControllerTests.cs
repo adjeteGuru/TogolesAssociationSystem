@@ -21,6 +21,7 @@ public class MemberControllerTests
     private readonly Mock<IMemberService> _memberServiceMock;
     private readonly Mock<IMembershipService> _membershipServiceMock;
     private readonly Mock<IClaimService> _claimServiceMock;
+    private readonly Mock<ICampaignService> _campaignServiceMock;
     private readonly Mock<IMapper> _mapperMock;
     private readonly Mock<ILogger<MemberController>> _loggerMock;
 
@@ -29,6 +30,7 @@ public class MemberControllerTests
         _memberServiceMock = new Mock<IMemberService>();
         _membershipServiceMock = new Mock<IMembershipService>();
         _claimServiceMock = new Mock<IClaimService>();
+        _campaignServiceMock = new Mock<ICampaignService>();
         _mapperMock = new Mock<IMapper>();
         _loggerMock = new Mock<ILogger<MemberController>>();
     }
@@ -42,7 +44,7 @@ public class MemberControllerTests
         _membershipServiceMock.Setup(s => s.GetContributionsAsync()).ReturnsAsync(new List<Contribution>());
         _claimServiceMock.Setup(s => s.GetClaimsAsync()).ReturnsAsync(new List<Claim>());
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()
@@ -57,7 +59,7 @@ public class MemberControllerTests
     public async Task GetAllMembersAsync_ReturnsOk_WhenNoMembers()
     {
         _memberServiceMock.Setup(s => s.GetMembersAsync(null, 1, 20)).ReturnsAsync(new List<Member>());
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()
@@ -73,7 +75,7 @@ public class MemberControllerTests
     public async Task GetAllMembersAsync_ReturnsInternalServerError_OnException()
     {
         _memberServiceMock.Setup(s => s.GetMembersAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>())).ThrowsAsync(new Exception("Test"));
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
         controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext()
@@ -91,7 +93,7 @@ public class MemberControllerTests
         var members = new List<Member> { new Member { Id = Guid.NewGuid() } };
         _memberServiceMock.Setup(s => s.GetAllExistingMembersAsync()).ReturnsAsync(members);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
         var result = await controller.GetAll();
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
@@ -102,7 +104,7 @@ public class MemberControllerTests
     public async Task GetAll_ReturnsOk_WhenNoMembers()
     {
         _memberServiceMock.Setup(s => s.GetAllExistingMembersAsync()).ReturnsAsync(new List<Member>());
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.GetAll();
 
@@ -114,7 +116,7 @@ public class MemberControllerTests
     public async Task GetAll_ReturnsInternalServerError_OnException()
     {
         _memberServiceMock.Setup(s => s.GetAllExistingMembersAsync()).ThrowsAsync(new Exception("Test"));
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.GetAll();
 
@@ -128,7 +130,7 @@ public class MemberControllerTests
         var member = new Member { Id = Guid.NewGuid() };
         _memberServiceMock.Setup(s => s.GetMemberByIdAsync(member.Id)).ReturnsAsync(member);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
         var result = await controller.GetMemberById(member.Id);
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
@@ -140,7 +142,7 @@ public class MemberControllerTests
     {
         _memberServiceMock.Setup(s => s.GetMemberByIdAsync(It.IsAny<Guid>())).ReturnsAsync((Member)null);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
         var result = await controller.GetMemberById(Guid.NewGuid());
 
         Assert.IsType<NotFoundResult>(result.Result);
@@ -150,7 +152,7 @@ public class MemberControllerTests
     public async Task GetMemberById_ReturnsInternalServerError_OnException()
     {
         _memberServiceMock.Setup(s => s.GetMemberByIdAsync(It.IsAny<Guid>())).ThrowsAsync(new Exception("Test"));
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.GetMemberById(Guid.NewGuid());
 
@@ -161,7 +163,7 @@ public class MemberControllerTests
     [Fact]
     public async Task CreateNewMemberAsync_ReturnsBadRequest_WhenMemberToAddIsNull()
     {
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.CreateNewMemberAsync(null);
 
@@ -175,7 +177,7 @@ public class MemberControllerTests
     //    var existingId = Guid.NewGuid();
     //    _memberServiceMock.Setup(s => s.CheckExistMemberByDetailsAsync("John", "Doe", "john@doe.com")).ReturnsAsync(existingId);
 
-    //    var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+    //    var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
     //    var result = await controller.CreateNewMemberAsync(memberToAdd);
 
@@ -203,7 +205,7 @@ public class MemberControllerTests
         _memberServiceMock.Setup(s => s.CheckExistMemberByDetailsAsync("John", "Doe", "john@doe.com")).ReturnsAsync((Guid?)null);
         _mapperMock.Setup(m => m.Map<Member>(memberToAdd)).Returns(member);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.CreateNewMemberAsync(memberToAdd);
 
@@ -218,7 +220,7 @@ public class MemberControllerTests
         var memberToAdd = new MemberToAdd { FirstName = "John", LastName = "Doe", Email = "john@doe.com" };
         _memberServiceMock.Setup(s => s.CheckExistMemberByDetailsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test"));
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.CreateNewMemberAsync(memberToAdd);
 
@@ -232,7 +234,7 @@ public class MemberControllerTests
         var memberId = Guid.NewGuid();
         _memberServiceMock.Setup(s => s.CheckExistMemberByDetailsAsync("John", "Doe", null)).ReturnsAsync(memberId);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.CheckExistMemberByName("John", "Doe");
 
@@ -245,7 +247,7 @@ public class MemberControllerTests
     {
         _memberServiceMock.Setup(s => s.CheckExistMemberByDetailsAsync("John", "Doe", null)).ReturnsAsync((Guid?)null);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.CheckExistMemberByName("John", "Doe");
 
@@ -257,7 +259,7 @@ public class MemberControllerTests
     {
         _memberServiceMock.Setup(s => s.CheckExistMemberByDetailsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(new Exception("Test"));
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.CheckExistMemberByName("John", "Doe");
 
@@ -268,7 +270,7 @@ public class MemberControllerTests
     [Fact]
     public async Task PatchMemberAsync_ReturnsBadRequest_WhenDtoIsNull()
     {
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.PatchMemberAsync(Guid.NewGuid(), null);
 
@@ -279,7 +281,7 @@ public class MemberControllerTests
     public async Task PatchMemberAsync_ReturnsBadRequest_WhenIdMismatch()
     {
         var dto = new MemberUpdateDto { Id = Guid.NewGuid() };
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.PatchMemberAsync(Guid.NewGuid(), dto);
 
@@ -293,7 +295,7 @@ public class MemberControllerTests
         var dto = new MemberUpdateDto { Id = id };
         _memberServiceMock.Setup(s => s.GetMemberByIdAsync(id)).ReturnsAsync((Member)null);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.PatchMemberAsync(id, dto);
 
@@ -310,7 +312,7 @@ public class MemberControllerTests
         _mapperMock.Setup(m => m.Map(dto, member));
         _memberServiceMock.Setup(s => s.UpdateMember(member)).ThrowsAsync(new DbUpdateConcurrencyException());
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.PatchMemberAsync(id, dto);
 
@@ -328,7 +330,7 @@ public class MemberControllerTests
         _mapperMock.Setup(m => m.Map(dto, member));
         _memberServiceMock.Setup(s => s.UpdateMember(member)).Returns(Task.CompletedTask);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.PatchMemberAsync(id, dto);
 
@@ -345,7 +347,7 @@ public class MemberControllerTests
         _mapperMock.Setup(m => m.Map(dto, member));
         _memberServiceMock.Setup(s => s.UpdateMember(member)).ThrowsAsync(new Exception("Test"));
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.PatchMemberAsync(id, dto);
 
@@ -356,7 +358,7 @@ public class MemberControllerTests
     [Fact]
     public async Task UpdateContributionStatus_ReturnsBadRequest_WhenDtoIsNull()
     {
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.UpdateContributionStatus(null);
 
@@ -367,7 +369,7 @@ public class MemberControllerTests
     public async Task UpdateContributionStatus_ReturnsBadRequest_WhenContributionIdIsEmpty()
     {
         var dto = new UpdateUnpaidMemberContributionStatusDto { ContributionId = Guid.Empty };
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.UpdateContributionStatus(dto);
 
@@ -389,7 +391,7 @@ public class MemberControllerTests
         };
         _membershipServiceMock.Setup(s => s.GetMembershipByIdAsync(dto.ContributionId)).ReturnsAsync((Contribution)null);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.UpdateContributionStatus(dto);
 
@@ -411,7 +413,7 @@ public class MemberControllerTests
         };
         _membershipServiceMock.Setup(s => s.GetMembershipByIdAsync(dto.ContributionId)).ThrowsAsync(new Exception("Test"));
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.UpdateContributionStatus(dto);
 
@@ -422,7 +424,7 @@ public class MemberControllerTests
     [Fact]
     public async Task GetMemberByEmail_ReturnsBadRequest_WhenEmailIsNullOrEmpty()
     {
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.GetMemberByEmail(null);
 
@@ -436,7 +438,7 @@ public class MemberControllerTests
         var member = new Member { Id = Guid.NewGuid(), Email = "john@doe.com" };
         _memberServiceMock.Setup(s => s.GetMemberByEmail("john@doe.com")).ReturnsAsync(member);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.GetMemberByEmail("john@doe.com");
 
@@ -449,7 +451,7 @@ public class MemberControllerTests
     {
         _memberServiceMock.Setup(s => s.GetMemberByEmail("john@doe.com")).ReturnsAsync((Member)null);
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.GetMemberByEmail("john@doe.com");
 
@@ -461,7 +463,7 @@ public class MemberControllerTests
     {
         _memberServiceMock.Setup(s => s.GetMemberByEmail(It.IsAny<string>())).ThrowsAsync(new Exception("Test"));
 
-        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
+        var controller = new MemberController(_memberServiceMock.Object, _membershipServiceMock.Object, _claimServiceMock.Object, _campaignServiceMock.Object, _mapperMock.Object, _loggerMock.Object);
 
         var result = await controller.GetMemberByEmail("john@doe.com");
 

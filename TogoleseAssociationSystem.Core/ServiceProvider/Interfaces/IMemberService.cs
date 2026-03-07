@@ -13,5 +13,6 @@ public interface IMemberService
     Task UpdateContributionStatusAsync(UpdateUnpaidMemberContributionStatusDto updateUnpaidMemberContributionStatusDto);
     Task<MemberRead?> CheckExistingMemberByEmailAsync(string email);
     Task<(bool isComplete, MemberRead member)> IsMemberRegistrationComplete(Guid? memberId);
+    Task<CampaignMembersResponse> GetCampaignMembersAsync(Guid campaignId);
     int LastTotalCount { get; }
 }

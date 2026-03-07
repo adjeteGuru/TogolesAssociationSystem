@@ -432,7 +432,62 @@ public class MemberService : IMemberService
             member.MembershipDate.HasValue;
 
         return (isComplete, member);
-    }   
+    }
+
+    public async Task<CampaignMembersResponse> GetCampaignMembersAsync(Guid campaignId)
+    {
+        logger.LogInformation("Request received to get paid/unpaid members for campaign: {CampaignId}", campaignId);
+        try
+        {
+            var accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+
+            var httpResponse = await httpClient.GetAsync($"{MemberUri}/campaigns/{campaignId}/paid-unpaid-members");
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                HandleErrorResponse(httpResponse);
+                return new CampaignMembersResponse
+                {
+                    PaidMembers = [],
+                    UnpaidMembers = [],
+                    TotalAmount = 0m
+                };
+            }
+
+            var stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var response = JsonConvert.DeserializeObject<CampaignMembersResponse>(stringContent);
+
+            if (response == null)
+            {
+                logger.LogWarning("No campaign members response received for campaign: {CampaignId}", campaignId);
+                return new CampaignMembersResponse
+                {
+                    PaidMembers = [],
+                    UnpaidMembers = [],
+                    TotalAmount = 0m
+                };
+            }
+
+            logger.LogInformation("Successfully retrieved campaign members for campaign: {CampaignId}. Paid: {PaidCount}, Unpaid: {UnpaidCount}, Total: {Total}",
+                campaignId, response.PaidMembers?.Count() ?? 0, response.UnpaidMembers?.Count() ?? 0, response.TotalAmount);
+            return response;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting campaign members for campaign: {CampaignId}", campaignId);
+            alertService.ShowAlert(ex.Message);
+            return new CampaignMembersResponse
+            {
+                PaidMembers = [],
+                UnpaidMembers = [],
+                TotalAmount = 0m
+            };
+        }
+    }
 
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
