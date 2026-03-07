@@ -32,16 +32,16 @@ public class CampaignController(
                 return BadRequest("Invalid campaign data.");
             }
 
-            var contributionPurpose = mapper.Map<Campaign>(contributionPurposeToAdd);
+            Campaign contributionPurpose = mapper.Map<Campaign>(contributionPurposeToAdd);
 
-            if (!TryParseFullName(contributionPurposeToAdd.FullName, out var firstName, out var lastName))
+            if (!TryParseFullName(contributionPurposeToAdd.FullName, out string? firstName, out string? lastName))
             {
                 return BadRequest("FullName must include at least a first name and a last name.");
             }
 
             logger.LogDebug("Attempting to retrieve member by firstName='{FirstName}', lastName='{LastName}'.", firstName, lastName);
 
-            var member = await memberService.RetrieveMember(firstName, lastName);
+            Member? member = await memberService.RetrieveMember(firstName, lastName);
 
             if (member == null)
             {
@@ -51,7 +51,7 @@ public class CampaignController(
 
             logger.LogInformation("Member with id {MemberId} found. Member.FullName='{FullName}'", member.Id, member.FullName);
 
-            var claimToAdd = new Claim
+            Claim claimToAdd = new Claim
             {
                 Name = contributionPurpose.CampaignName,
                 Description = contributionPurpose.Description,
@@ -64,7 +64,7 @@ public class CampaignController(
 
             logger.LogInformation("Creating claim for member {MemberId} with purpose: {PurposeName}", member.Id, contributionPurpose.CampaignName);
 
-            var hasExistingClaim = member.Claims?.Any(c => c != null
+            bool hasExistingClaim = member.Claims?.Any(c => c != null
                                                            && c.MemberId == member.Id
                                                            && c.ClaimType == contributionPurposeToAdd.ClaimType) ?? false;
 
@@ -79,7 +79,7 @@ public class CampaignController(
 
             logger.LogInformation("Claim created successfully for member {MemberId}", member.Id);
 
-            var createdClaim = await claimService.GetClaimByIdAsync(claimToAdd.Id);
+            Claim? createdClaim = await claimService.GetClaimByIdAsync(claimToAdd.Id);
             if (createdClaim == null)
             {
                 logger.LogError("Failed to retrieve the newly created claim with id {ClaimId} for member {MemberId}", claimToAdd.Id, member.Id);
@@ -104,19 +104,39 @@ public class CampaignController(
 
     [Authorize]
     [HttpGet("opened-campaigns")]
-    public async Task<IActionResult> GetAllOpenedCampaignsAsync()
+    public async Task<IActionResult> GetAllOpenedCampaignsAsync([FromQuery] bool includeTotals = false)
     {
-        logger.LogInformation("Request received to retrieve all campaigns.");
+        logger.LogInformation("Request received to retrieve all opened campaigns, includeTotals: {IncludeTotals}", includeTotals);
         try
         {
-            var openedCampaigns = await purposeService.GetAllOpenedCampaignsAsync();
+            IEnumerable<Campaign> openedCampaigns = await purposeService.GetAllOpenedCampaignsAsync();
 
             if (openedCampaigns == null || !openedCampaigns.Any())
             {
                 logger.LogWarning("No campaigns found.");
                 return NotFound();
             }
-            logger.LogInformation("Successfully retrieved all campaigns.");
+
+            // If totals requested, return CampaignListResponse with pre-calculated total
+            if (includeTotals)
+            {
+                long totalContributions = openedCampaigns
+                    .Where(c => c.Contributions != null)
+                    .SelectMany(c => c.Contributions!)
+                    .Sum(cont => cont?.Amount ?? 0);
+
+                CampaignListResponse response = new()
+                {
+                    Campaigns = [.. openedCampaigns],
+                    TotalContributions = totalContributions
+                };
+
+                logger.LogInformation("Successfully retrieved {Count} opened campaigns with total contributions: {Total}", 
+                    openedCampaigns.Count(), totalContributions);
+                return Ok(response);
+            }
+
+            logger.LogInformation("Successfully retrieved {Count} opened campaigns.", openedCampaigns.Count());
             return Ok(openedCampaigns);
         }
         catch (Exception ex)
@@ -133,7 +153,7 @@ public class CampaignController(
         logger.LogInformation("Request received to retrieve all closed campaigns.");
         try
         {
-            var closedCampaigns = await purposeService.GetAllClosedCampaignsAsync();
+            IEnumerable<Campaign> closedCampaigns = await purposeService.GetAllClosedCampaignsAsync();
 
             if (closedCampaigns == null || !closedCampaigns.Any())
             {
@@ -160,7 +180,7 @@ public class CampaignController(
         logger.LogInformation("Request received to retrieve campaign.");
         try
         {
-            var campaign = await purposeService.GetCampaignByIdAsync(id);
+            Campaign campaign = await purposeService.GetCampaignByIdAsync(id);
             if (campaign == null)
             {
                 logger.LogWarning("No campaign found with ID: {Id}", id);
@@ -184,7 +204,7 @@ public class CampaignController(
         logger.LogInformation("Request received to close campaign with ID: {Id}", purposeToUpdateDto.Id);
         try
         {
-            var canClose = await purposeService.CanCloseCampaignAsync(purposeToUpdateDto.Id);
+            bool canClose = await purposeService.CanCloseCampaignAsync(purposeToUpdateDto.Id);
             if (!canClose)
             {
                 logger.LogWarning("Cannot close campaign with ID: {Id} because it does not exists.", purposeToUpdateDto.Id);
@@ -208,7 +228,7 @@ public class CampaignController(
         logger.LogInformation("Request received to retrieve unpaid contribution logs.");
         try
         {
-            var unpaidLogs = await purposeService.FetchUnpaidContributionLogs();
+            IEnumerable<UnpaidContributionLog> unpaidLogs = await purposeService.FetchUnpaidContributionLogs();
 
             if (unpaidLogs == null || !unpaidLogs.Any())
             {
@@ -258,7 +278,7 @@ public class CampaignController(
             return false;
 
         // Split on any whitespace, remove empty entries
-        var parts = Regex.Split(fullName.Trim(), @"\s+")
+        string[] parts = Regex.Split(fullName.Trim(), @"\s+")
                          .Where(p => !string.IsNullOrWhiteSpace(p))
                          .ToArray();
 

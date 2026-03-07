@@ -37,6 +37,10 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        // Reset alert state on initialization
+        DisplayAlert = false;
+        AlertMessage = string.Empty;
+
         // allow anonymous access to the createmember page (used for registration)
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;

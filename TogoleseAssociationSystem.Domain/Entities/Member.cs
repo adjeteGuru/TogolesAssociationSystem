@@ -55,6 +55,7 @@ public class Member : BaseEntity
             return $"{FirstName} {LastName}";
         }
     }
+    public decimal TotalContributions { get; set; }
     public ICollection<Claim?> Claims { get; set; } = [];
     public ICollection<Contribution?> Memberships { get; set; } = [];
 }

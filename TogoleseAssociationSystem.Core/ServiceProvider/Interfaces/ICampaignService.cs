@@ -5,6 +5,7 @@ namespace TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 public interface ICampaignService
 {
     Task<IEnumerable<CampaignReadDto>> GetAllOpenedCampaignsAsync();
+    Task<CampaignListResponse> GetAllOpenedCampaignsWithTotalsAsync();
     Task<CampaignReadDto> GetCampaignByIdAsync(Guid id);
     Task<CampaignReadDto> CreateAsync(CampaignToAddDto dto);
     Task CloseCampaignAsync(CampaignToUpdateDto purpose);

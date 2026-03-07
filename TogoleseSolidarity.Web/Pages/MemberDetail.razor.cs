@@ -39,6 +39,10 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        // Reset alert state on initialization
+        IsAlertVisible = false;
+        AlertMessage = string.Empty;
+
         var authState = await AuthenticationState.GetAuthenticationStateAsync();
         var user = authState.User;
 
@@ -117,6 +121,10 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        // Reset alert state when parameters change
+        IsAlertVisible = false;
+        AlertMessage = string.Empty;
+
         var authState = await AuthenticationState.GetAuthenticationStateAsync();
         var user = authState.User;
 
@@ -229,13 +237,10 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
                 Member = member;
 
-                // Defensive filtering: memberships might be null and Amount may be nullable
-                Member.Memberships = Member.Memberships?
-                    .Where(x => x != null && GetAmountSafely(x) != 0m)
-                    .Select(x => x)
-                    .ToList() ?? new List<ContributionReadDto?>();
+                // The API now returns filtered memberships (excluding zero amounts) and calculated total
+                // No need for client-side filtering or calculation anymore!
+                TotalCount = member.TotalContributions;
 
-                CalculateTotalContributionByMember();
                 _currentLoadedId = Id;
                 _lastLoadFailedAt = null;
             }

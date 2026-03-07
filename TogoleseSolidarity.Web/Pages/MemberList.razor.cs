@@ -57,6 +57,10 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        // Reset alert state on initialization
+        DisplayAlert = false;
+        AlertMessage = string.Empty;
+
         Members = [];
         _cts = new CancellationTokenSource();
 

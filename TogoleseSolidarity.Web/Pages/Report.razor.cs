@@ -50,18 +50,22 @@ public class ReportComponent : ComponentBase, IDisposable
     {
         try
         {
-            var items = await ContributionPurposeService.GetAllOpenedCampaignsAsync();
+            // Use the new method that returns campaigns with pre-calculated totals
+            var response = await ContributionPurposeService.GetAllOpenedCampaignsWithTotalsAsync();
             if (!cancellationToken.IsCancellationRequested)
             {
-                ContributionPurposes = items ?? Enumerable.Empty<CampaignReadDto>();
+                ContributionPurposes = response?.Campaigns ?? Enumerable.Empty<CampaignReadDto>();
+                TotalCount = response?.TotalContributions ?? 0m;
             }
         }
         catch
         {
             ContributionPurposes = Enumerable.Empty<CampaignReadDto>();
+            TotalCount = 0m;
         }
 
-        CalculateTotalContribution();
+        ContributionPurposes = [.. ContributionPurposes.OrderByDescending(p => p.StartDate)];
+
         // If called outside lifecycle flow, ensure UI update
         if (!cancellationToken.IsCancellationRequested)
         {
@@ -120,21 +124,6 @@ public class ReportComponent : ComponentBase, IDisposable
     public void ViewPurpose(Guid id)
     {
         Navigation.NavigateTo($"/campaigndetail/{id}/edit");
-    }
-
-    protected void CalculateTotalContribution()
-    {
-        try
-        {
-            TotalCount = ContributionPurposes
-                .Where(p => p.Contributions != null)
-                .SelectMany(p => p.Contributions ?? Enumerable.Empty<ContributionReadDto>())
-                .Sum(c => c?.Amount ?? 0m);
-        }
-        catch
-        {
-            TotalCount = 0m;
-        }
     }
 
     protected void NavigateToAddContributionPurpose()
@@ -200,7 +189,7 @@ public class ReportComponent : ComponentBase, IDisposable
         confirmPurposeName = null;
     }
     
-    protected string GetCampaignDuration(CampaignReadDto campaign)
+    protected static string GetCampaignDuration(CampaignReadDto campaign)
     {
         if (campaign == null) return "Unknown";
         

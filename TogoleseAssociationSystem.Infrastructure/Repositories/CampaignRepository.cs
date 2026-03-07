@@ -9,22 +9,22 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 {
     public async Task<bool> CanCloseCampaignAsync(Guid purposeId)
     {
-        var campaign = await dbContext.Campaigns
+        Campaign? campaign = await dbContext.Campaigns
             .Include(p => p.Contributions)
             .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened);
 
         if (campaign == null)
             return false;
 
-        var unpaidContributions = (campaign.Contributions ?? Enumerable.Empty<Contribution>())
+        List<Contribution> unpaidContributions = (campaign.Contributions ?? Enumerable.Empty<Contribution>())
             .Where(c => c.PaymentStatus != PaymentStatus.Paid)
             .ToList();
 
         if (unpaidContributions.Count != 0)
         {
-            foreach (var unpaid in unpaidContributions)
+            foreach (Contribution? unpaid in unpaidContributions)
             {
-                var log = new UnpaidContributionLog
+                UnpaidContributionLog log = new UnpaidContributionLog
                 {
                     Id = Guid.NewGuid(),
                     MemberId = unpaid.MemberId,
@@ -37,18 +37,18 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             await dbContext.SaveChangesAsync();
         }
 
-        var members = await dbContext.Members
+        List<Member> members = await dbContext.Members
             .Where(m => m.IsActive)
             .Include(m => m.Memberships)
             .AsSplitQuery()
             .ToListAsync();
 
-        foreach (var member in members)
+        foreach (Member? member in members)
         {
-            var hasNotContribution = campaign.Contributions.Any(c => c.MemberId == member.Id && c.PaymentStatus != PaymentStatus.Paid);
+            bool hasNotContribution = campaign.Contributions.Any(c => c.MemberId == member.Id && c.PaymentStatus != PaymentStatus.Paid);
             if (!hasNotContribution)
             {
-                var log = new UnpaidContributionLog
+                UnpaidContributionLog log = new UnpaidContributionLog
                 {
                     Id = Guid.NewGuid(),
                     MemberId = member.Id,
@@ -74,8 +74,8 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             throw new ArgumentException("Member full name must be provided.", nameof(memberFullName));
         }
 
-        var purposeNameTrimmed = contributionPurpose.CampaignName.Trim();
-        var memberFullNameTrimmed = memberFullName.Trim();
+        string purposeNameTrimmed = contributionPurpose.CampaignName.Trim();
+        string memberFullNameTrimmed = memberFullName.Trim();
 
         if (await CampaignExistsForMemberAsync(contributionPurpose.Id, memberFullNameTrimmed))
         {
@@ -87,7 +87,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             throw new InvalidOperationException("A purpose with the same name is already open.");
         }
 
-        var newContributionPurpose = new Campaign
+        Campaign newContributionPurpose = new Campaign
         {
             CampaignName = purposeNameTrimmed,
             Description = contributionPurpose.Description,
@@ -105,7 +105,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
     public async Task<IEnumerable<Campaign>> GetAllClosedCampaignsAsync()
     {
-        var closedCampaigns = await dbContext.Campaigns
+        List<Campaign> closedCampaigns = await dbContext.Campaigns
             .Where(x => x.Status == Status.Closed)
             .Include(p => p.Contributions)
             .AsNoTracking()
@@ -115,7 +115,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
     public async Task<IEnumerable<Campaign>> GetAllOpenedCampaignsAsync()
     {
-        var openedCampaigns = await dbContext.Campaigns
+        List<Campaign> openedCampaigns = await dbContext.Campaigns
             .Where(x => x.Status == Status.Opened)
             .Include(p => p.Contributions)
             .AsNoTracking()
@@ -157,7 +157,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
     public async Task<IEnumerable<UnpaidContributionLog>> FetchUnpaidContributionLogs()
     {
-        var logs = await dbContext.UnpaidContributionLogs
+        List<UnpaidContributionLog> logs = await dbContext.UnpaidContributionLogs
              .AsNoTracking()
              .ToListAsync();
         return logs;
@@ -165,7 +165,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
     public async Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId)
     {
-        var log = await dbContext.UnpaidContributionLogs
+        UnpaidContributionLog? log = await dbContext.UnpaidContributionLogs
             .FirstOrDefaultAsync(u => u.MemberId == memberId && u.CampaignId == contributionPurposeId);
 
         if (log != null)
@@ -183,16 +183,16 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
             return false;
         }
 
-        var nameParts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] nameParts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (nameParts.Length < 2) return false;
 
-        var firstName = nameParts[0].Trim();
-        var lastName = nameParts[^1].Trim();
+        string firstName = nameParts[0].Trim();
+        string lastName = nameParts[^1].Trim();
 
-        var firstNameNorm = firstName.ToLowerInvariant();
-        var lastNameNorm = lastName.ToLowerInvariant();
+        string firstNameNorm = firstName.ToLowerInvariant();
+        string lastNameNorm = lastName.ToLowerInvariant();
 
-        var member = await dbContext.Members
+        Member? member = await dbContext.Members
             .AsNoTracking()
             .FirstOrDefaultAsync(m =>
                 m.FirstName != null && m.LastName != null &&
@@ -201,9 +201,30 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
         if (member == null) return false;
 
-        var existsForMember = await dbContext.Campaigns
+        bool existsForMember = await dbContext.Campaigns
             .AnyAsync(p => p.Id == purposeId && p.Contributions.Any(c => c.MemberId == member.Id));
 
         return existsForMember;
     }
+
+    //public async Task<CampaignListResponse> CloseCampaignByIdAsync(Guid purposeId)
+    //{
+    //    Campaign? purpose = await dbContext.Campaigns
+    //        .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened) ?? throw new InvalidOperationException("Purpose not found or not open.");
+    //    purpose.Status = Status.Closed;
+    //    purpose.EndDate = DateTime.UtcNow;
+
+    //    CampaignListResponse campaignList = new()
+    //    {
+    //        Campaigns = [purpose],
+    //        TotalContributions = dbContext.Campaigns
+    //            .Where(p => p.Contributions != null)
+    //            .SelectMany(p => p.Contributions ?? Enumerable.Empty<Contribution>())
+    //            .Sum(c => c.Amount)
+    //    };
+
+    //    await SaveChangesAsync();
+
+    //    return campaignList;
+    //}
 }

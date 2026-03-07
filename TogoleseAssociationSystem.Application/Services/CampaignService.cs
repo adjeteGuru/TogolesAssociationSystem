@@ -26,14 +26,6 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
         return await purposeRepository.CanCloseCampaignAsync(purposeId);
     }
 
-    public async Task CloseCampaignAsync(Guid purposeId)
-    {
-        if (!await CanCloseCampaignAsync(purposeId))
-            throw new InvalidOperationException("Not all members have paid.");
-
-        await purposeRepository.CloseCampaignByIdAsync(purposeId);
-    }
-
     public async Task<Campaign> GetCampaignByIdAsync(Guid purposeId)
     {
         return await purposeRepository.GetCampaignByIdAsync(purposeId);
@@ -41,7 +33,7 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
 
     public async Task<IEnumerable<UnpaidContributionLog>> FetchUnpaidContributionLogs()
     {
-       return await purposeRepository.FetchUnpaidContributionLogs();
+        return await purposeRepository.FetchUnpaidContributionLogs();
     }
 
     public async Task CloseCampaignByIdAsync(Guid purposeId)
@@ -53,9 +45,4 @@ public class CampaignService(ICampaignRepository purposeRepository) : ICampaignS
     {
         await purposeRepository.RemoveUnpaidContributionLogAsync(memberId, contributionPurposeId);
     }
-
-    //public async Task<ContributionPurpose> GetByNamesAsync(string purposeName, string fullName)
-    //{
-    //    return await purposeRepository.GetByNamesAsync(purposeName, fullName);
-    //}
 }

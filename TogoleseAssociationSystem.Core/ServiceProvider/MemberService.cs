@@ -115,7 +115,8 @@ public class MemberService : IMemberService
                 }
             }
 
-            var httpResponse = await httpClient.GetAsync($"{MemberUri}/{id}");
+            // Use new query parameters for optimized API call
+            var httpResponse = await httpClient.GetAsync($"{MemberUri}/{id}?excludeZeroAmounts=true&includeTotals=true");
 
             if (!httpResponse.IsSuccessStatusCode)
             {
@@ -130,7 +131,8 @@ public class MemberService : IMemberService
                 alertService.ShowAlert("No member found");
                 return default;
             }
-            logger.LogInformation("Successfully retrieved member by ID: {Id}", memberRead.Id.ToString());
+            logger.LogInformation("Successfully retrieved member by ID: {Id} with {MembershipCount} memberships and total: {Total}", 
+                memberRead.Id, memberRead.Memberships?.Count ?? 0, memberRead.TotalContributions);
             return memberRead;
         }
         catch (Exception ex)

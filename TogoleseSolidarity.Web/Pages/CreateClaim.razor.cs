@@ -48,6 +48,10 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
+        // Reset alert state on initialization
+        IsAlertVisible = false;
+        AlertMessage = string.Empty;
+
         Claim = new ClaimToAdd();
         Member = new MemberRead();
     }

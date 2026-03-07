@@ -3,7 +3,6 @@ using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Stripe;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
@@ -48,7 +47,7 @@ public class MemberController(
             // Quick auth debug logging (safe for development only)
             logger.LogDebug("User authenticated: {Authenticated}. Claims: {Claims}", User?.Identity?.IsAuthenticated, User?.Claims?.Select(c => c.Type + ":" + c.Value));
 
-            var members = (await memberService.GetMembersAsync(filter, pageNumber, pageSize)).ToList();
+            List<Member?> members = (await memberService.GetMembersAsync(filter, pageNumber, pageSize)).ToList();
 
             if (members.Count == 0)
             {
@@ -59,7 +58,7 @@ public class MemberController(
             var contributions = await membershipService.GetContributionsAsync();
             var claims = await claimService.GetClaimsAsync();
 
-            int totalCount = await memberService.CountMembersAsync(filter); // implement CountMembersAsync in your service/repository
+            int totalCount = await memberService.CountMembersAsync(filter);
             Response.Headers["X-Total-Count"] = totalCount.ToString();
 
             if (!contributions.Any() || !claims.Any())
@@ -69,10 +68,10 @@ public class MemberController(
 
             members = members.Select(member =>
             {
-                member.Memberships = contributions.Where(c => c.MemberId == member.Id).ToList() ?? new List<Contribution?>();
-                member.Claims = claims.Where(c => c.MemberId == member.Id).ToList() ?? new List<Claim?>();
+                member!.Memberships = [.. contributions.Where(c => c != null && c.MemberId == member.Id)];
+                member.Claims = [.. claims.Where(c => c != null && c.MemberId == member.Id)];
                 return member;
-            }).ToList();           
+            }).ToList()!;
 
             logger.LogInformation("Members total count: {Count} successfully found for filter: {Filter}", totalCount, filter);
             return Ok(members);
@@ -119,9 +118,13 @@ public class MemberController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<Member>> GetMemberById(Guid id)
+    public async Task<ActionResult<Member>> GetMemberById(
+        Guid id,
+        [FromQuery] bool excludeZeroAmounts = false,
+        [FromQuery] bool includeTotals = true)
     {
-        logger.LogInformation("Request received to retrieve a member");
+        logger.LogInformation("Request received to retrieve a member with ID: {Id}, excludeZeroAmounts: {ExcludeZero}, includeTotals: {IncludeTotals}", 
+            id, excludeZeroAmounts, includeTotals);
 
         try
         {
@@ -132,7 +135,22 @@ public class MemberController(
                 return NotFound();
             }
 
-            logger.LogInformation("Member with ID: {Id} successfully found", id);
+            // Filter out zero amount contributions if requested
+            if (excludeZeroAmounts && member.Memberships != null)
+            {
+                member.Memberships = [.. member.Memberships.Where(m => m != null && m.Amount != 0)];
+            }
+
+            // Calculate total contributions if requested
+            if (includeTotals && member.Memberships != null)
+            {
+                member.TotalContributions = member.Memberships
+                    .Where(m => m != null)
+                    .Sum(m => m!.Amount);
+            }
+
+            logger.LogInformation("Member with ID: {Id} successfully found with {MembershipCount} memberships and total contributions: {Total}", 
+                id, member.Memberships?.Count ?? 0, member.TotalContributions);
             return Ok(member);
         }
         catch (Exception ex)

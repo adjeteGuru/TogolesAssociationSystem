@@ -15,5 +15,4 @@ public interface ICampaignService
     /// Removes an unpaid contribution log for a specific member and campaign.
     /// </summary>
     Task RemoveUnpaidContributionLogAsync(Guid memberId, Guid contributionPurposeId);
-    //Task<ContributionPurpose> GetByNamesAsync(string purposeName, string fullName);
 }

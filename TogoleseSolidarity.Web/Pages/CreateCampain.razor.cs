@@ -42,6 +42,10 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        // Reset alert state on initialization
+        IsAlertVisible = false;
+        AlertMessage = string.Empty;
+
         AlertService.OnAlert += HandleAlert;
         _cts = new CancellationTokenSource();
 

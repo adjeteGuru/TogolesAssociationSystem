@@ -64,6 +64,10 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected async override Task OnInitializedAsync()
     {
+        // Reset alert state on initialization
+        IsAlertVisible = false;
+        AlertMessage = string.Empty;
+
         // Subscribe once to avoid duplicate handlers on parameter updates.
         AlertService.OnAlert += HandleAlert;
 
@@ -88,6 +92,7 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        IsAlertVisible = false;
         AlertMessage = string.Empty;
 
         SetEditMode();
@@ -240,8 +245,6 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
                                  (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
                 Navigation.NavigateTo(paymentUrl, forceLoad: isExternal);
             }
-
-            await ResetAsync();
         }
         catch (OperationCanceledException)
         {
