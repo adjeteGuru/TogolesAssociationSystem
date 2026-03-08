@@ -111,8 +111,24 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
                 }
             }
 
-            // Filter campaigns to exclude those already paid for by the member
-            FilteredCampaigns = FilteredAndRemoveCampaignsAlreadyPaidFor() ?? new List<CampaignReadDto>();
+            // Use optimized API endpoint to get available campaigns (server-side filtering)
+            if (Id != Guid.Empty)
+            {
+                try
+                {
+                    var availableCampaigns = await CampaignService.GetAvailableCampaignsForMemberAsync(Id);
+                    FilteredCampaigns = availableCampaigns?.ToList() ?? new List<CampaignReadDto>();
+                }
+                catch
+                {
+                    FilteredCampaigns = new List<CampaignReadDto>();
+                }
+            }
+            else
+            {
+                FilteredCampaigns = new List<CampaignReadDto>();
+            }
+
             SetCurrentMemberToContributeDetails();
         }
         else
@@ -121,29 +137,6 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
             FilteredCampaigns = Campaigns?.ToList() ?? new List<CampaignReadDto>();
             ContributionToAdd = new ContributionToAdd();
         }
-    }
-
-    protected List<CampaignReadDto> FilteredAndRemoveCampaignsAlreadyPaidFor()
-    {
-        var campaigns = Campaigns?.ToList() ?? new List<CampaignReadDto>();
-
-        // If there's no member or no memberships, return all campaigns
-        if (Member?.Memberships == null || Member.Memberships.Count == 0)
-            return campaigns;
-
-        // Build a set of campaign IDs that the member has already paid for
-        var paidCampaignIds = new HashSet<Guid>(
-            Member.Memberships
-                .Where(m => m != null && m.PaymentStatus == PaymentStatus.Paid)
-                .Select(m => m.CampaignId)
-        );
-
-        // Return campaigns that are not in the paid list
-        var filtered = campaigns
-            .Where(c => c != null && !paidCampaignIds.Contains(c.Id))
-            .ToList();
-
-        return filtered;
     }
 
     private void HandleAlert(string message)

@@ -269,6 +269,120 @@ public class CampaignController(
         }
     }
 
+    [Authorize]
+    [HttpGet("members/{memberId}/available-campaigns")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetAvailableCampaignsForMember(Guid memberId)
+    {
+        logger.LogInformation("Request received to get available campaigns for member: {MemberId}", memberId);
+        try
+        {
+            var allCampaigns = await purposeService.GetAllOpenedCampaignsAsync();
+            if (allCampaigns == null || !allCampaigns.Any())
+            {
+                logger.LogInformation("No opened campaigns found");
+                return Ok(new List<Campaign>());
+            }
+
+            var member = await memberService.GetMemberByIdAsync(memberId);
+            if (member == null)
+            {
+                logger.LogWarning("Member not found with ID: {MemberId}", memberId);
+                return Ok(allCampaigns); // Return all campaigns if member not found
+            }
+
+            // Filter out campaigns the member has already paid for
+            var paidCampaignIds = member.Memberships?
+                .Where(m => m != null && m.PaymentStatus == PaymentStatus.Paid)
+                .Select(m => m.CampaignId)
+                .ToHashSet() ?? new HashSet<Guid>();
+
+            var availableCampaigns = allCampaigns
+                .Where(c => !paidCampaignIds.Contains(c.Id))
+                .ToList();
+
+            logger.LogInformation("Member {MemberId} has {AvailableCount} available campaigns (out of {TotalCount} total)",
+                memberId, availableCampaigns.Count, allCampaigns.Count());
+
+            return Ok(availableCampaigns);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting available campaigns for member: {MemberId}", memberId);
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
+    [Authorize]
+    [HttpGet("unpaid-grouped")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> GetUnpaidMembersGroupedByCampaign([FromQuery] string? searchLastName = null)
+    {
+        logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}", searchLastName);
+        try
+        {
+            var unpaidLogs = await purposeService.FetchUnpaidContributionLogs();
+            var unpaidCampaignIds = unpaidLogs.Select(u => u.CampaignId).Distinct().ToList();
+
+            if (!unpaidCampaignIds.Any())
+            {
+                logger.LogInformation("No unpaid campaigns found");
+                return Ok(new List<Application.DTOs.UnpaidMembersGroupedByCampaignResponse>());
+            }
+
+            var allMembers = await memberService.GetAllExistingMembersAsync();
+            var allCampaigns = await purposeService.GetAllClosedCampaignsAsync();
+
+            // Filter members by last name if provided
+            var filteredMembers = allMembers;
+            if (!string.IsNullOrWhiteSpace(searchLastName))
+            {
+                filteredMembers = allMembers.Where(m =>
+                    m != null && m.LastName != null &&
+                    m.LastName.Contains(searchLastName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            var grouped = new List<Application.DTOs.UnpaidMembersGroupedByCampaignResponse>();
+
+            foreach (var campaignId in unpaidCampaignIds)
+            {
+                var campaign = allCampaigns.FirstOrDefault(c => c.Id == campaignId);
+                var membersForCampaign = filteredMembers
+                    .Where(m => m != null &&
+                        (m.Memberships == null ||
+                         !m.Memberships.Any(mc => mc != null && mc.CampaignId == campaignId && mc.DateOfContribution != null)))
+                    .Select(m => mapper.Map<Application.DTOs.MemberRead>(m))
+                    .ToList();
+
+                if (membersForCampaign.Any())
+                {
+                    grouped.Add(new Application.DTOs.UnpaidMembersGroupedByCampaignResponse
+                    {
+                        CampaignId = campaignId,
+                        CampaignName = campaign?.CampaignName,
+                        CampaignAmount = campaign?.Amount,
+                        Members = membersForCampaign
+                    });
+                }
+            }
+
+            // Order by campaign ID
+            var result = grouped.OrderBy(g => g.CampaignId).ToList();
+
+            logger.LogInformation("Found {GroupCount} campaigns with unpaid members", result.Count);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting unpaid members grouped by campaign");
+            return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
+        }
+    }
+
     private static bool TryParseFullName(string? fullName, out string firstName, out string lastName)
     {
         firstName = string.Empty;

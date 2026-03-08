@@ -308,22 +308,22 @@
                         </button>
                     }
                 </div>
-                
+
                 <div class="d-flex gap-3">
                     <div class="stat-item">
                         <span class="stat-label">Total Campaigns</span>
-                        <span class="stat-value">@GetGroupedMembersByUnpaidCampaign().Count()</span>
+                        <span class="stat-value">@GroupedUnpaidMembers.Count()</span>
                     </div>
                     <div class="stat-item">
-                        <span class="stat-label">Total registered Members</span>
-                        <span class="stat-value">@Members.Count()</span>
+                        <span class="stat-label">Total Unpaid Members</span>
+                        <span class="stat-value">@GroupedUnpaidMembers.Sum(g => g.Members.Count())</span>
                     </div>
                 </div>
             </div>
         </div>
 
         @* Loading State *@
-        @if (!Members.Any())
+        @if (!GroupedUnpaidMembers.Any())
         {
             <div class="text-center py-5">
                 <Spinner></Spinner>
@@ -332,11 +332,9 @@
         }
         else
         {
-           
-            var groupedMembers = GetGroupedMembersByUnpaidCampaign();
 
             @* Empty State *@
-            @if (!groupedMembers.Any())
+            @if (!GroupedUnpaidMembers.Any())
             {
                 <div class="empty-state">
                     <div class="empty-state-icon">
@@ -370,29 +368,29 @@
             else
             {
                 @* Campaign Sections *@
-                @foreach (var memberGrp in groupedMembers)
+                @foreach (var group in GroupedUnpaidMembers)
                 {
                     <div class="campaign-section">
                         <div class="campaign-header">
                             <div class="campaign-title">
                                 <i class="bi bi-megaphone-fill"></i>
-                                <span>@GetCampaignName(memberGrp)</span>
+                                <span>@GetCampaignName(group)</span>
                             </div>
-                            
+
                             <div class="campaign-stats">
                                 <div class="stat-item">
                                     <span class="stat-label">Unpaid Members</span>
-                                    <span class="stat-value">@memberGrp.Count()</span>
+                                    <span class="stat-value">@group.Members.Count()</span>
                                 </div>
                                 <div class="stat-item">
-                                    <span class="stat-label">Total Collected</span>
-                                    <span class="stat-value">£@GetTotalCollectedForCampaign(memberGrp.Key)</span>
+                                    <span class="stat-label">Expected Amount</span>
+                                    <span class="stat-value">£@(GetCampaignAmount(group) ?? 0)</span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="table-responsive">
-                            @if (memberGrp != null && memberGrp.Any())
+                            @if (group.Members != null && group.Members.Any())
                             {
                                 <table class="table table-modern table-hover">
                                     <thead>
@@ -408,7 +406,7 @@
                                     <tbody>
                                         @{
                                             int index = 1;
-                                            foreach (var member in memberGrp)
+                                            foreach (var member in group.Members)
                                             {
                                                 <tr>
                                                     <td>@index</td>
@@ -437,11 +435,11 @@
                                                                     <span class="input-group-text bg-light">£</span>
                                                                     <input type="text" 
                                                                            class="form-control bg-light" 
-                                                                           value="@GetCampaignAmount(memberGrp.Key)?.ToString("N0")"
+                                                                           value="@GetCampaignAmount(group)?.ToString("N0")"
                                                                            readonly />
                                                                 </div>
                                                                 <button class="btn btn-sm btn-success" 
-                                                                        @onclick="() => ShowConfirmModalForMember(member, memberGrp.Key)"
+                                                                        @onclick="() => ShowConfirmModalForMember(member, group.CampaignId)"
                                                                         title="Mark as paid">
                                                                     <i class="bi bi-check-circle-fill me-1"></i>Pay
                                                                 </button>

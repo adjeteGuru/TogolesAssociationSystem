@@ -303,6 +303,81 @@ public class CampaignService(
 
     }
 
+    public async Task<IEnumerable<CampaignReadDto>> GetAvailableCampaignsForMemberAsync(Guid memberId)
+    {
+        logger.LogInformation("Request received to get available campaigns for member: {MemberId}", memberId);
+        try
+        {
+            string? accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+
+            var httpResponse = await httpClient.GetAsync($"{CampaignUri}/members/{memberId}/available-campaigns");
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Failed to get available campaigns for member: {MemberId}. Status Code: {StatusCode}", memberId, httpResponse.StatusCode);
+                HandleErrorResponse(httpResponse);
+                return [];
+            }
+
+            string stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var campaigns = JsonConvert.DeserializeObject<IEnumerable<CampaignReadDto>>(stringContent);
+
+            logger.LogInformation("Successfully retrieved {Count} available campaigns for member: {MemberId}", 
+                campaigns?.Count() ?? 0, memberId);
+            return campaigns ?? [];
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting available campaigns for member: {MemberId}", memberId);
+            alertService.ShowAlert(ex.Message);
+            return [];
+        }
+    }
+
+    public async Task<IEnumerable<UnpaidMembersGroupedByCampaignResponse>> GetUnpaidMembersGroupedByCampaignAsync(string? searchLastName = null)
+    {
+        logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}", searchLastName);
+        try
+        {
+            string? accessToken = tokenStore.AccessToken;
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                httpClient.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+
+            var queryString = string.IsNullOrWhiteSpace(searchLastName) 
+                ? "" 
+                : $"?searchLastName={Uri.EscapeDataString(searchLastName)}";
+
+            var httpResponse = await httpClient.GetAsync($"{CampaignUri}/unpaid-grouped{queryString}");
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Failed to get unpaid members grouped by campaign. Status Code: {StatusCode}", httpResponse.StatusCode);
+                HandleErrorResponse(httpResponse);
+                return [];
+            }
+
+            string stringContent = await httpResponse.Content.ReadAsStringAsync();
+            var result = JsonConvert.DeserializeObject<IEnumerable<UnpaidMembersGroupedByCampaignResponse>>(stringContent);
+
+            logger.LogInformation("Successfully retrieved {Count} campaign groups with unpaid members", result?.Count() ?? 0);
+            return result ?? [];
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error getting unpaid members grouped by campaign");
+            alertService.ShowAlert(ex.Message);
+            return [];
+        }
+    }
+
     private void HandleErrorResponse(HttpResponseMessage httpResponse)
     {
         if (httpResponse.StatusCode == HttpStatusCode.BadRequest)

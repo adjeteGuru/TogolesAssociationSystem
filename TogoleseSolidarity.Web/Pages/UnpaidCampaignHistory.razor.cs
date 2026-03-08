@@ -19,6 +19,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     [Inject] public AuthenticationStateProvider AuthStateProvider { get; set; } = null!;
 
     public MemberRead CurrentMember { get; set; } = new MemberRead();
+    public IEnumerable<UnpaidMembersGroupedByCampaignResponse> GroupedUnpaidMembers { get; set; } = [];
     public IEnumerable<MemberRead> Members { get; set; } = Enumerable.Empty<MemberRead>();
     public IEnumerable<UnpaidContributionLogDto> UnpaidContributionLogDtos { get; set; } = Enumerable.Empty<UnpaidContributionLogDto>();
     public CampaignReadDto Campaign { get; set; } = new CampaignReadDto();
@@ -50,21 +51,30 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
             isAdminFromClaim = parsedFlag;
         }
 
-        Campaigns = await CampaignService.GetAllClosedCampaignsAsync();
-        Members = await MemberService.GetAllExistingMembersAsync();
-        UnpaidContributionLogDtos = await CampaignService.FetchUnpaidContributionLogsAsync();
+        // Use optimized API endpoint for grouped unpaid members
+        await LoadGroupedUnpaidMembersAsync();
     }
 
-    protected string GetCampaignName(IGrouping<Guid, MemberRead> groupedMember)
+    private async Task LoadGroupedUnpaidMembersAsync()
     {
-        var camapign = Campaigns.FirstOrDefault(cp => cp.Id == groupedMember.Key);
-        return camapign?.CampaignName ?? "Unknown";
+        try
+        {
+            GroupedUnpaidMembers = await CampaignService.GetUnpaidMembersGroupedByCampaignAsync(searchLastName);
+        }
+        catch
+        {
+            GroupedUnpaidMembers = [];
+        }
     }
 
-    protected decimal? GetCampaignAmount(Guid campaignId)
+    protected string GetCampaignName(UnpaidMembersGroupedByCampaignResponse group)
     {
-        var campaign = Campaigns.FirstOrDefault(cp => cp.Id == campaignId);
-        return campaign?.Amount ?? 0;
+        return group?.CampaignName ?? "Unknown";
+    }
+
+    protected decimal? GetCampaignAmount(UnpaidMembersGroupedByCampaignResponse group)
+    {
+        return group?.CampaignAmount ?? 0;
     }
 
     protected void ShowConfirmModalForMember(MemberRead member, Guid campaignKey)
@@ -74,53 +84,27 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
             Navigation.NavigateTo("/accessdenied", replace: true);
             return;
         }
-        
-        var campaignAmount = GetCampaignAmount(campaignKey);
-        amountInput = campaignAmount ?? 0;
+
+        // Get campaign amount from the grouped data
+        var group = GroupedUnpaidMembers.FirstOrDefault(g => g.CampaignId == campaignKey);
+        var campaignAmount = group?.CampaignAmount ?? 0m;
+        amountInput = campaignAmount;
         confirmModalMember = member;
         confirmModalCampaignKey = campaignKey;
         showConfirmModal = true;
     }
 
-    protected IOrderedEnumerable<IGrouping<Guid, MemberRead>> GetGroupedMembersByUnpaidCampaign()
-    {
-        var unpaidCampaignIds = UnpaidContributionLogDtos.Select(u => u.CampaignId).Distinct();
-
-        // Filter members by last name if search is active
-        var filteredMembers = Members;
-        if (!string.IsNullOrWhiteSpace(searchLastName))
-        {
-            filteredMembers = Members.Where(m =>
-                m.LastName != null &&
-                m.LastName.Contains(searchLastName, StringComparison.OrdinalIgnoreCase));
-        }
-
-        var grouped = unpaidCampaignIds
-            .Select(campaignId =>
-                new
-                {
-                    CampaignId = campaignId,
-                    Members = filteredMembers.Where(m =>
-                        m.Memberships == null ||
-                        !m.Memberships.Any(mc => mc.CampaignId == campaignId && mc.DateOfContribution != null))
-                })
-            .Where(g => g.Members.Any())
-            .SelectMany(g => g.Members.Select(m => new { g.CampaignId, Member = m }))
-            .GroupBy(x => x.CampaignId, x => x.Member)
-            .OrderBy(g => g.Key);
-
-        return grouped;
-    }
-
-    protected void OnSearchChanged(ChangeEventArgs e)
+    protected async void OnSearchChanged(ChangeEventArgs e)
     {
         searchLastName = e.Value?.ToString() ?? string.Empty;
+        await LoadGroupedUnpaidMembersAsync();
         StateHasChanged();
     }
 
-    protected void ClearSearch()
+    protected async void ClearSearch()
     {
         searchLastName = string.Empty;
+        await LoadGroupedUnpaidMembersAsync();
         StateHasChanged();
     }
 
@@ -197,7 +181,8 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
             CampaignId = campaignId
         });
 
-        UnpaidContributionLogDtos = await CampaignService.FetchUnpaidContributionLogsAsync();
+        // Reload the grouped data from server to reflect the payment
+        await LoadGroupedUnpaidMembersAsync();
 
         StateHasChanged();
     }
@@ -236,15 +221,6 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     {
         showAmountInputFor = null;
         amountInput = 0;
-    }
-
-    protected decimal GetTotalCollectedForCampaign(Guid campaignId)
-    {
-        return Members
-            .Where(member => member.Memberships != null)
-            .SelectMany(member => member.Memberships!)
-            .Where(m => m.CampaignId == campaignId && m.PaymentStatus == PaymentStatus.Paid)
-            .Sum(m => (decimal)m.Amount);
     }
 
     // Unsubscribe from AdminState changes to avoid memory leaks
