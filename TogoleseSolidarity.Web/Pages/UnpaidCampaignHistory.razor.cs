@@ -38,6 +38,9 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     // Search filter
     protected string searchLastName = string.Empty;
 
+    // Loading state
+    protected bool isLoading = true;
+
     private bool isAdminFromClaim = false;
     protected decimal TotalCount { get; private set; }
     protected override async Task OnInitializedAsync()
@@ -57,6 +60,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     private async Task LoadGroupedUnpaidMembersAsync()
     {
+        isLoading = true;
         try
         {
             GroupedUnpaidMembers = await CampaignService.GetUnpaidMembersGroupedByCampaignAsync(searchLastName);
@@ -64,6 +68,10 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         catch
         {
             GroupedUnpaidMembers = [];
+        }
+        finally
+        {
+            isLoading = false;
         }
     }
 

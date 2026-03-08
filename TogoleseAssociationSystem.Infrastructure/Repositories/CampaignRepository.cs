@@ -89,6 +89,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
         Campaign newContributionPurpose = new Campaign
         {
+            Id = contributionPurpose.Id,
             CampaignName = purposeNameTrimmed,
             Description = contributionPurpose.Description,
             Amount = contributionPurpose.Amount,
@@ -144,7 +145,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 
     public async Task CloseCampaignByIdAsync(Guid purposeId)
     {
-        var purpose = await dbContext.Campaigns
+        Campaign? purpose = await dbContext.Campaigns
             .FirstOrDefaultAsync(p => p.Id == purposeId && p.Status == Status.Opened);
         if (purpose == null)
             throw new InvalidOperationException("Purpose not found or not open.");

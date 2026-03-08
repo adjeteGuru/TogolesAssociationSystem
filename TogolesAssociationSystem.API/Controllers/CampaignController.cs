@@ -286,6 +286,10 @@ public class CampaignController(
                 return Ok(new List<Campaign>());
             }
 
+            // Log all campaign IDs for debugging
+            logger.LogInformation("All opened campaign IDs: {CampaignIds}",
+                string.Join(", ", allCampaigns.Select(c => c.Id)));
+
             var member = await memberService.GetMemberByIdAsync(memberId);
             if (member == null)
             {
@@ -293,18 +297,36 @@ public class CampaignController(
                 return Ok(allCampaigns); // Return all campaigns if member not found
             }
 
+            // Log member details for debugging
+            logger.LogInformation("Member {MemberId} loaded. Memberships count: {MembershipCount}, Claims count: {ClaimCount}",
+                memberId, member.Memberships?.Count ?? 0, member.Claims?.Count ?? 0);
+
             // Filter out campaigns the member has already paid for
             var paidCampaignIds = member.Memberships?
                 .Where(m => m != null && m.PaymentStatus == PaymentStatus.Paid)
                 .Select(m => m.CampaignId)
                 .ToHashSet() ?? new HashSet<Guid>();
 
+            // Filter out campaigns where the member is the beneficiary (claim holder)
+            // Campaign.Id == Claim.Id, and we don't want members to contribute to their own claims
+            var memberClaimIds = member.Claims?
+                .Where(c => c != null)
+                .Select(c => c.Id)
+                .ToHashSet() ?? new HashSet<Guid>();
+
+            // Log the claim IDs for debugging
+            if (memberClaimIds.Any())
+            {
+                logger.LogInformation("Member {MemberId} has claims with IDs: {ClaimIds}",
+                    memberId, string.Join(", ", memberClaimIds));
+            }
+
             var availableCampaigns = allCampaigns
-                .Where(c => !paidCampaignIds.Contains(c.Id))
+                .Where(c => !paidCampaignIds.Contains(c.Id) && !memberClaimIds.Contains(c.Id))
                 .ToList();
 
-            logger.LogInformation("Member {MemberId} has {AvailableCount} available campaigns (out of {TotalCount} total)",
-                memberId, availableCampaigns.Count, allCampaigns.Count());
+            logger.LogInformation("Member {MemberId} has {AvailableCount} available campaigns (out of {TotalCount} total). Excluded: {PaidCount} paid, {ClaimCount} own claims",
+                memberId, availableCampaigns.Count, allCampaigns.Count(), paidCampaignIds.Count, memberClaimIds.Count);
 
             return Ok(availableCampaigns);
         }

@@ -133,6 +133,9 @@ TotalCount = response.TotalAmount;
 FilteredCampaigns = FilteredAndRemoveCampaignsAlreadyPaidFor(); // 25+ lines
 
 // New way (fast) ⚡
+// Automatically excludes:
+// 1. Campaigns member already paid for
+// 2. Campaigns where member is the beneficiary (their own claim)
 var available = await CampaignService.GetAvailableCampaignsForMemberAsync(Id);
 FilteredCampaigns = available?.ToList();
 ```

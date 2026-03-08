@@ -209,7 +209,9 @@ Authorization: Bearer {token}
 
 **Endpoint**: `GET /api/v1/campaigns/members/{memberId}/available-campaigns`
 
-**Description**: Returns only campaigns that a member has NOT already paid for (excludes campaigns with paid contributions).
+**Description**: Returns only campaigns that a member can contribute to. Excludes:
+1. Campaigns the member has already paid for
+2. Campaigns where the member is the beneficiary (claim holder)
 
 **Path Parameters**:
 | Parameter | Type | Description |
@@ -244,11 +246,18 @@ Authorization: Bearer {token}
 ]
 ```
 
-**Logic**:
+**Business Logic**:
 1. Gets all opened campaigns
 2. Gets member's payment history
-3. Filters out campaigns where member has a `Paid` contribution
-4. Returns remaining campaigns
+3. **Filters out campaigns where member has a `Paid` contribution**
+4. **Filters out campaigns where the member is the beneficiary** (Campaign.Id == Claim.Id where Claim.MemberId == memberId)
+5. Returns remaining campaigns
+
+**Why exclude beneficiary campaigns?**
+A member should not contribute to a campaign that was created to raise funds FOR them. For example:
+- If "Emergency Fund for John Doe" campaign exists
+- John Doe should NOT see this campaign in his available campaigns list
+- Only other members should be able to contribute to it
 
 **Status Codes**:
 - `200 OK` - Available campaigns returned (can be empty array)
@@ -260,6 +269,7 @@ Authorization: Bearer {token}
 - ✅ Eliminates client-side HashSet creation and filtering
 - ✅ Reduces data transfer by 30-40%
 - ✅ Removes duplicate business logic from UI layer
+- ✅ Enforces business rules at API level
 
 **Used By**:
 - `CreateMembership.razor.cs` - Shows only campaigns member can contribute to

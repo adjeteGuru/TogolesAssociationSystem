@@ -72,6 +72,7 @@ Successfully optimized Blazor WebAssembly application by moving CPU-intensive op
 - New endpoint: `GET /api/v1/campaigns/members/{memberId}/available-campaigns`
 - Removed 25+ lines of filtering logic
 - Server returns only available campaigns
+- **Business rule enforced**: Excludes campaigns member already paid for AND campaigns where member is the beneficiary
 
 ---
 

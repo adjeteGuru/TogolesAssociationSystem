@@ -323,50 +323,47 @@
         </div>
 
         @* Loading State *@
-        @if (!GroupedUnpaidMembers.Any())
+        @if (isLoading)
         {
             <div class="text-center py-5">
                 <Spinner></Spinner>
                 <p class="mt-3 text-muted">Loading unpaid campaign history...</p>
             </div>
         }
-        else
+        else if (!GroupedUnpaidMembers.Any())
         {
-
             @* Empty State *@
-            @if (!GroupedUnpaidMembers.Any())
-            {
-                <div class="empty-state">
-                    <div class="empty-state-icon">
-                        @if (!string.IsNullOrWhiteSpace(searchLastName))
-                        {
-                            <i class="bi bi-search"></i>
-                        }
-                        else
-                        {
-                            <i class="bi bi-check-circle"></i>
-                        }
-                    </div>
+            <div class="empty-state">
+                <div class="empty-state-icon">
                     @if (!string.IsNullOrWhiteSpace(searchLastName))
                     {
-                        <h3>No Results Found</h3>
-                        <p class="text-muted mb-4">No members found with last name containing "<strong>@searchLastName</strong>".</p>
-                        <button class="btn btn-primary btn-lg" @onclick="ClearSearch">
-                            <i class="bi bi-arrow-counterclockwise me-2"></i>Clear Search
-                        </button>
+                        <i class="bi bi-search"></i>
                     }
                     else
                     {
-                        <h3>All Payments Complete!</h3>
-                        <p class="text-muted mb-4">Great news! There are no outstanding contributions for closed campaigns.</p>
-                        <button class="btn btn-primary btn-lg" @onclick="@GoBack">
-                            <i class="bi bi-arrow-left me-2"></i>Back to Reports
-                        </button>
+                        <i class="bi bi-check-circle"></i>
                     }
                 </div>
-            }
-            else
-            {
+                @if (!string.IsNullOrWhiteSpace(searchLastName))
+                {
+                    <h3>No Results Found</h3>
+                    <p class="text-muted mb-4">No members found with last name containing "<strong>@searchLastName</strong>".</p>
+                    <button class="btn btn-primary btn-lg" @onclick="ClearSearch">
+                        <i class="bi bi-arrow-counterclockwise me-2"></i>Clear Search
+                    </button>
+                }
+                else
+                {
+                    <h3>All Payments Complete!</h3>
+                    <p class="text-muted mb-4">Great news! There are no outstanding contributions for closed campaigns.</p>
+                    <button class="btn btn-primary btn-lg" @onclick="@GoBack">
+                        <i class="bi bi-arrow-left me-2"></i>Back to Reports
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
                 @* Campaign Sections *@
                 @foreach (var group in GroupedUnpaidMembers)
                 {

@@ -12,8 +12,8 @@ using TogoleseSolidarity.Infrastructure.Database;
 namespace TogoleseSolidarity.Infrastructure.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260207151151_RemoveDoB")]
-    partial class RemoveDoB
+    [Migration("20260308123330_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -206,6 +206,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<int>("TotalClaimRemain")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("TotalContributions")
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id");
 
                     b.ToTable("Members");
@@ -223,14 +226,15 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = true,
                             IsEligibleToClaim = true,
                             LastName = "Doe",
-                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 3, 8, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
                             Relationship = "sister",
                             Telephone = "07458893212",
                             Title = "Mr",
-                            TotalClaimRemain = 2
+                            TotalClaimRemain = 2,
+                            TotalContributions = 0m
                         },
                         new
                         {
@@ -244,14 +248,15 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Love",
-                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 3, 8, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
                             Relationship = "brother",
                             Telephone = "07126678342",
                             Title = "Miss",
-                            TotalClaimRemain = 2
+                            TotalClaimRemain = 2,
+                            TotalContributions = 0m
                         },
                         new
                         {
@@ -265,14 +270,15 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsAdmin = false,
                             IsEligibleToClaim = true,
                             LastName = "Joe",
-                            MembershipDate = new DateTime(2026, 2, 7, 0, 0, 0, 0, DateTimeKind.Local),
+                            MembershipDate = new DateTime(2026, 3, 8, 0, 0, 0, 0, DateTimeKind.Local),
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
                             Relationship = "wife",
                             Telephone = "07894432123",
                             Title = "Mr",
-                            TotalClaimRemain = 2
+                            TotalClaimRemain = 2,
+                            TotalContributions = 0m
                         });
                 });
 

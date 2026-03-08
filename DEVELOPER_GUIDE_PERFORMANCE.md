@@ -780,10 +780,15 @@ FilteredCampaigns = campaigns
 
 **After**:
 ```csharp
-// Server returns filtered list
+// Server returns filtered list with business rules enforced:
+// 1. Excludes campaigns member already paid for
+// 2. Excludes campaigns where member is the beneficiary (their own claim)
 var available = await CampaignService.GetAvailableCampaignsForMemberAsync(Id);
 FilteredCampaigns = available?.ToList();
 ```
+
+**Business Rule Applied**:
+Members cannot contribute to campaigns created for them. For example, if there's an "Emergency Fund for John Doe" campaign, John Doe will not see it in his available campaigns list.
 
 ---
 
