@@ -104,6 +104,7 @@ public class CampaignController(
 
     [Authorize]
     [HttpGet("opened-campaigns")]
+    [ResponseCache(CacheProfileName = "Short60")] // Cache for 1 minute
     public async Task<IActionResult> GetAllOpenedCampaignsAsync([FromQuery] bool includeTotals = false)
     {
         logger.LogInformation("Request received to retrieve all opened campaigns, includeTotals: {IncludeTotals}", includeTotals);
@@ -271,6 +272,7 @@ public class CampaignController(
 
     [Authorize]
     [HttpGet("members/{memberId}/available-campaigns")]
+    [ResponseCache(CacheProfileName = "Default30")] // Cache for 30 seconds
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -279,7 +281,7 @@ public class CampaignController(
         logger.LogInformation("Request received to get available campaigns for member: {MemberId}", memberId);
         try
         {
-            var allCampaigns = await purposeService.GetAllOpenedCampaignsAsync();
+            IEnumerable<Campaign> allCampaigns = await purposeService.GetAllOpenedCampaignsAsync();
             if (allCampaigns == null || !allCampaigns.Any())
             {
                 logger.LogInformation("No opened campaigns found");
@@ -290,7 +292,7 @@ public class CampaignController(
             logger.LogInformation("All opened campaign IDs: {CampaignIds}",
                 string.Join(", ", allCampaigns.Select(c => c.Id)));
 
-            var member = await memberService.GetMemberByIdAsync(memberId);
+            Member? member = await memberService.GetMemberByIdAsync(memberId);
             if (member == null)
             {
                 logger.LogWarning("Member not found with ID: {MemberId}", memberId);
@@ -302,14 +304,14 @@ public class CampaignController(
                 memberId, member.Memberships?.Count ?? 0, member.Claims?.Count ?? 0);
 
             // Filter out campaigns the member has already paid for
-            var paidCampaignIds = member.Memberships?
+            HashSet<Guid> paidCampaignIds = member.Memberships?
                 .Where(m => m != null && m.PaymentStatus == PaymentStatus.Paid)
                 .Select(m => m.CampaignId)
                 .ToHashSet() ?? new HashSet<Guid>();
 
             // Filter out campaigns where the member is the beneficiary (claim holder)
             // Campaign.Id == Claim.Id, and we don't want members to contribute to their own claims
-            var memberClaimIds = member.Claims?
+            HashSet<Guid> memberClaimIds = member.Claims?
                 .Where(c => c != null)
                 .Select(c => c.Id)
                 .ToHashSet() ?? new HashSet<Guid>();
@@ -339,6 +341,7 @@ public class CampaignController(
 
     [Authorize]
     [HttpGet("unpaid-grouped")]
+    [ResponseCache(CacheProfileName = "Default30")] // Cache for 30 seconds
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -347,7 +350,7 @@ public class CampaignController(
         logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}", searchLastName);
         try
         {
-            var unpaidLogs = await purposeService.FetchUnpaidContributionLogs();
+            IEnumerable<UnpaidContributionLog> unpaidLogs = await purposeService.FetchUnpaidContributionLogs();
             var unpaidCampaignIds = unpaidLogs.Select(u => u.CampaignId).Distinct().ToList();
 
             if (!unpaidCampaignIds.Any())
@@ -356,11 +359,11 @@ public class CampaignController(
                 return Ok(new List<Application.DTOs.UnpaidMembersGroupedByCampaignResponse>());
             }
 
-            var allMembers = await memberService.GetAllExistingMembersAsync();
-            var allCampaigns = await purposeService.GetAllClosedCampaignsAsync();
+            IEnumerable<Member?> allMembers = await memberService.GetAllExistingMembersAsync();
+            IEnumerable<Campaign> allCampaigns = await purposeService.GetAllClosedCampaignsAsync();
 
             // Filter members by last name if provided
-            var filteredMembers = allMembers;
+            IEnumerable<Member?> filteredMembers = allMembers;
             if (!string.IsNullOrWhiteSpace(searchLastName))
             {
                 filteredMembers = allMembers.Where(m =>
@@ -370,13 +373,19 @@ public class CampaignController(
 
             var grouped = new List<Application.DTOs.UnpaidMembersGroupedByCampaignResponse>();
 
-            foreach (var campaignId in unpaidCampaignIds)
+            foreach (Guid campaignId in unpaidCampaignIds)
             {
-                var campaign = allCampaigns.FirstOrDefault(c => c.Id == campaignId);
+                Campaign? campaign = allCampaigns.FirstOrDefault(c => c.Id == campaignId);
+
+                // Filter members: exclude those who paid AND the campaign owner (beneficiary)
+                // Campaign.Id == Claim.Id, so we exclude members whose Claim.Id == campaignId
                 var membersForCampaign = filteredMembers
                     .Where(m => m != null &&
+                        // Exclude members who have paid for this campaign
                         (m.Memberships == null ||
-                         !m.Memberships.Any(mc => mc != null && mc.CampaignId == campaignId && mc.DateOfContribution != null)))
+                         !m.Memberships.Any(mc => mc != null && mc.CampaignId == campaignId && mc.DateOfContribution != null)) &&
+                        // Exclude the campaign beneficiary (member whose claim became this campaign)
+                        (m.Claims == null || !m.Claims.Any(c => c != null && c.Id == campaignId)))
                     .Select(m => mapper.Map<Application.DTOs.MemberRead>(m))
                     .ToList();
 

@@ -115,6 +115,7 @@ public class MemberController(
 
     [Authorize]
     [HttpGet("{id}")]
+    [ResponseCache(CacheProfileName = "Default30")] // Cache for 30 seconds
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -367,6 +368,7 @@ public class MemberController(
 
     [Authorize]
     [HttpGet("campaigns/{campaignId}/paid-unpaid-members")]
+    [ResponseCache(CacheProfileName = "Default30")] // Cache for 30 seconds
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -403,6 +405,16 @@ public class MemberController(
 
             foreach (var member in allMembers)
             {
+                // Skip the campaign beneficiary (member whose claim became this campaign)
+                // Campaign.Id == Claim.Id, so if member has a claim with this campaign's ID, they're the beneficiary
+                var isBeneficiary = member.Claims?.Any(c => c != null && c.Id == campaignId) ?? false;
+                if (isBeneficiary)
+                {
+                    logger.LogDebug("Skipping member {MemberId} - they are the beneficiary of campaign {CampaignId}", 
+                        member.Id, campaignId);
+                    continue; // Don't include beneficiary in paid or unpaid lists
+                }
+
                 var campaignMemberships = member.Memberships?
                     .Where(c => c != null && c.CampaignId == campaignId)
                     .ToList() ?? [];

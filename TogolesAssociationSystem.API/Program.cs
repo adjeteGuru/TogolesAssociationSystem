@@ -28,12 +28,12 @@ Log.Logger = new LoggerConfiguration()
     .CreateLogger();
 
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 //builder.Host.UseSerilog();
 //builder.Logging.AddConsole();
 
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
+AzureAdSettings? azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 
 //if (environment == Environments.Development)
 //{
@@ -62,7 +62,7 @@ var azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSetti
 //        }, TelemetryConverter.Traces));
 //}
 
-var swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
+SwaggerSettings? swaggerConfig = builder.Configuration.GetSection("SwaggerConfiguration").Get<SwaggerSettings>();
 
 
 builder.Services.AddControllers(options =>
@@ -72,6 +72,39 @@ builder.Services.AddControllers(options =>
 
     // Apply [Produces("application/json")] globally so controllers don't need to decorate themselves.
     options.Filters.Add(new ProducesAttribute("application/json"));
+
+    // Configure cache profiles for different endpoint types (Phase 3 Optimization)
+    options.CacheProfiles.Add("Default30",
+        new CacheProfile
+        {
+            Duration = 30, // 30 seconds
+            Location = ResponseCacheLocation.Any,
+            VaryByQueryKeys = new[] { "*" }
+        });
+
+    options.CacheProfiles.Add("Short60",
+        new CacheProfile
+        {
+            Duration = 60, // 1 minute
+            Location = ResponseCacheLocation.Any,
+            VaryByQueryKeys = new[] { "*" }
+        });
+
+    options.CacheProfiles.Add("Medium300",
+        new CacheProfile
+        {
+            Duration = 300, // 5 minutes
+            Location = ResponseCacheLocation.Any,
+            VaryByQueryKeys = new[] { "*" }
+        });
+
+    options.CacheProfiles.Add("NoCache",
+        new CacheProfile
+        {
+            Duration = 0,
+            Location = ResponseCacheLocation.None,
+            NoStore = true
+        });
 }).AddJsonOptions(options =>
   {
       options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.Preserve;
@@ -109,6 +142,13 @@ builder.Services.AddScoped<IHashingService, HashingService>();
 //builder.Services.AddValidatorsFromAssemblyContaining<MemberRegisterRequestValidator>();
 
 builder.Services.AddMemoryCache();
+
+// Add Response Caching for performance optimization
+builder.Services.AddResponseCaching(options =>
+{
+    options.MaximumBodySize = 1024; // Max size in bytes (1KB)
+    options.UseCaseSensitivePaths = false; // Case-insensitive paths
+});
 
 string secretValue;
 SecretClient secretClient;
@@ -297,8 +337,8 @@ static void AddSwaggerXmlComments(SwaggerGenOptions options)
         options.IncludeXmlComments(xmlDocFile);
 }
 
-var app = builder.Build();
-var apiVersionDescriptionProvider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
+WebApplication app = builder.Build();
+IApiVersionDescriptionProvider apiVersionDescriptionProvider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -314,7 +354,7 @@ app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 app.UseSwaggerUI(setupAction =>
     {
-        foreach (var description in apiVersionDescriptionProvider.ApiVersionDescriptions)
+        foreach (ApiVersionDescription description in apiVersionDescriptionProvider.ApiVersionDescriptions)
         {
             setupAction.SwaggerEndpoint(
                 $"/swagger/{description.GroupName}/swagger.json",
@@ -325,6 +365,10 @@ app.UseSwaggerUI(setupAction =>
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseRouting();
+
+// Add Response Caching middleware (Phase 3 Optimization)
+// Must be before UseAuthorization to cache before auth headers are processed
+app.UseResponseCaching();
 
 // CORS should be applied before auth if you rely on exposed response headers
 app.UseCors("AllowSpecificOrigins");

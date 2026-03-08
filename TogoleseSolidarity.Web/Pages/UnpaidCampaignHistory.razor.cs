@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
+using System.Security.Claims;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -45,8 +46,8 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     protected decimal TotalCount { get; private set; }
     protected override async Task OnInitializedAsync()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = authState.User;
+        AuthenticationState authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        ClaimsPrincipal user = authState.User;
 
         var isAdminClaim = user.Claims.FirstOrDefault(c => string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase))?.Value;
         if (!string.IsNullOrEmpty(isAdminClaim) && bool.TryParse(isAdminClaim, out var parsedFlag))
@@ -58,12 +59,12 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         await LoadGroupedUnpaidMembersAsync();
     }
 
-    private async Task LoadGroupedUnpaidMembersAsync()
+    private async Task LoadGroupedUnpaidMembersAsync(bool bypassCache = false)
     {
         isLoading = true;
         try
         {
-            GroupedUnpaidMembers = await CampaignService.GetUnpaidMembersGroupedByCampaignAsync(searchLastName);
+            GroupedUnpaidMembers = await CampaignService.GetUnpaidMembersGroupedByCampaignAsync(searchLastName, bypassCache);
         }
         catch
         {
@@ -94,7 +95,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         }
 
         // Get campaign amount from the grouped data
-        var group = GroupedUnpaidMembers.FirstOrDefault(g => g.CampaignId == campaignKey);
+        UnpaidMembersGroupedByCampaignResponse? group = GroupedUnpaidMembers.FirstOrDefault(g => g.CampaignId == campaignKey);
         var campaignAmount = group?.CampaignAmount ?? 0m;
         amountInput = campaignAmount;
         confirmModalMember = member;
@@ -143,7 +144,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     public async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amount)
     {
-        var membership = member.Memberships?
+        ContributionReadDto? membership = member.Memberships?
             .FirstOrDefault(mc => mc.CampaignId == campaignId);
 
         if (membership == null)
@@ -189,8 +190,8 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
             CampaignId = campaignId
         });
 
-        // Reload the grouped data from server to reflect the payment
-        await LoadGroupedUnpaidMembersAsync();
+        // Reload the grouped data from server, bypassing cache to get fresh data
+        await LoadGroupedUnpaidMembersAsync(bypassCache: true);
 
         StateHasChanged();
     }

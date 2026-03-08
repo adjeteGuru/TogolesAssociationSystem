@@ -339,9 +339,10 @@ public class CampaignService(
         }
     }
 
-    public async Task<IEnumerable<UnpaidMembersGroupedByCampaignResponse>> GetUnpaidMembersGroupedByCampaignAsync(string? searchLastName = null)
+    public async Task<IEnumerable<UnpaidMembersGroupedByCampaignResponse>> GetUnpaidMembersGroupedByCampaignAsync(string? searchLastName = null, bool bypassCache = false)
     {
-        logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}", searchLastName);
+        logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}, bypassCache: {BypassCache}", 
+            searchLastName, bypassCache);
         try
         {
             string? accessToken = tokenStore.AccessToken;
@@ -351,9 +352,21 @@ public class CampaignService(
                     new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
-            var queryString = string.IsNullOrWhiteSpace(searchLastName) 
-                ? "" 
-                : $"?searchLastName={Uri.EscapeDataString(searchLastName)}";
+            // Build query string with cache-busting parameter if needed
+            var queryParams = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(searchLastName))
+            {
+                queryParams.Add($"searchLastName={Uri.EscapeDataString(searchLastName)}");
+            }
+
+            if (bypassCache)
+            {
+                // Add timestamp to bust cache
+                queryParams.Add($"_t={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
+            }
+
+            var queryString = queryParams.Any() ? "?" + string.Join("&", queryParams) : "";
 
             var httpResponse = await httpClient.GetAsync($"{CampaignUri}/unpaid-grouped{queryString}");
 

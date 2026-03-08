@@ -7,7 +7,7 @@ public interface ICampaignService
     Task<IEnumerable<CampaignReadDto>> GetAllOpenedCampaignsAsync();
     Task<CampaignListResponse> GetAllOpenedCampaignsWithTotalsAsync();
     Task<IEnumerable<CampaignReadDto>> GetAvailableCampaignsForMemberAsync(Guid memberId);
-    Task<IEnumerable<UnpaidMembersGroupedByCampaignResponse>> GetUnpaidMembersGroupedByCampaignAsync(string? searchLastName = null);
+    Task<IEnumerable<UnpaidMembersGroupedByCampaignResponse>> GetUnpaidMembersGroupedByCampaignAsync(string? searchLastName = null, bool bypassCache = false);
     Task<CampaignReadDto> GetCampaignByIdAsync(Guid id);
     Task<CampaignReadDto> CreateAsync(CampaignToAddDto dto);
     Task CloseCampaignAsync(CampaignToUpdateDto purpose);
