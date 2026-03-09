@@ -123,10 +123,12 @@ public class MemberController(
     public async Task<ActionResult<Member>> GetMemberById(
         Guid id,
         [FromQuery] bool excludeZeroAmounts = false,
-        [FromQuery] bool includeTotals = true)
+        [FromQuery] bool includeTotals = true,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20)
     {
-        logger.LogInformation("Request received to retrieve a member with ID: {Id}, excludeZeroAmounts: {ExcludeZero}, includeTotals: {IncludeTotals}", 
-            id, excludeZeroAmounts, includeTotals);
+        logger.LogInformation("Request received to retrieve a member with ID: {Id}, excludeZeroAmounts: {ExcludeZero}, includeTotals: {IncludeTotals}, page: {Page}, pageSize: {PageSize}", 
+            id, excludeZeroAmounts, includeTotals, pageNumber, pageSize);
 
         try
         {
@@ -143,7 +145,10 @@ public class MemberController(
                 member.Memberships = [.. member.Memberships.Where(m => m != null && m.Amount != 0)];
             }
 
-            // Calculate total contributions if requested
+            // Store total count BEFORE pagination
+            var totalContributions = member.Memberships?.Count ?? 0;
+
+            // Calculate total contributions amount if requested (before pagination)
             if (includeTotals && member.Memberships != null)
             {
                 member.TotalContributions = member.Memberships
@@ -151,8 +156,33 @@ public class MemberController(
                     .Sum(m => m!.Amount);
             }
 
-            logger.LogInformation("Member with ID: {Id} successfully found with {MembershipCount} memberships and total contributions: {Total}", 
-                id, member.Memberships?.Count ?? 0, member.TotalContributions);
+            // Apply pagination to memberships
+            if (member.Memberships != null && totalContributions > 0)
+            {
+                // Ensure page number is valid
+                pageNumber = Math.Max(1, pageNumber);
+                pageSize = Math.Max(1, Math.Min(100, pageSize)); // Limit max page size to 100
+
+                var totalPages = (int)Math.Ceiling((double)totalContributions / pageSize);
+
+                member.Memberships = member.Memberships
+                    .OrderByDescending(m => m?.DateOfContribution ?? DateTime.MinValue)
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+
+                // Add pagination metadata to response headers
+                Response.Headers["X-Total-Count"] = totalContributions.ToString();
+                Response.Headers["X-Page-Number"] = pageNumber.ToString();
+                Response.Headers["X-Page-Size"] = pageSize.ToString();
+                Response.Headers["X-Total-Pages"] = totalPages.ToString();
+
+                logger.LogInformation("Pagination applied: Page {Page} of {TotalPages}, showing {Count} of {Total} contributions", 
+                    pageNumber, totalPages, member.Memberships.Count, totalContributions);
+            }
+
+            logger.LogInformation("Member with ID: {Id} successfully found with {DisplayedCount} memberships (of {TotalCount} total) and total contributions: {Total}", 
+                id, member.Memberships?.Count ?? 0, totalContributions, member.TotalContributions);
             return Ok(member);
         }
         catch (Exception ex)
@@ -373,9 +403,15 @@ public class MemberController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<Application.DTOs.CampaignMembersResponse>> GetCampaignMembers(Guid campaignId)
+    public async Task<ActionResult<Application.DTOs.CampaignMembersResponse>> GetCampaignMembers(
+        Guid campaignId,
+        [FromQuery] int paidPageNumber = 1,
+        [FromQuery] int paidPageSize = 20,
+        [FromQuery] int unpaidPageNumber = 1,
+        [FromQuery] int unpaidPageSize = 20)
     {
-        logger.LogInformation("Request received to get paid/unpaid members for campaign: {CampaignId}", campaignId);
+        logger.LogInformation("Request received to get paid/unpaid members for campaign: {CampaignId}, paidPage: {PaidPage}/{PaidSize}, unpaidPage: {UnpaidPage}/{UnpaidSize}", 
+            campaignId, paidPageNumber, paidPageSize, unpaidPageNumber, unpaidPageSize);
         try
         {
             // Get campaign to access its amount
@@ -464,8 +500,54 @@ public class MemberController(
                 }
             }
 
-            logger.LogInformation("Campaign {CampaignId}: {PaidCount} paid, {UnpaidCount} unpaid members, Total: {Total}",
-                campaignId, paidMembers.Count, unpaidMembers.Count, totalAmount);
+            // Store totals before pagination
+            var totalPaidMembers = paidMembers.Count;
+            var totalUnpaidMembers = unpaidMembers.Count;
+
+            // Validate pagination parameters
+            paidPageNumber = Math.Max(1, paidPageNumber);
+            paidPageSize = Math.Max(1, Math.Min(100, paidPageSize));
+            unpaidPageNumber = Math.Max(1, unpaidPageNumber);
+            unpaidPageSize = Math.Max(1, Math.Min(100, unpaidPageSize));
+
+            // Apply pagination to paid members
+            if (totalPaidMembers > 0)
+            {
+                var paidTotalPages = (int)Math.Ceiling((double)totalPaidMembers / paidPageSize);
+                paidMembers = paidMembers
+                    .OrderBy(m => m.LastName)
+                    .ThenBy(m => m.FirstName)
+                    .Skip((paidPageNumber - 1) * paidPageSize)
+                    .Take(paidPageSize)
+                    .ToList();
+
+                // Add paid pagination metadata to headers
+                Response.Headers["X-Paid-Total-Count"] = totalPaidMembers.ToString();
+                Response.Headers["X-Paid-Page-Number"] = paidPageNumber.ToString();
+                Response.Headers["X-Paid-Page-Size"] = paidPageSize.ToString();
+                Response.Headers["X-Paid-Total-Pages"] = paidTotalPages.ToString();
+            }
+
+            // Apply pagination to unpaid members
+            if (totalUnpaidMembers > 0)
+            {
+                var unpaidTotalPages = (int)Math.Ceiling((double)totalUnpaidMembers / unpaidPageSize);
+                unpaidMembers = unpaidMembers
+                    .OrderBy(m => m.LastName)
+                    .ThenBy(m => m.FirstName)
+                    .Skip((unpaidPageNumber - 1) * unpaidPageSize)
+                    .Take(unpaidPageSize)
+                    .ToList();
+
+                // Add unpaid pagination metadata to headers
+                Response.Headers["X-Unpaid-Total-Count"] = totalUnpaidMembers.ToString();
+                Response.Headers["X-Unpaid-Page-Number"] = unpaidPageNumber.ToString();
+                Response.Headers["X-Unpaid-Page-Size"] = unpaidPageSize.ToString();
+                Response.Headers["X-Unpaid-Total-Pages"] = unpaidTotalPages.ToString();
+            }
+
+            logger.LogInformation("Campaign {CampaignId}: {PaidCount}/{TotalPaid} paid (page {PaidPage}), {UnpaidCount}/{TotalUnpaid} unpaid (page {UnpaidPage}), Total: {Total}",
+                campaignId, paidMembers.Count, totalPaidMembers, paidPageNumber, unpaidMembers.Count, totalUnpaidMembers, unpaidPageNumber, totalAmount);
 
             return Ok(new Application.DTOs.CampaignMembersResponse
             {

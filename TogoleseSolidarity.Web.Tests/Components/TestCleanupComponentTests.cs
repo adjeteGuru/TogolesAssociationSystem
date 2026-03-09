@@ -63,7 +63,7 @@ public class TestCleanupComponentTests : TestContext
         };
 
         _memberServiceMock
-            .Setup(x => x.GetMemberByIdAsync(memberId))
+            .Setup(x => x.GetMemberByIdAsync(memberId, It.IsAny<int>(), It.IsAny<int>()))
             .ReturnsAsync(member);
 
         _memberServiceMock
@@ -106,7 +106,7 @@ public class TestCleanupComponentTests : TestContext
         };
 
         _memberServiceMock
-            .Setup(x => x.GetMemberByIdAsync(memberId))
+            .Setup(x => x.GetMemberByIdAsync(memberId, It.IsAny<int>(), It.IsAny<int>()))
             .ReturnsAsync(member);
 
         _memberServiceMock

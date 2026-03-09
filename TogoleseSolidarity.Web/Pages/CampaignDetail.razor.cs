@@ -22,6 +22,21 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
     public List<MemberRead> UnpaidMemberReads { get; set; } = new();
     protected decimal TotalCount { get; private set; }
 
+    // Pagination for paid members
+    protected int paidCurrentPage = 1;
+    protected int paidPageSize = 20;
+    protected int paidTotalPages = 1;
+    protected int paidTotalCount = 0;
+
+    // Pagination for unpaid members
+    protected int unpaidCurrentPage = 1;
+    protected int unpaidPageSize = 20;
+    protected int unpaidTotalPages = 1;
+    protected int unpaidTotalCount = 0;
+
+    protected bool isLoadingPaid = false;
+    protected bool isLoadingUnpaid = false;
+
     // Search filters for paid and unpaid lists
     protected string searchPaidLastName = string.Empty;
     protected string searchUnpaidLastName = string.Empty;
@@ -60,15 +75,26 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
             ct.ThrowIfCancellationRequested();
 
-            // Use optimized API endpoint that returns paid/unpaid members pre-filtered
-            var membersResponse = await MemberService.GetCampaignMembersAsync(Id);
+            // Use optimized API endpoint that returns paid/unpaid members pre-filtered with pagination
+            var membersResponse = await MemberService.GetCampaignMembersAsync(
+                Id, 
+                paidCurrentPage, 
+                paidPageSize, 
+                unpaidCurrentPage, 
+                unpaidPageSize);
 
             PaidMemberReads = membersResponse.PaidMembers?.ToList() ?? [];
             UnpaidMemberReads = membersResponse.UnpaidMembers?.ToList() ?? [];
             TotalCount = membersResponse.TotalAmount;
 
-            Logger.LogInformation("Campaign {CampaignId} loaded: {PaidCount} paid, {UnpaidCount} unpaid, Total: {Total}",
-                Id, PaidMemberReads.Count, UnpaidMemberReads.Count, TotalCount);
+            // Extract pagination metadata
+            paidTotalCount = membersResponse.PaidTotalCount;
+            paidTotalPages = membersResponse.PaidTotalPages;
+            unpaidTotalCount = membersResponse.UnpaidTotalCount;
+            unpaidTotalPages = membersResponse.UnpaidTotalPages;
+
+            Logger.LogInformation("Campaign {CampaignId} loaded: {PaidCount}/{PaidTotal} paid (page {PaidPage}), {UnpaidCount}/{UnpaidTotal} unpaid (page {UnpaidPage}), Total: {Total}",
+                Id, PaidMemberReads.Count, paidTotalCount, paidCurrentPage, UnpaidMemberReads.Count, unpaidTotalCount, unpaidCurrentPage, TotalCount);
         }
         catch (OperationCanceledException)
         {
@@ -253,6 +279,127 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
         var paidCount = PaidMemberReads?.Count ?? 0;
         return (int)Math.Round((double)paidCount / totalMembers * 100);
+    }
+
+    // Pagination methods for Paid Members
+    protected async Task PaidNextPage()
+    {
+        if (paidCurrentPage < paidTotalPages)
+        {
+            paidCurrentPage++;
+            await ReloadDataAsync();
+        }
+    }
+
+    protected async Task PaidPreviousPage()
+    {
+        if (paidCurrentPage > 1)
+        {
+            paidCurrentPage--;
+            await ReloadDataAsync();
+        }
+    }
+
+    protected async Task PaidGoToPage(int page)
+    {
+        if (page >= 1 && page <= paidTotalPages && page != paidCurrentPage)
+        {
+            paidCurrentPage = page;
+            await ReloadDataAsync();
+        }
+    }
+
+    protected async Task HandlePaidPageSizeChange(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var newSize))
+        {
+            paidPageSize = newSize;
+            paidCurrentPage = 1; // Reset to first page
+            await ReloadDataAsync();
+        }
+    }
+
+    // Pagination methods for Unpaid Members
+    protected async Task UnpaidNextPage()
+    {
+        if (unpaidCurrentPage < unpaidTotalPages)
+        {
+            unpaidCurrentPage++;
+            await ReloadDataAsync();
+        }
+    }
+
+    protected async Task UnpaidPreviousPage()
+    {
+        if (unpaidCurrentPage > 1)
+        {
+            unpaidCurrentPage--;
+            await ReloadDataAsync();
+        }
+    }
+
+    protected async Task UnpaidGoToPage(int page)
+    {
+        if (page >= 1 && page <= unpaidTotalPages && page != unpaidCurrentPage)
+        {
+            unpaidCurrentPage = page;
+            await ReloadDataAsync();
+        }
+    }
+
+    protected async Task HandleUnpaidPageSizeChange(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var newSize))
+        {
+            unpaidPageSize = newSize;
+            unpaidCurrentPage = 1; // Reset to first page
+            await ReloadDataAsync();
+        }
+    }
+
+    private async Task ReloadDataAsync()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+
+        try
+        {
+            isLoadingPaid = true;
+            isLoadingUnpaid = true;
+
+            var membersResponse = await MemberService.GetCampaignMembersAsync(
+                Id, 
+                paidCurrentPage, 
+                paidPageSize, 
+                unpaidCurrentPage, 
+                unpaidPageSize);
+
+            PaidMemberReads = membersResponse.PaidMembers?.ToList() ?? [];
+            UnpaidMemberReads = membersResponse.UnpaidMembers?.ToList() ?? [];
+            TotalCount = membersResponse.TotalAmount;
+
+            paidTotalCount = membersResponse.PaidTotalCount;
+            paidTotalPages = membersResponse.PaidTotalPages;
+            unpaidTotalCount = membersResponse.UnpaidTotalCount;
+            unpaidTotalPages = membersResponse.UnpaidTotalPages;
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error reloading campaign members");
+        }
+        finally
+        {
+            isLoadingPaid = false;
+            isLoadingUnpaid = false;
+        }
     }
 
     public async ValueTask DisposeAsync()

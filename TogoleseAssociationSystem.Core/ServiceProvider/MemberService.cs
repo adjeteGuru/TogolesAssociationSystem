@@ -94,9 +94,9 @@ public class MemberService : IMemberService
         }
     }
 
-    public async Task<MemberRead?> GetMemberByIdAsync(Guid? id)
+    public async Task<MemberRead?> GetMemberByIdAsync(Guid? id, int pageNumber = 1, int pageSize = 20)
     {
-        logger.LogInformation("Request received to get member by ID: {Id}", id);
+        logger.LogInformation("Request received to get member by ID: {Id}, page: {Page}, pageSize: {PageSize}", id, pageNumber, pageSize);
 
         try
         {
@@ -115,8 +115,8 @@ public class MemberService : IMemberService
                 }
             }
 
-            // Use new query parameters for optimized API call
-            var httpResponse = await httpClient.GetAsync($"{MemberUri}/{id}?excludeZeroAmounts=true&includeTotals=true");
+            // Use new query parameters for optimized API call with pagination
+            var httpResponse = await httpClient.GetAsync($"{MemberUri}/{id}?excludeZeroAmounts=true&includeTotals=true&pageNumber={pageNumber}&pageSize={pageSize}");
 
             if (!httpResponse.IsSuccessStatusCode)
             {
@@ -131,8 +131,25 @@ public class MemberService : IMemberService
                 alertService.ShowAlert("No member found");
                 return default;
             }
-            logger.LogInformation("Successfully retrieved member by ID: {Id} with {MembershipCount} memberships and total: {Total}", 
-                memberRead.Id, memberRead.Memberships?.Count ?? 0, memberRead.TotalContributions);
+
+            // Extract pagination info from headers
+            if (httpResponse.Headers.TryGetValues("X-Total-Count", out var totalCountValues) &&
+                int.TryParse(totalCountValues.First(), out var totalCount))
+            {
+                memberRead.TotalContributionsCount = totalCount;
+            }
+
+            if (httpResponse.Headers.TryGetValues("X-Total-Pages", out var totalPagesValues) &&
+                int.TryParse(totalPagesValues.First(), out var totalPages))
+            {
+                memberRead.TotalPages = totalPages;
+            }
+
+            memberRead.CurrentPage = pageNumber;
+            memberRead.PageSize = pageSize;
+
+            logger.LogInformation("Successfully retrieved member by ID: {Id} with {DisplayedCount} memberships (page {Page} of {TotalPages}, total: {TotalCount})", 
+                memberRead.Id, memberRead.Memberships?.Count ?? 0, pageNumber, memberRead.TotalPages, memberRead.TotalContributionsCount);
             return memberRead;
         }
         catch (Exception ex)
@@ -434,9 +451,15 @@ public class MemberService : IMemberService
         return (isComplete, member);
     }
 
-    public async Task<CampaignMembersResponse> GetCampaignMembersAsync(Guid campaignId)
+    public async Task<CampaignMembersResponse> GetCampaignMembersAsync(
+        Guid campaignId, 
+        int paidPageNumber = 1, 
+        int paidPageSize = 20, 
+        int unpaidPageNumber = 1, 
+        int unpaidPageSize = 20)
     {
-        logger.LogInformation("Request received to get paid/unpaid members for campaign: {CampaignId}", campaignId);
+        logger.LogInformation("Request received to get paid/unpaid members for campaign: {CampaignId}, paidPage: {PaidPage}/{PaidSize}, unpaidPage: {UnpaidPage}/{UnpaidSize}", 
+            campaignId, paidPageNumber, paidPageSize, unpaidPageNumber, unpaidPageSize);
         try
         {
             var accessToken = tokenStore.AccessToken;
@@ -445,7 +468,8 @@ public class MemberService : IMemberService
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
-            var httpResponse = await httpClient.GetAsync($"{MemberUri}/campaigns/{campaignId}/paid-unpaid-members");
+            var httpResponse = await httpClient.GetAsync(
+                $"{MemberUri}/campaigns/{campaignId}/paid-unpaid-members?paidPageNumber={paidPageNumber}&paidPageSize={paidPageSize}&unpaidPageNumber={unpaidPageNumber}&unpaidPageSize={unpaidPageSize}");
 
             if (!httpResponse.IsSuccessStatusCode)
             {
@@ -472,8 +496,39 @@ public class MemberService : IMemberService
                 };
             }
 
-            logger.LogInformation("Successfully retrieved campaign members for campaign: {CampaignId}. Paid: {PaidCount}, Unpaid: {UnpaidCount}, Total: {Total}",
-                campaignId, response.PaidMembers?.Count() ?? 0, response.UnpaidMembers?.Count() ?? 0, response.TotalAmount);
+            // Extract pagination metadata from headers
+            if (httpResponse.Headers.TryGetValues("X-Paid-Total-Count", out var paidTotalCountValues) &&
+                int.TryParse(paidTotalCountValues.First(), out var paidTotalCount))
+            {
+                response.PaidTotalCount = paidTotalCount;
+            }
+
+            if (httpResponse.Headers.TryGetValues("X-Paid-Total-Pages", out var paidTotalPagesValues) &&
+                int.TryParse(paidTotalPagesValues.First(), out var paidTotalPages))
+            {
+                response.PaidTotalPages = paidTotalPages;
+            }
+
+            if (httpResponse.Headers.TryGetValues("X-Unpaid-Total-Count", out var unpaidTotalCountValues) &&
+                int.TryParse(unpaidTotalCountValues.First(), out var unpaidTotalCount))
+            {
+                response.UnpaidTotalCount = unpaidTotalCount;
+            }
+
+            if (httpResponse.Headers.TryGetValues("X-Unpaid-Total-Pages", out var unpaidTotalPagesValues) &&
+                int.TryParse(unpaidTotalPagesValues.First(), out var unpaidTotalPages))
+            {
+                response.UnpaidTotalPages = unpaidTotalPages;
+            }
+
+            response.PaidCurrentPage = paidPageNumber;
+            response.PaidPageSize = paidPageSize;
+            response.UnpaidCurrentPage = unpaidPageNumber;
+            response.UnpaidPageSize = unpaidPageSize;
+
+            logger.LogInformation("Successfully retrieved campaign members for campaign: {CampaignId}. Paid: {PaidCount}/{PaidTotal} (page {PaidPage}), Unpaid: {UnpaidCount}/{UnpaidTotal} (page {UnpaidPage}), Total: {Total}",
+                campaignId, response.PaidMembers?.Count() ?? 0, response.PaidTotalCount, paidPageNumber,
+                response.UnpaidMembers?.Count() ?? 0, response.UnpaidTotalCount, unpaidPageNumber, response.TotalAmount);
             return response;
         }
         catch (Exception ex)

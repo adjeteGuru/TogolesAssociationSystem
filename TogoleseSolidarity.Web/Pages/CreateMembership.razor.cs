@@ -337,6 +337,35 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         StateHasChanged();
     }
 
+    public Task OnCampaignSelectedAsync(Guid campaignId)
+    {
+        // Update the CampaignId first
+        ContributionToAdd.CampaignId = campaignId;
+
+        if (campaignId != Guid.Empty)
+        {
+            SelectedCampaign = FilteredCampaigns?.FirstOrDefault(c => c.Id == campaignId);
+
+            // Automatically set the contribution amount from the selected campaign
+            if (SelectedCampaign != null && SelectedCampaign.Amount.HasValue)
+            {
+                ContributionToAdd.Amount = (long?)SelectedCampaign.Amount.Value;
+            }
+            else
+            {
+                ContributionToAdd.Amount = 0;
+            }
+        }
+        else
+        {
+            SelectedCampaign = null;
+            ContributionToAdd.Amount = 0;
+        }
+
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
     public void Dispose()
     {
         try

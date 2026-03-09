@@ -22,6 +22,13 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     protected decimal TotalCount { get; private set; } = 0;
     protected bool isSubmitting = false;
 
+    // Pagination properties
+    protected int currentPage = 1;
+    protected int pageSize = 20;
+    protected int totalPages = 1;
+    protected int totalContributions = 0;
+    protected bool isLoadingPage = false;
+
     private readonly object _loadLock = new();
     private readonly object _ctsLock = new();
     private CancellationTokenSource _cts = new();
@@ -224,7 +231,8 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
             try
             {
-                var member = await MemberService.GetMemberByIdAsync(Id); // service will return null for 404
+                isLoadingPage = true;
+                var member = await MemberService.GetMemberByIdAsync(Id, currentPage, pageSize); // service will return null for 404
                 if (member is null)
                 {
                     AlertService.ShowAlert($"Member with id {Id} not found (404). Redirecting...");
@@ -236,6 +244,11 @@ public class MemberDetailComponent : ComponentBase, IDisposable
                 }
 
                 Member = member;
+
+                // Extract pagination info
+                totalContributions = member.TotalContributionsCount;
+                totalPages = member.TotalPages;
+                currentPage = member.CurrentPage;
 
                 // The API now returns filtered memberships (excluding zero amounts) and calculated total
                 // No need for client-side filtering or calculation anymore!
@@ -254,17 +267,23 @@ public class MemberDetailComponent : ComponentBase, IDisposable
                 _lastLoadFailedAt = DateTime.UtcNow;
                 AlertService.ShowAlert($"Failed to load member: {ex.Message}");
             }
+            finally
+            {
+                isLoadingPage = false;
+            }
 
             await InvokeAsync(StateHasChanged);
         }
         catch (OperationCanceledException)
         {
             // expected when cancellation occurs; swallow
+            isLoadingPage = false;
         }
         catch (Exception ex)
         {
             _lastLoadFailedAt = DateTime.UtcNow;
             AlertMessage = $"Failed to load member: {ex.Message}";
+            isLoadingPage = false;
             try { AlertService.ShowAlert(AlertMessage); } catch { /* ignore alert errors */ }
             await InvokeAsync(StateHasChanged);
         }
@@ -411,6 +430,56 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     //        AlertService.ShowAlert($"Failed to cleanup unpaid memberships: {ex.Message}");
     //    }
     //}
+
+    // Pagination methods
+    protected async Task NextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            ResetCts();
+            await SafeLoadMemberAsync(GetTokenSafely());
+        }
+    }
+
+    protected async Task PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            ResetCts();
+            await SafeLoadMemberAsync(GetTokenSafely());
+        }
+    }
+
+    protected async Task GoToPage(int page)
+    {
+        if (page >= 1 && page <= totalPages && page != currentPage)
+        {
+            currentPage = page;
+            ResetCts();
+            await SafeLoadMemberAsync(GetTokenSafely());
+        }
+    }
+
+    protected async Task ChangePageSize(int newPageSize)
+    {
+        if (newPageSize != pageSize && newPageSize > 0)
+        {
+            pageSize = newPageSize;
+            currentPage = 1; // Reset to first page when changing page size
+            ResetCts();
+            await SafeLoadMemberAsync(GetTokenSafely());
+        }
+    }
+
+    protected async Task HandlePageSizeChange(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var newSize))
+        {
+            await ChangePageSize(newSize);
+        }
+    }
 
     public void Dispose()
     {

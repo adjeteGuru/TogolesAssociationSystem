@@ -359,20 +359,87 @@
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                @foreach (var contribution in Member.Memberships)
+                                                @if (isLoadingPage)
                                                 {
-                                                    @if (contribution == null)
+                                                    <tr>
+                                                        <td colspan="5" class="text-center py-4">
+                                                            <Spinner></Spinner>
+                                                            <p class="text-muted mt-2">Loading contributions...</p>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                                else
+                                                {
+                                                    @foreach (var contribution in Member.Memberships)
                                                     {
-                                                        <tr><td colspan="5"><Spinner/></td></tr>
-                                                    }
-                                                    else
-                                                    {
-                                                        <MembershipItem Membership=@contribution />
+                                                        @if (contribution == null)
+                                                        {
+                                                            <tr><td colspan="5"><Spinner/></td></tr>
+                                                        }
+                                                        else
+                                                        {
+                                                            <MembershipItem Membership=@contribution />
+                                                        }
                                                     }
                                                 }
                                             </tbody>
                                         </table>
                                     </div>
+
+                                    @* Pagination Controls *@
+                                    @if (totalPages > 1)
+                                    {
+                                        <div class="pagination-container py-3 px-3 bg-light border-top">
+                                            <div class="row align-items-center">
+                                                <div class="col-md-4">
+                                                    <div class="pagination-info">
+                                                        <small class="text-muted">
+                                                            Showing @((currentPage - 1) * pageSize + 1) - @Math.Min(currentPage * pageSize, totalContributions) 
+                                                            of <strong>@totalContributions</strong> contributions
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <nav aria-label="Contribution history pagination">
+                                                        <ul class="pagination justify-content-center mb-0">
+                                                            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                                                <button class="page-link" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                                                    <i class="bi bi-chevron-left"></i>
+                                                                </button>
+                                                            </li>
+
+                                                            @for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+                                                            {
+                                                                var pageNum = i;
+                                                                <li class="page-item @(currentPage == pageNum ? "active" : "")">
+                                                                    <button class="page-link" @onclick="() => GoToPage(pageNum)" disabled="@(currentPage == pageNum)">
+                                                                        @pageNum
+                                                                    </button>
+                                                                </li>
+                                                            }
+
+                                                            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                                                <button class="page-link" @onclick="NextPage" disabled="@(currentPage == totalPages)">
+                                                                    <i class="bi bi-chevron-right"></i>
+                                                                </button>
+                                                            </li>
+                                                        </ul>
+                                                    </nav>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="d-flex justify-content-end align-items-center">
+                                                        <label class="me-2 mb-0"><small>Per page:</small></label>
+                                                        <select class="form-select form-select-sm" style="width: auto;" @onchange="HandlePageSizeChange">
+                                                            <option value="10" selected="@(pageSize == 10)">10</option>
+                                                            <option value="20" selected="@(pageSize == 20)">20</option>
+                                                            <option value="50" selected="@(pageSize == 50)">50</option>
+                                                            <option value="100" selected="@(pageSize == 100)">100</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
                                 }
                             </div>
                         </div>
