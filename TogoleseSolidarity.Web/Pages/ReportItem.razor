@@ -1,10 +1,10 @@
 ﻿@inherits ReportItemComponent
 
 <tr>
-    <td>@RowNumber</td>
-    <td>@Member.FirstName</td>
-    <td>@Member.LastName</td>
-    <td>@Member.Telephone</td>
+    <td class="text-end">@RowNumber</td>
+    <td class="text-end">@Member.FirstName</td>
+    <td class="text-end">@Member.LastName</td>
+    <td class="text-end">@Member.Telephone</td>
     <td class="text-end">
         @if (Member.Memberships != null && Member.Memberships.Any())
         {
@@ -14,7 +14,7 @@
             }
         }
     </td>
-    <td>
+    <td class="text-end">
         @if (Member.Memberships != null && Member.Memberships.Any())
         {
             @foreach (var membership in Member.Memberships)
@@ -23,7 +23,7 @@
             }
         }
     </td>
-    <td>
+    <td class="text-end">
         @if (Member.Memberships != null && Member.Memberships.Any())
         {
             @foreach (var membership in Member.Memberships)
