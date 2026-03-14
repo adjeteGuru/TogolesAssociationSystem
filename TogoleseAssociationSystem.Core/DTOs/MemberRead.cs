@@ -40,6 +40,13 @@ public class MemberRead
     public int? TotalClaimRemain { get; set; }
     public string FullName => $"{FirstName} {LastName}";
     public decimal TotalContributions { get; set; }
+
+    // Pagination metadata
+    public int TotalContributionsCount { get; set; }
+    public int CurrentPage { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages { get; set; }
+
     public List<ContributionReadDto?> Memberships { get; set; }   
     public List<ClaimReadDto?> Claims { get; set; }
     public MemberRead()

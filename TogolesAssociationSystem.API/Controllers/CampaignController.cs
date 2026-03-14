@@ -345,7 +345,10 @@ public class CampaignController(
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetUnpaidMembersGroupedByCampaign([FromQuery] string? searchLastName = null)
+    public async Task<IActionResult> GetUnpaidMembersGroupedByCampaign(
+        [FromQuery] string? searchLastName = null,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20)
     {
         logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}", searchLastName);
         try
@@ -404,7 +407,34 @@ public class CampaignController(
             // Order by campaign ID
             var result = grouped.OrderBy(g => g.CampaignId).ToList();
 
-            logger.LogInformation("Found {GroupCount} campaigns with unpaid members", result.Count);
+            // Store total count before pagination
+            var totalCampaigns = result.Count;
+
+            // Validate pagination parameters
+            pageNumber = Math.Max(1, pageNumber);
+            pageSize = Math.Max(1, Math.Min(100, pageSize));
+
+            // Apply pagination to campaign groups
+            if (totalCampaigns > 0)
+            {
+                var totalPages = (int)Math.Ceiling((double)totalCampaigns / pageSize);
+
+                result = result
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+
+                // Add pagination metadata to response headers
+                Response.Headers["X-Total-Count"] = totalCampaigns.ToString();
+                Response.Headers["X-Page-Number"] = pageNumber.ToString();
+                Response.Headers["X-Page-Size"] = pageSize.ToString();
+                Response.Headers["X-Total-Pages"] = totalPages.ToString();
+
+                logger.LogInformation("Pagination applied: Page {Page} of {TotalPages}, showing {Count} of {Total} campaign groups",
+                    pageNumber, totalPages, result.Count, totalCampaigns);
+            }
+
+            logger.LogInformation("Found {GroupCount} campaigns with unpaid members (page {Page})", result.Count, pageNumber);
             return Ok(result);
         }
         catch (Exception ex)

@@ -245,6 +245,58 @@
         padding: 1.5rem;
     }
 
+    /* Pagination Styles */
+    .pagination-container {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-top: 2rem;
+    }
+
+    .pagination {
+        margin-bottom: 0;
+    }
+
+    .page-link {
+        color: #ef4444;
+        border: 1px solid #dee2e6;
+        padding: 0.5rem 0.75rem;
+        transition: all 0.2s ease;
+        font-weight: 500;
+    }
+
+    .page-link:hover:not(:disabled) {
+        background-color: #fef2f2;
+        border-color: #ef4444;
+        color: #ef4444;
+    }
+
+    .page-item.active .page-link {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        border-color: #ef4444;
+        color: white;
+        font-weight: 600;
+    }
+
+    .page-item.disabled .page-link {
+        color: #6c757d;
+        pointer-events: none;
+        background-color: #fff;
+        border-color: #dee2e6;
+        opacity: 0.5;
+    }
+
+    .pagination-info {
+        font-size: 0.875rem;
+    }
+
+    .form-select-sm {
+        font-size: 0.875rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 6px;
+    }
+
     @@media (max-width: 768px) {
         .search-toolbar {
             flex-direction: column;
@@ -266,6 +318,25 @@
 
         .amount-input-group {
             flex-direction: column;
+        }
+
+        .pagination-container {
+            padding: 1rem;
+        }
+
+        .pagination-container .d-flex {
+            flex-direction: column;
+            align-items: stretch !important;
+            text-align: center;
+        }
+
+        .pagination-info {
+            margin-bottom: 1rem;
+        }
+
+        .pagination {
+            justify-content: center;
+            margin-bottom: 1rem;
         }
     }
 </style>
@@ -460,8 +531,58 @@
                         </div>
                     </div>
                 }
+
+                @* Pagination Controls *@
+                @if (totalPages > 1)
+                {
+                    <div class="pagination-container">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                            <div class="pagination-info">
+                                <small class="text-muted">
+                                    Showing @((currentPage - 1) * pageSize + 1) - @Math.Min(currentPage * pageSize, totalCampaigns) 
+                                    of <strong>@totalCampaigns</strong> campaigns with unpaid members
+                                </small>
+                            </div>
+
+                            <nav aria-label="Campaign pagination">
+                                <ul class="pagination mb-0">
+                                    <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                        <button class="page-link" @onclick="PreviousPage" disabled="@(currentPage == 1)">
+                                            <i class="bi bi-chevron-left"></i> Previous
+                                        </button>
+                                    </li>
+
+                                    @for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+                                    {
+                                        var pageNum = i;
+                                        <li class="page-item @(currentPage == pageNum ? "active" : "")">
+                                            <button class="page-link" @onclick="() => GoToPage(pageNum)" disabled="@(currentPage == pageNum)">
+                                                @pageNum
+                                            </button>
+                                        </li>
+                                    }
+
+                                    <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                        <button class="page-link" @onclick="NextPage" disabled="@(currentPage == totalPages)">
+                                            Next <i class="bi bi-chevron-right"></i>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </nav>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="mb-0"><small>Per page:</small></label>
+                                <select class="form-select form-select-sm" style="width: auto;" @onchange="HandlePageSizeChange">
+                                    <option value="10" selected="@(pageSize == 10)">10</option>
+                                    <option value="20" selected="@(pageSize == 20)">20</option>
+                                    <option value="50" selected="@(pageSize == 50)">50</option>
+                                    <option value="100" selected="@(pageSize == 100)">100</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                }
             }
-        }
 
         @* Confirmation Modal *@
         @if (showConfirmModal)

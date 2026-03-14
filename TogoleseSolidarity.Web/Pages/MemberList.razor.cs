@@ -66,8 +66,8 @@ public class MemberListComponent : ComponentBase, IDisposable
 
         try
         {
-            var authState = await AuthenticationState.GetAuthenticationStateAsync();
-            var user = authState.User;
+            AuthenticationState authState = await AuthenticationState.GetAuthenticationStateAsync();
+            ClaimsPrincipal user = authState.User;
 
             if (user.Identity?.IsAuthenticated != true)
             {
@@ -129,7 +129,7 @@ public class MemberListComponent : ComponentBase, IDisposable
                 return;
             }
 
-            var resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
+            MemberRead? resolvedMember = await MemberService.GetMemberByIdAsync(memberId.Value);
 
             if (resolvedMember == null)
             {
@@ -240,7 +240,7 @@ public class MemberListComponent : ComponentBase, IDisposable
 
         try
         {
-            var membersEnumerable = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
+            IEnumerable<MemberRead> membersEnumerable = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
             var membersList = (membersEnumerable ?? Enumerable.Empty<MemberRead>()).ToList();
 
             // update TotalCount from service-provided header
@@ -272,7 +272,7 @@ public class MemberListComponent : ComponentBase, IDisposable
         try
         {
             // clear current members and load the page from service
-            var membersEnumerable = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
+            IEnumerable<MemberRead> membersEnumerable = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, null);
             var membersList = (membersEnumerable ?? Enumerable.Empty<MemberRead>()).ToList();
 
             // update TotalCount from service-provided header
@@ -320,7 +320,7 @@ public class MemberListComponent : ComponentBase, IDisposable
         {
             // reset to first page for search
             CurrentPage = 1;
-            var searchedMembers = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
+            IEnumerable<MemberRead> searchedMembers = await MemberService.GetMembersAsync(CurrentPage, ItemsPerPage, filter);
             Members = (searchedMembers ?? Enumerable.Empty<MemberRead>()).ToList();
 
             // Update total count and pagination info from service
@@ -351,7 +351,7 @@ public class MemberListComponent : ComponentBase, IDisposable
 
     protected void NavigateToCreate()
     {
-        Navigation.NavigateTo("/membercreate");
+        Navigation.NavigateTo("/register");
     }
 
     protected string GetInitials(string? firstName, string? lastName)

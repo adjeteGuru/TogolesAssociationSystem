@@ -39,6 +39,12 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     // Search filter
     protected string searchLastName = string.Empty;
 
+    // Pagination
+    protected int currentPage = 1;
+    protected int pageSize = 20;
+    protected int totalPages = 1;
+    protected int totalCampaigns = 0;
+
     // Loading state
     protected bool isLoading = true;
 
@@ -64,7 +70,20 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         isLoading = true;
         try
         {
-            GroupedUnpaidMembers = await CampaignService.GetUnpaidMembersGroupedByCampaignAsync(searchLastName, bypassCache);
+            GroupedUnpaidMembers = await CampaignService.GetUnpaidMembersGroupedByCampaignAsync(
+                searchLastName, 
+                bypassCache, 
+                currentPage, 
+                pageSize);
+
+            // Extract pagination metadata from first item (all have same pagination info)
+            var firstItem = GroupedUnpaidMembers.FirstOrDefault();
+            if (firstItem != null)
+            {
+                totalCampaigns = firstItem.TotalCampaigns;
+                totalPages = firstItem.TotalPages;
+                currentPage = firstItem.CurrentPage;
+            }
         }
         catch
         {
@@ -106,6 +125,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     protected async void OnSearchChanged(ChangeEventArgs e)
     {
         searchLastName = e.Value?.ToString() ?? string.Empty;
+        currentPage = 1; // Reset to first page on search
         await LoadGroupedUnpaidMembersAsync();
         StateHasChanged();
     }
@@ -113,6 +133,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     protected async void ClearSearch()
     {
         searchLastName = string.Empty;
+        currentPage = 1; // Reset to first page
         await LoadGroupedUnpaidMembersAsync();
         StateHasChanged();
     }
@@ -230,6 +251,44 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
     {
         showAmountInputFor = null;
         amountInput = 0;
+    }
+
+    // Pagination methods
+    protected async Task NextPage()
+    {
+        if (currentPage < totalPages)
+        {
+            currentPage++;
+            await LoadGroupedUnpaidMembersAsync();
+        }
+    }
+
+    protected async Task PreviousPage()
+    {
+        if (currentPage > 1)
+        {
+            currentPage--;
+            await LoadGroupedUnpaidMembersAsync();
+        }
+    }
+
+    protected async Task GoToPage(int page)
+    {
+        if (page >= 1 && page <= totalPages && page != currentPage)
+        {
+            currentPage = page;
+            await LoadGroupedUnpaidMembersAsync();
+        }
+    }
+
+    protected async Task HandlePageSizeChange(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var newSize))
+        {
+            pageSize = newSize;
+            currentPage = 1; // Reset to first page
+            await LoadGroupedUnpaidMembersAsync();
+        }
     }
 
     // Unsubscribe from AdminState changes to avoid memory leaks

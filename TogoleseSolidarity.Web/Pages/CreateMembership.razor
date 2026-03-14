@@ -145,9 +145,21 @@
         color: #2c3e50;
     }
 
-    .amount-input:read-only {
+    .amount-input.amount-locked,
+    .amount-input:disabled {
         background-color: #e9ecef;
         cursor: not-allowed;
+        opacity: 0.8;
+        border: 2px solid #10b981;
+        color: #059669;
+        font-weight: 700;
+    }
+
+    .amount-input.amount-locked:focus,
+    .amount-input:disabled:focus {
+        box-shadow: 0 0 0 0.2rem rgba(16, 185, 129, 0.25);
+        border-color: #10b981;
+        outline: none;
     }
 
     .campaign-card {
@@ -367,8 +379,9 @@
                                 <InputSelect 
                                     id="campaign"
                                     class="form-select form-select-lg"
-                                    @bind-Value="ContributionToAdd.CampaignId"
-                                    @onchange="OnCampaignSelected">
+                                    Value="@ContributionToAdd.CampaignId"
+                                    ValueExpression="@(() => ContributionToAdd.CampaignId)"
+                                    ValueChanged="@((Guid value) => OnCampaignSelectedAsync(value))">
                                     <option value="">-- Select a Campaign --</option>
                                     @if (FilteredCampaigns != null)
                                     {
@@ -425,21 +438,25 @@
                                     <span class="currency-symbol">£</span>
                                     <InputNumber 
                                         id="amount"
-                                        class="form-control form-control-lg amount-input"
+                                        class="@($"form-control form-control-lg amount-input {(SelectedCampaign != null ? "amount-locked" : "")}")"
                                         @bind-Value="ContributionToAdd.Amount"
                                         placeholder="0.00"
-                                        step="0.01" />
+                                        step="0.01"
+                                        disabled="@(SelectedCampaign != null)" />
                                 </div>
                                 <ValidationMessage For="() => ContributionToAdd.Amount" />
                                 <div class="info-text">
                                     <i class="bi bi-info-circle"></i>
                                     @if (SelectedCampaign != null)
                                     {
-                                        <span>Amount automatically set from selected campaign</span>
+                                        <span class="text-success">
+                                            <i class="bi bi-lock-fill me-1"></i>
+                                            Amount set to campaign's required contribution: <strong>£@SelectedCampaign.Amount?.ToString("N2")</strong>
+                                        </span>
                                     }
                                     else
                                     {
-                                        <span>Select a campaign to see the contribution amount</span>
+                                        <span class="text-muted">Select a campaign to see the contribution amount</span>
                                     }
                                 </div>
                             </div>

@@ -339,10 +339,14 @@ public class CampaignService(
         }
     }
 
-    public async Task<IEnumerable<UnpaidMembersGroupedByCampaignResponse>> GetUnpaidMembersGroupedByCampaignAsync(string? searchLastName = null, bool bypassCache = false)
+    public async Task<IEnumerable<UnpaidMembersGroupedByCampaignResponse>> GetUnpaidMembersGroupedByCampaignAsync(
+        string? searchLastName = null, 
+        bool bypassCache = false, 
+        int pageNumber = 1, 
+        int pageSize = 20)
     {
-        logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}, bypassCache: {BypassCache}", 
-            searchLastName, bypassCache);
+        logger.LogInformation("Request received to get unpaid members grouped by campaign with filter: {SearchLastName}, bypassCache: {BypassCache}, page: {Page}/{Size}", 
+            searchLastName, bypassCache, pageNumber, pageSize);
         try
         {
             string? accessToken = tokenStore.AccessToken;
@@ -352,13 +356,17 @@ public class CampaignService(
                     new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
-            // Build query string with cache-busting parameter if needed
+            // Build query string with pagination and cache-busting parameter if needed
             var queryParams = new List<string>();
 
             if (!string.IsNullOrWhiteSpace(searchLastName))
             {
                 queryParams.Add($"searchLastName={Uri.EscapeDataString(searchLastName)}");
             }
+
+            // Add pagination parameters
+            queryParams.Add($"pageNumber={pageNumber}");
+            queryParams.Add($"pageSize={pageSize}");
 
             if (bypassCache)
             {
@@ -378,9 +386,34 @@ public class CampaignService(
             }
 
             string stringContent = await httpResponse.Content.ReadAsStringAsync();
-            var result = JsonConvert.DeserializeObject<IEnumerable<UnpaidMembersGroupedByCampaignResponse>>(stringContent);
+            var result = JsonConvert.DeserializeObject<List<UnpaidMembersGroupedByCampaignResponse>>(stringContent);
 
-            logger.LogInformation("Successfully retrieved {Count} campaign groups with unpaid members", result?.Count() ?? 0);
+            if (result != null)
+            {
+                // Extract pagination metadata from headers
+                if (httpResponse.Headers.TryGetValues("X-Total-Count", out var totalCountValues) &&
+                    int.TryParse(totalCountValues.First(), out var totalCount))
+                {
+                    // Store pagination info in each response (or create a wrapper if needed)
+                    foreach (var item in result)
+                    {
+                        item.TotalCampaigns = totalCount;
+                    }
+                }
+
+                if (httpResponse.Headers.TryGetValues("X-Total-Pages", out var totalPagesValues) &&
+                    int.TryParse(totalPagesValues.First(), out var totalPages))
+                {
+                    foreach (var item in result)
+                    {
+                        item.TotalPages = totalPages;
+                        item.CurrentPage = pageNumber;
+                        item.PageSize = pageSize;
+                    }
+                }
+            }
+
+            logger.LogInformation("Successfully retrieved {Count} campaign groups with unpaid members (page {Page})", result?.Count ?? 0, pageNumber);
             return result ?? [];
         }
         catch (Exception ex)
