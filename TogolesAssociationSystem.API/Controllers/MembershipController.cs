@@ -1,13 +1,12 @@
 ﻿using Asp.Versioning;
-using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Stripe;
+using Stripe.Checkout;
 using TogoleseSolidarity.Application.Configurations;
 using TogoleseSolidarity.Application.DTOs;
-using TogoleseSolidarity.Application.Services;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 
@@ -38,7 +37,7 @@ public class MembershipController(
         logger.LogInformation("Request received to get membership contribution with id: {ID}", id);
         try
         {
-            var membership = await membershipService.GetMembershipByIdAsync(id);
+            Contribution? membership = await membershipService.GetMembershipByIdAsync(id);
 
             if (membership == null)
             {
@@ -81,7 +80,7 @@ public class MembershipController(
                 return BadRequest("Invalid membership contribution data.");
             }
 
-            var member = await memberService.RetrieveMember(membershipToAdd.MemberFirstName, membershipToAdd.MemberLastName);
+            Member? member = await memberService.RetrieveMember(membershipToAdd.MemberFirstName, membershipToAdd.MemberLastName);
             if (member == null)
             {
                 logger.LogInformation("No member found");
@@ -93,7 +92,7 @@ public class MembershipController(
             string campaignName = membershipToAdd.CampaignName;
             if (string.IsNullOrWhiteSpace(campaignName))
             {
-                var purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.CampaignId);
+                Campaign purpose = await purposeService.GetCampaignByIdAsync(membershipToAdd.CampaignId);
                 if (purpose == null)
                 {
                     logger.LogWarning("No contribution purpose found with id: {CampaignId}", membershipToAdd.CampaignId);
@@ -102,7 +101,7 @@ public class MembershipController(
                 campaignName = purpose.CampaignName;
             }
 
-            var contributorName = $"{member.FirstName} {member.LastName} for {campaignName} on {membershipToAdd.DateOfContribution}";
+            string contributorName = $"{member.FirstName} {member.LastName} for {campaignName} on {membershipToAdd.DateOfContribution}";
 
             var membership = new Contribution
             {
@@ -118,12 +117,12 @@ public class MembershipController(
 
             logger.LogInformation("Membership contribution is created successfully for member id: {MemberId}.", member.Id);
 
-            var successUrl = $"https://localhost:7031/payment-success/{membership.Id}";
-            var cancelUrl = "https://localhost:7031/payment-failure?status=failure";
+            string successUrl = $"https://localhost:7031/payment-success/{membership.Id}";
+            string cancelUrl = "https://localhost:7031/payment-failure?status=failure";
             //var successUrl = $"https://red-water-08711f00f.6.azurestaticapps.net/payment-success/{membership.Id}";
             //var cancelUrl = "https://red-water-08711f00f.6.azurestaticapps.net/payment-failure?status=failure";
 
-            var paymentSession = await paymentService.CreateCheckoutSession(
+            Session paymentSession = await paymentService.CreateCheckoutSession(
                 membershipToAdd.Amount,
                 membershipToAdd.Currency ?? "GBP",
                 contributorName,
@@ -172,7 +171,7 @@ public class MembershipController(
 
         try
         {
-            var memberships = await membershipService.GetContributionsAsync();
+            IEnumerable<Contribution?> memberships = await membershipService.GetContributionsAsync();
 
             if (!memberships.Any())
             {
@@ -203,7 +202,7 @@ public class MembershipController(
 
         try
         {
-            var removedCount = await membershipService.RemoveUnpaidMembershipsAsync(id);
+            int removedCount = await membershipService.RemoveUnpaidMembershipsAsync(id);
 
             if (removedCount == 0)
             {
@@ -222,30 +221,6 @@ public class MembershipController(
     }
 
     //THIS IS FOR TESTING PURPOSES ONLY. DO NOT DELETE
-    [AllowAnonymous]
-    [HttpPost("create-webhook")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Post(ContributionToUpdate contributionToUpdate)
-    {
-        logger.LogInformation("Request received for Stripe webhook event.");
-
-        logger.LogInformation($"Processing contribution ID: {contributionToUpdate.Id} to complete the payment.");
-
-        await membershipService.MarkContributionAsPaidAsync(contributionToUpdate.Id);
-
-        logger.LogInformation($"Contribution ID: {contributionToUpdate.Id} marked as paid.");
-
-
-        logger.LogInformation("Webhook processing completed.");
-        return Ok();
-    }
-
-
-    //todo: DO NOT DELETE. This is needed for webhook testing
     //[AllowAnonymous]
     //[HttpPost("create-webhook")]
     //[ProducesResponseType(StatusCodes.Status200OK)]
@@ -257,81 +232,105 @@ public class MembershipController(
     //{
     //    logger.LogInformation("Request received for Stripe webhook event.");
 
-    //    if (!Request.Headers.ContainsKey("Stripe-Signature"))
-    //    {
-    //        logger.LogError("Missing Stripe-Signature header.");
-    //        return BadRequest();
-    //    }
+    //    logger.LogInformation($"Processing contribution ID: {contributionToUpdate.Id} to complete the payment.");
 
-    //    logger.LogInformation("Stripe-Signature header found.");
+    //    await membershipService.MarkContributionAsPaidAsync(contributionToUpdate.Id);
 
-    //    var signatureHeader = Request.Headers["Stripe-Signature"].FirstOrDefault();
-    //    var payload = await new StreamReader(HttpContext.Request.Body).ReadToEndAsync();
+    //    logger.LogInformation($"Contribution ID: {contributionToUpdate.Id} marked as paid.");
 
-    //    if (string.IsNullOrEmpty(_endpointSecret))
-    //    {
-    //        logger.LogError("Stripe endpoint secret is not configured.");
-    //        return BadRequest();
-    //    }
-
-    //    logger.LogInformation("Stripe endpoint secret is configured.");
-
-    //    Event stripeEvent;
-    //    try
-    //    {
-    //        stripeEvent = EventUtility.ConstructEvent(payload, signatureHeader, _endpointSecret);
-    //        logger.LogInformation("Stripe event type: {StripeEventType}", stripeEvent.Type);
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        logger.LogError("Stripe webhook signature verification failed: {Message}", ex.Message);
-    //        return BadRequest();
-    //    }
-
-    //    PaymentIntent? paymentIntent = null;
-    //    if (stripeEvent.Data?.Object != null)
-    //    {
-    //        // Serialize the object back to JSON, then deserialize as PaymentIntent
-    //        var objectJson = JsonConvert.SerializeObject(stripeEvent.Data.Object);
-    //        paymentIntent = JsonConvert.DeserializeObject<PaymentIntent>(objectJson);
-
-    //        logger.LogInformation("PaymentIntent ID: {PiId}, Amount: {Amount}, Currency: {Currency}", paymentIntent?.Id, paymentIntent?.Amount, paymentIntent?.Currency);
-    //    }
-    //    if (stripeEvent.Type.Equals("payment_intent.succeeded", StringComparison.OrdinalIgnoreCase))
-    //    {
-
-    //        logger.LogInformation($"Processing contribution ID: {contributionToUpdate.Id} to complete the payment.");
-
-    //        await membershipService.MarkContributionAsPaidAsync(contributionToUpdate.Id);
-
-    //        logger.LogInformation($"Contribution ID: {contributionToUpdate.Id} marked as paid.");
-
-    //        //try
-    //        //{
-    //        //    // Expect a metadata key (for example "contributionId") to carry your domain contribution id.
-    //        //    if (paymentIntent?.Metadata != null && paymentIntent.Metadata.TryGetValue("contributionId", out var contributionIdStr) &&
-    //        //        Guid.TryParse(contributionIdStr, out var contributionId))
-    //        //    {
-    //        //        logger.LogInformation("Processing contribution ID: {ContributionId} to complete the payment.", contributionId);
-    //        //        await membershipService.MarkContributionAsPaidAsync(contributionId);
-    //        //        logger.LogInformation("Contribution ID: {ContributionId} marked as paid.", contributionId);
-    //        //    }
-    //        //    else
-    //        //    {
-    //        //        logger.LogWarning("PaymentIntent succeeded but no contributionId metadata was found. Received PaymentIntent id: {PiId}", paymentIntent?.Id);
-    //        //    }
-    //        //}
-    //        //catch (Exception ex)
-    //        //{
-    //        //    logger.LogError(ex, "Error processing payment_intent.succeeded event.");
-    //        //    return StatusCode(StatusCodes.Status500InternalServerError);
-    //        //}
-    //    }
 
     //    logger.LogInformation("Webhook processing completed.");
     //    return Ok();
     //}
-    //
+
+
+    //todo: DO NOT DELETE. This is needed for webhook testing
+    [AllowAnonymous]
+    [HttpPost("create-webhook")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> Post(ContributionToUpdate contributionToUpdate)
+    {
+        logger.LogInformation("Request received for Stripe webhook event.");
+
+        if (!Request.Headers.ContainsKey("Stripe-Signature"))
+        {
+            logger.LogError("Missing Stripe-Signature header.");
+            return BadRequest();
+        }
+
+        logger.LogInformation("Stripe-Signature header found.");
+
+        string? signatureHeader = Request.Headers["Stripe-Signature"].FirstOrDefault();
+        string payload = await new StreamReader(HttpContext.Request.Body).ReadToEndAsync();
+
+        if (string.IsNullOrEmpty(_endpointSecret))
+        {
+            logger.LogError("Stripe endpoint secret is not configured.");
+            return BadRequest();
+        }
+
+        logger.LogInformation("Stripe endpoint secret is configured.");
+
+        Event stripeEvent;
+        try
+        {
+            stripeEvent = EventUtility.ConstructEvent(payload, signatureHeader, _endpointSecret);
+            logger.LogInformation("Stripe event type: {StripeEventType}", stripeEvent.Type);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError("Stripe webhook signature verification failed: {Message}", ex.Message);
+            return BadRequest();
+        }
+
+        PaymentIntent? paymentIntent = null;
+        if (stripeEvent.Data?.Object != null)
+        {
+            // Serialize the object back to JSON, then deserialize as PaymentIntent
+            string objectJson = JsonConvert.SerializeObject(stripeEvent.Data.Object);
+            paymentIntent = JsonConvert.DeserializeObject<PaymentIntent>(objectJson);
+
+            logger.LogInformation("PaymentIntent ID: {PiId}, Amount: {Amount}, Currency: {Currency}", paymentIntent?.Id, paymentIntent?.Amount, paymentIntent?.Currency);
+        }
+        if (stripeEvent.Type.Equals("payment_intent.succeeded", StringComparison.OrdinalIgnoreCase))
+        {
+
+            logger.LogInformation($"Processing contribution ID: {contributionToUpdate.Id} to complete the payment.");
+
+            await membershipService.MarkContributionAsPaidAsync(contributionToUpdate.Id);
+
+            logger.LogInformation($"Contribution ID: {contributionToUpdate.Id} marked as paid.");
+
+            //try
+            //{
+            //    // Expect a metadata key (for example "contributionId") to carry your domain contribution id.
+            //    if (paymentIntent?.Metadata != null && paymentIntent.Metadata.TryGetValue("contributionId", out var contributionIdStr) &&
+            //        Guid.TryParse(contributionIdStr, out var contributionId))
+            //    {
+            //        logger.LogInformation("Processing contribution ID: {ContributionId} to complete the payment.", contributionId);
+            //        await membershipService.MarkContributionAsPaidAsync(contributionId);
+            //        logger.LogInformation("Contribution ID: {ContributionId} marked as paid.", contributionId);
+            //    }
+            //    else
+            //    {
+            //        logger.LogWarning("PaymentIntent succeeded but no contributionId metadata was found. Received PaymentIntent id: {PiId}", paymentIntent?.Id);
+            //    }
+            //}
+            //catch (Exception ex)
+            //{
+            //    logger.LogError(ex, "Error processing payment_intent.succeeded event.");
+            //    return StatusCode(StatusCodes.Status500InternalServerError);
+            //}
+        }
+
+        logger.LogInformation("Webhook processing completed.");
+        return Ok();
+    }
+
 
     ////older version
     //public async Task<IActionResult> Post([FromBody] ContributionToUpdate contributionToUpdate)
