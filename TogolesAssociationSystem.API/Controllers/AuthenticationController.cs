@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Domain.Entities;
@@ -9,27 +8,12 @@ namespace TogoleseSolidarity.API.Controllers;
 
 [ApiController]
 [Route("api/authentication")]
-public class AuthenticationController : ControllerBase
+public class AuthenticationController(
+    IMemberService memberService,
+    IMembershipService memberShipService,
+    ITokenService tokenService,
+    ILogger<AuthenticationController> logger) : ControllerBase
 {
-    private readonly IMemberService memberService;
-    private readonly IMembershipService memberCleanupService;
-    private readonly ITokenService tokenService;
-    private readonly IMapper mapper;
-    private readonly ILogger<AuthenticationController> logger;
-
-    public AuthenticationController(
-        IMemberService memberService,
-        IMembershipService memberCleanupService,
-        ITokenService tokenService,
-        IMapper mapper,
-        ILogger<AuthenticationController> logger)
-    {
-        this.memberService = memberService;
-        this.memberCleanupService = memberCleanupService;
-        this.tokenService = tokenService;
-        this.mapper = mapper;
-        this.logger = logger;
-    }
 
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] MemberLoginRequest req)
@@ -37,7 +21,7 @@ public class AuthenticationController : ControllerBase
         if (req == null)
             return Unauthorized();
 
-        var member = await memberService.GetMemberByEmail(req.Email);
+        Member? member = await memberService.GetMemberByEmail(req.Email);
 
         if (member == null)
         {
@@ -68,13 +52,12 @@ public class AuthenticationController : ControllerBase
         member.LockoutEnd = null;
         await memberService.UpdateMember(member);
 
-        // ** CLEANUP UNPAID MEMBERSHIPS AFTER SUCCESSFUL LOGIN **
         try
         {
-            var hasUnpaid = await memberCleanupService.HasUnpaidMembershipsAsync(member.Id);
+            bool hasUnpaid = await memberShipService.HasUnpaidMembershipsAsync(member.Id);
             if (hasUnpaid)
             {
-                var removedCount = await memberCleanupService.RemoveUnpaidMembershipsAsync(member.Id);
+                int removedCount = await memberShipService.RemoveUnpaidMembershipsAsync(member.Id);
                 logger.LogInformation("Cleaned up {Count} unpaid membership(s) for member: {MemberId}", removedCount, member.Id);
             }
         }
@@ -90,7 +73,7 @@ public class AuthenticationController : ControllerBase
         // set HttpOnly, Secure cookie
         AppendRefreshCookie(refreshToken, expireAt);
 
-        var accessToken = await CreateAccessTokenForMember(member, expiresMinutes: 15);
+        string accessToken = await CreateAccessTokenForMember(member, expiresMinutes: 15);
 
         if (string.IsNullOrEmpty(accessToken))
         {
@@ -104,13 +87,13 @@ public class AuthenticationController : ControllerBase
     public async Task<IActionResult> Refresh()
     {
         logger.LogInformation("Received token refresh request");
-        if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
+        if (!Request.Cookies.TryGetValue("refreshToken", out string? refreshToken))
         {
             logger.LogWarning("Refresh token cookie not found");
             return Unauthorized(new { message = "Refresh token missing" });
         }
 
-        var storedToken = await tokenService.GetRefreshToken(refreshToken);
+        RefreshToken storedToken = await tokenService.GetRefreshToken(refreshToken);
         logger.LogInformation("Retrieved stored token for refresh token");
         if (storedToken == null || storedToken.ExpiresAt <= DateTime.UtcNow)
         {
@@ -118,7 +101,7 @@ public class AuthenticationController : ControllerBase
             return Unauthorized(new { message = "Invalid or expired refresh token" });
         }
 
-        var member = await memberService.GetMemberByIdAsync(storedToken.UserId);
+        Member? member = await memberService.GetMemberByIdAsync(storedToken.UserId);
         logger.LogInformation("Retrieved member for refresh token");
         if (member == null)
         {
@@ -131,7 +114,7 @@ public class AuthenticationController : ControllerBase
         AppendRefreshCookie(newRefreshToken, newExpireAt);
 
         // Also include member.IsAdmin on refresh-issued access tokens
-        var newAccessToken = await CreateAccessTokenForMember(member, expiresMinutes: 15);
+        string newAccessToken = await CreateAccessTokenForMember(member, expiresMinutes: 15);
 
         return Ok(new { accessToken = newAccessToken });
     }
@@ -144,13 +127,13 @@ public class AuthenticationController : ControllerBase
             return BadRequest("Invalid registration request");
 
         // Check if user already exists
-        var memberExists = await memberService.CheckMemberExists(req.Email);
+        bool memberExists = await memberService.CheckMemberExists(req.Email);
         if (memberExists)
             return Conflict("User already exists");
 
         // Hash the password
-        var passwordHasher = new PasswordHasher<Member>();
-        var member = new Member
+        PasswordHasher<Member> passwordHasher = new PasswordHasher<Member>();
+        Member member = new Member
         {
             Email = req.Email,
             FirstName = req.FirstName,
@@ -161,7 +144,7 @@ public class AuthenticationController : ControllerBase
 
         try
         {
-            var (registrationToken, expires) = await memberService.CreateMember(member);
+            (string? registrationToken, DateTime expires) = await memberService.CreateMember(member);
             logger.LogInformation("Member created successfully for email: {Email}", member.Email);
             return Ok(new RegistrationResponse
             {
@@ -180,9 +163,9 @@ public class AuthenticationController : ControllerBase
     public async Task<IActionResult> Logout()
     {
         // Read refresh token from cookie
-        if (Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
+        if (Request.Cookies.TryGetValue("refreshToken", out string? refreshToken))
         {
-            var storedToken = await tokenService.GetRefreshToken(refreshToken);
+            RefreshToken storedToken = await tokenService.GetRefreshToken(refreshToken);
 
             if (storedToken != null && storedToken.RevokedAt == null)
             {
@@ -221,12 +204,12 @@ public class AuthenticationController : ControllerBase
 
         try
         {
-            var existingMember = await memberService.GetMemberByEmail(dto.Email);
+            Member? existingMember = await memberService.GetMemberByEmail(dto.Email);
 
             if (existingMember != null)
             {
                 // Only update the password hash, do not overwrite other fields
-                var passwordHasher = new PasswordHasher<Member>();
+                PasswordHasher<Member> passwordHasher = new PasswordHasher<Member>();
                 existingMember.PasswordHash = passwordHasher.HashPassword(existingMember, dto.NewPassword);
 
                 await memberService.UpdateMember(existingMember);
@@ -248,8 +231,8 @@ public class AuthenticationController : ControllerBase
         if (member == null)
             return false;
 
-        var passwordHasher = new PasswordHasher<Member>();
-        var result = passwordHasher.VerifyHashedPassword(member, member.PasswordHash, password);
+        PasswordHasher<Member> passwordHasher = new PasswordHasher<Member>();
+        PasswordVerificationResult result = passwordHasher.VerifyHashedPassword(member, member.PasswordHash, password);
 
         return result == PasswordVerificationResult.Success;
     }

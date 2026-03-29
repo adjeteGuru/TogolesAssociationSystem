@@ -48,4 +48,9 @@ public class StripePaymentService : IStripePaymentService
         var session = await sessionService.CreateAsync(sessionOptions);
         return session;
     }
+
+    public Event ConstructWebhookEvent(string payload, string signatureHeader, string secret)
+    {
+        return EventUtility.ConstructEvent(payload, signatureHeader, secret);
+    }
 }

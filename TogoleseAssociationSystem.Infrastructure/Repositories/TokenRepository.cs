@@ -18,23 +18,23 @@ public class TokenRepository(
 {
     private string GetJwtSecret()
     {
-        // Get secret from configuration (set by Program.cs from either appsettings or Key Vault)
-        return configuration["my-secret"]
-            ?? configuration["Authentication:SecretForKey"]
-            ?? throw new InvalidOperationException("JWT secret not configured");
+        // Get secret from configuration (automatically loaded from Key Vault in production, appsettings in dev)
+        // The Key Vault secret name is "signingkey-secret"
+        return configuration["signingkey-secret"]
+            ?? throw new InvalidOperationException("JWT secret 'signingkey-secret' not found in configuration. Ensure Key Vault is configured properly or secret exists in appsettings for development.");
     }
 
     public async Task<(string, DateTime)> StoreRefreshToken(string email)
     {
-        var member = await dbContext.Members.SingleAsync(m => m.Email == email);
+        Member? member = await dbContext.Members.SingleAsync(m => m.Email == email);
         // create refresh token
         if (member is null)
         {
             return default;
         }
-        var refreshToken = GenerateSecureToken(member);
+        string refreshToken = GenerateSecureToken(member);
 
-        var hashed = hashingService.Hash(refreshToken);
+        string hashed = hashingService.Hash(refreshToken);
 
         var rt = new RefreshToken()
         {
@@ -55,12 +55,12 @@ public class TokenRepository(
         try
         {
             // Build signing credentials
-            var secretValue = GetJwtSecret();
+            string secretValue = GetJwtSecret();
             var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));
             var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
             // Define claims
-            var claimsForToken = new[]
+            System.Security.Claims.Claim[] claimsForToken = new[]
             {
                 new System.Security.Claims.Claim("sub", Id.ToString()),
                 new System.Security.Claims.Claim("email", Email ?? string.Empty),
@@ -79,13 +79,12 @@ public class TokenRepository(
                 signingCredentials: signingCredentials);
 
             // Serialize token
-            var tokenToReturn = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
+            string tokenToReturn = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
 
             return Task.FromResult(tokenToReturn);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Console.WriteLine(ex.ToString());
             throw;
         }
     }
@@ -95,11 +94,11 @@ public class TokenRepository(
     {
         try
         {
-            var secretValue = GetJwtSecret();
+            string secretValue = GetJwtSecret();
             var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));
             var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
-            var claimsForToken = new[]
+            System.Security.Claims.Claim[] claimsForToken = new[]
             {
                 new System.Security.Claims.Claim("sub", member.Id.ToString()),
                 new System.Security.Claims.Claim("given_name", member.FirstName ?? string.Empty),
@@ -116,7 +115,7 @@ public class TokenRepository(
                 expires: DateTime.UtcNow.AddMinutes(60),
                 signingCredentials: signingCredentials);
 
-            var tokenToReturn = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
+            string tokenToReturn = new JwtSecurityTokenHandler().WriteToken(jwtSecurityToken);
 
             return tokenToReturn;
 
@@ -129,7 +128,7 @@ public class TokenRepository(
     }
     public async Task<RefreshToken?> GetRefreshToken(string rawToken)
     {
-        var hashed = hashingService.Hash(rawToken);
+        string hashed = hashingService.Hash(rawToken);
         return await dbContext.RefreshTokens
             .SingleOrDefaultAsync(r => r.TokenHash == hashed && !r.Revoked);
     }
@@ -144,17 +143,17 @@ public class TokenRepository(
 
     public async Task RevokeAllRefreshTokensForUserAsync(Guid userId)
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
 
         // Find tokens for user that are not revoked and not expired (optional)
-        var tokens = await dbContext.RefreshTokens
+        List<RefreshToken> tokens = await dbContext.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > now)
             .ToListAsync();
 
         if (!tokens.Any())
             return;
 
-        foreach (var t in tokens)
+        foreach (RefreshToken? t in tokens)
         {
             t.RevokedAt = now;
         }
