@@ -32,7 +32,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 //builder.Host.UseSerilog();
 //builder.Logging.AddConsole();
 
-var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+string? environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
 AzureAdSettings? azureAdConfig = builder.Configuration.GetSection("AzureAd").Get<AzureAdSettings>();
 
 //if (environment == Environments.Development)
@@ -137,61 +137,37 @@ builder.Services.AddScoped<ICampaignRepository, CampaignRepository>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<ITokenRepository, TokenRepository>();
 builder.Services.AddScoped<IHashingService, HashingService>();
-
-//builder.Services.AddFluentValidationAutoValidation();
-//builder.Services.AddValidatorsFromAssemblyContaining<MemberRegisterRequestValidator>();
-
 builder.Services.AddMemoryCache();
 
 // Add Response Caching for performance optimization
 builder.Services.AddResponseCaching(options =>
 {
-    options.MaximumBodySize = 1024; // Max size in bytes (1KB)
-    options.UseCaseSensitivePaths = false; // Case-insensitive paths
+    options.MaximumBodySize = 1024;
+    options.UseCaseSensitivePaths = false;
 });
 
-string secretValue;
-SecretClient secretClient;
-
-if (builder.Environment.IsDevelopment())
+// Configure Azure Key Vault for Production
+if (!builder.Environment.IsDevelopment())
 {
-    // In development, use the secret from appsettings
-    secretValue = builder.Configuration["Authentication:SecretForKey"]
-        ?? throw new InvalidOperationException("Authentication:SecretForKey not found in configuration");
+    string? vaultUriString = builder.Configuration["KeyVault:VaultUri"];
 
-    // Register a dummy SecretClient for development (DI requirement)
-    // This won't be used, but satisfies constructor dependencies
-    string vaultUriString = builder.Configuration["KeyVault:VaultUri"] ?? "https://dummy.vault.azure.net/";
-    secretClient = new SecretClient(new Uri(vaultUriString), new DefaultAzureCredential(new DefaultAzureCredentialOptions
+    if (string.IsNullOrWhiteSpace(vaultUriString))
     {
-        ExcludeAzureCliCredential = true,
-        ExcludeEnvironmentCredential = true,
-        ExcludeInteractiveBrowserCredential = true,
-        ExcludeManagedIdentityCredential = true,
-        ExcludeSharedTokenCacheCredential = true,
-        ExcludeVisualStudioCodeCredential = true,
-        ExcludeVisualStudioCredential = true
-    }));
+        throw new InvalidOperationException(
+            "KeyVault:VaultUri is not configured for production environment.");
+    }
 
-    Log.Information("Using JWT secret from appsettings (Development mode)");
+    var secretClient = new SecretClient(new Uri(vaultUriString), new DefaultAzureCredential());
+
+    // Add Key Vault to configuration - all secrets become available via their Key Vault names
+    builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
+
+    Log.Information("Azure Key Vault configured successfully from {VaultUri}", vaultUriString);
 }
 else
 {
-    // In production, use Azure Key Vault
-    string vaultUriString = builder.Configuration["KeyVault:VaultUri"];
-    secretClient = new SecretClient(new Uri(vaultUriString), new DefaultAzureCredential());
-
-    secretValue = secretClient.GetSecret("my-secret").Value.Value;
-    builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
-
-    Log.Information("Using JWT secret from Azure Key Vault (Production mode)");
+    Log.Information("Development mode: Using secrets from appsettings.json");
 }
-
-// Always register SecretClient for DI (even if dummy in dev)
-builder.Services.AddSingleton(_ => secretClient);
-
-// Store the secret in configuration so repositories can access it
-builder.Configuration["Authentication:SecretForKey"] = secretValue;
 
 builder.Services.AddAuthentication(options =>
 {
@@ -200,27 +176,30 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
+    // Retrieve signing key from configuration (loaded from Key Vault in production, appsettings in dev)
+    string signingKey = builder.Configuration["signingkey-secret"]
+        ?? throw new InvalidOperationException("JWT signing key 'signingkey-secret' not found in configuration");
+
     options.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuer = false,
         ValidateAudience = false,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["Authentication:Issuer"],
-        ValidAudience = builder.Configuration["Authentication:Audience"],
+        ValidIssuer = azureAdConfig.Issuer,
+        ValidAudience = azureAdConfig.Audience,
         IssuerSigningKey = new SymmetricSecurityKey(
-               Convert.FromBase64String(secretValue))
+               Convert.FromBase64String(signingKey))
     };
 });
 
 
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("AdminPrivilege", policy =>
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("AdminPrivilege", policy =>
     {
         policy.Requirements.Add(new PrivilegeRequirement());
     });
-});
+
 builder.Services.AddSingleton<IAuthorizationHandler, PrivilegeHandler>();
 
 builder.Services.AddApiVersioning(setupAction =>
@@ -236,21 +215,19 @@ builder.Services.AddApiVersioning(setupAction =>
 });
 
 // Register DbContext using runtime environment and fail fast if connection string is missing
-var connectionString = builder.Environment.IsDevelopment()
+string? connectionString = builder.Environment.IsDevelopment()
     ? builder.Configuration.GetConnectionString("DefaultConnectionString")
-    : builder.Configuration.GetConnectionString("DefaultConnectionString");//WebConnectionString
+    : builder.Configuration.GetConnectionString("WebConnectionString");//WebConnectionString
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
-        "Database connection string is not configured. " +
-        "Ensure ConnectionStrings:DefaultConnectionString (for Development) or ConnectionStrings:WebConnectionString (for Production) " +
-        "is present in your appsettings and that the __ASPNETCORE_ENVIRONMENT__ is set correctly.");
+        "Database connection string is not configured. ");
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseSqlServer(connectionString);
+    options.UseSqlServer(builder.Configuration.GetConnectionString("WebConnectionString"));
 });
 
 // Register CORS policy to ensure preflight requests receive proper Access-Control-Allow-* headers
@@ -324,7 +301,7 @@ builder.Services.AddCors(options =>
 //builder.Services.Configure<OpenIdConnectOptions>(builder.Configuration.GetSection("AzureAdB2C"));
 builder.Services.AddSwaggerGen();
 
-var mapperConfig = new MapperConfiguration(mc =>
+MapperConfiguration mapperConfig = new MapperConfiguration(mc =>
 {
     mc.AddProfile(new Profiles());
 });
@@ -333,7 +310,7 @@ builder.Services.AddSingleton(mapperConfig.CreateMapper());
 
 static void AddSwaggerXmlComments(SwaggerGenOptions options)
 {
-    foreach (var xmlDocFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.XML"))
+    foreach (string xmlDocFile in Directory.EnumerateFiles(AppContext.BaseDirectory, "*.XML"))
         options.IncludeXmlComments(xmlDocFile);
 }
 

@@ -320,6 +320,14 @@ public class MembershipControllerTests
 
         _membershipServiceMock.Setup(s => s.MarkContributionAsPaidAsync(dto.Id)).Returns(Task.CompletedTask);
 
+        // Mock the Stripe event construction
+        var stripeEvent = new Event
+        {
+            Type = "payment_intent.succeeded"
+        };
+        _paymentServiceMock.Setup(p => p.ConstructWebhookEvent(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .Returns(stripeEvent);
+
         var controller = new MembershipController(
             _memberServiceMock.Object,
             _membershipServiceMock.Object,
@@ -327,6 +335,19 @@ public class MembershipControllerTests
             _loggerMock.Object,
             _paymentServiceMock.Object,
             _optionsMock.Object);
+
+        // Setup HTTP context with headers and body
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Headers["Stripe-Signature"] = "test_signature";
+        var payload = "{\"type\":\"payment_intent.succeeded\",\"data\":{\"object\":{}}}";
+        var bodyBytes = System.Text.Encoding.UTF8.GetBytes(payload);
+        httpContext.Request.Body = new System.IO.MemoryStream(bodyBytes);
+        httpContext.Request.ContentType = "application/json";
+
+        controller.ControllerContext = new ControllerContext
+        {
+            HttpContext = httpContext
+        };
 
         var result = await controller.Post(dto);
 

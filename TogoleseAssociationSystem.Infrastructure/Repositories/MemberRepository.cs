@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -17,9 +18,10 @@ public class MemberRepository(
 {
     private string GetJwtSecret()
     {
-        return configuration["JwtSecret"] 
-            ?? configuration["Authentication:SecretForKey"]
-            ?? throw new InvalidOperationException("JWT secret not configured");
+        // Get secret from configuration (automatically loaded from Key Vault in production, appsettings in dev)
+        // The Key Vault secret name is "signingkey-secret"
+        return configuration["signingkey-secret"]
+            ?? throw new InvalidOperationException("JWT secret 'signingkey-secret' not found in configuration. Ensure Key Vault is configured properly or secret exists in appsettings for development.");
     }
 
     public async Task<(string, DateTime)> CreateMember(Member member)
@@ -35,10 +37,10 @@ public class MemberRepository(
 
             await SaveChangesAsync();
 
-            var created = await GetMemberByEmail(member.Email);
+            Member created = await GetMemberByEmail(member.Email);
             if (created != null)
             {
-                var userId = created.Id;
+                Guid userId = created.Id;
                 var secretValue = GetJwtSecret();
                 
                 var claims = new List<System.Security.Claims.Claim>
@@ -50,7 +52,7 @@ public class MemberRepository(
                 var securityKey = new SymmetricSecurityKey(Convert.FromBase64String(secretValue));
                 var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
-                var expires = DateTime.UtcNow.AddMinutes(15); // short-lived
+                DateTime expires = DateTime.UtcNow.AddMinutes(15); // short-lived
 
                 var jwt = new JwtSecurityToken(
                     issuer: authOptions.Value.Issuer,
@@ -148,7 +150,7 @@ public class MemberRepository(
 
         try
         {
-            var trackedEntity = dbContext.Members.Local.FirstOrDefault(e => e.Id == member.Id);
+            Member? trackedEntity = dbContext.Members.Local.FirstOrDefault(e => e.Id == member.Id);
             if (trackedEntity != null)
             {
                 dbContext.Entry(trackedEntity).State = EntityState.Detached;
@@ -159,7 +161,7 @@ public class MemberRepository(
         }
         catch (DbUpdateConcurrencyException ex)
         {
-            var entry = ex.Entries.SingleOrDefault();
+            EntityEntry? entry = ex.Entries.SingleOrDefault();
             if (entry != null)
             {
                 await entry.ReloadAsync();

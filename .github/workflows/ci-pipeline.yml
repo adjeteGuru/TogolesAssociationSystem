@@ -34,9 +34,9 @@ jobs:
             app_name: my-core-app
             test_project: TogolesAssociationSystem.Core.Tests.csproj
             publish_folder: core
-          - project: TogolesAssociationSystem.APP.csproj
+          - project: TogoleseSolidarity.Web.csproj
             app_name: my-blazor-app
-            test_project: TogolesAssociationSystem.APP.Tests.csproj
+            test_project: TogoleseSolidarity.Web.Tests.csproj
             publish_folder: blazor
 
     steps:
@@ -82,7 +82,7 @@ jobs:
         path: ./publish/${{ matrix.publish_folder }}
 
     - name: Upload Blazor Artifact
-      if: matrix.project == 'TogolesAssociationSystem.APP.csproj'
+      if: matrix.project == 'TogoleseSolidarity.Web.csproj'
       uses: actions/upload-artifact@v3
       with:
         name: blazor-build

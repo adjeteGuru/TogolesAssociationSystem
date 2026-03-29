@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 using Newtonsoft.Json;
 using Stripe;
 using Stripe.Checkout;
@@ -51,7 +52,7 @@ public class MembershipController(
         }
         catch (Exception ex)
         {
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened. Error: {ErrorMessage}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
@@ -103,7 +104,7 @@ public class MembershipController(
 
             string contributorName = $"{member.FirstName} {member.LastName} for {campaignName} on {membershipToAdd.DateOfContribution}";
 
-            var membership = new Contribution
+            Contribution membership = new Contribution
             {
                 CampaignId = membershipToAdd.CampaignId,
                 MemberId = member.Id,
@@ -136,7 +137,7 @@ public class MembershipController(
                 return BadRequest("Payment could not be processed.");
             }
 
-            var membershipToReturn = new ContributionReadDto
+            ContributionReadDto membershipToReturn = new ContributionReadDto
             {
                 Id = membership.Id,
                 Amount = membership.Amount,
@@ -152,7 +153,7 @@ public class MembershipController(
         }
         catch (Exception ex)
         {
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened. Error: {ErrorMessage}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
@@ -185,7 +186,7 @@ public class MembershipController(
         }
         catch (Exception ex)
         {
-            logger.LogWarning($"Something wrong happened. Error: {ex.Message}");
+            logger.LogWarning("Something wrong happened. Error: {error}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
     }
@@ -256,7 +257,7 @@ public class MembershipController(
     {
         logger.LogInformation("Request received for Stripe webhook event.");
 
-        if (!Request.Headers.ContainsKey("Stripe-Signature"))
+        if (!Request.Headers.TryGetValue("Stripe-Signature", out StringValues value))
         {
             logger.LogError("Missing Stripe-Signature header.");
             return BadRequest();
@@ -264,8 +265,8 @@ public class MembershipController(
 
         logger.LogInformation("Stripe-Signature header found.");
 
-        string? signatureHeader = Request.Headers["Stripe-Signature"].FirstOrDefault();
-        string payload = await new StreamReader(HttpContext.Request.Body).ReadToEndAsync();
+        string? signatureHeader = value.FirstOrDefault();
+        string payload = await new StreamReader(Request.Body).ReadToEndAsync();
 
         if (string.IsNullOrEmpty(_endpointSecret))
         {
@@ -278,7 +279,7 @@ public class MembershipController(
         Event stripeEvent;
         try
         {
-            stripeEvent = EventUtility.ConstructEvent(payload, signatureHeader, _endpointSecret);
+            stripeEvent = paymentService.ConstructWebhookEvent(payload, signatureHeader, _endpointSecret);
             logger.LogInformation("Stripe event type: {StripeEventType}", stripeEvent.Type);
         }
         catch (Exception ex)
@@ -287,23 +288,22 @@ public class MembershipController(
             return BadRequest();
         }
 
-        PaymentIntent? paymentIntent = null;
         if (stripeEvent.Data?.Object != null)
         {
             // Serialize the object back to JSON, then deserialize as PaymentIntent
             string objectJson = JsonConvert.SerializeObject(stripeEvent.Data.Object);
-            paymentIntent = JsonConvert.DeserializeObject<PaymentIntent>(objectJson);
+            PaymentIntent? paymentIntent = JsonConvert.DeserializeObject<PaymentIntent>(objectJson);
 
             logger.LogInformation("PaymentIntent ID: {PiId}, Amount: {Amount}, Currency: {Currency}", paymentIntent?.Id, paymentIntent?.Amount, paymentIntent?.Currency);
         }
         if (stripeEvent.Type.Equals("payment_intent.succeeded", StringComparison.OrdinalIgnoreCase))
         {
 
-            logger.LogInformation($"Processing contribution ID: {contributionToUpdate.Id} to complete the payment.");
+            logger.LogInformation("Processing contribution ID: {Id} to complete the payment.", contributionToUpdate.Id);
 
             await membershipService.MarkContributionAsPaidAsync(contributionToUpdate.Id);
 
-            logger.LogInformation($"Contribution ID: {contributionToUpdate.Id} marked as paid.");
+            logger.LogInformation("Contribution ID: {Id} marked as paid.", contributionToUpdate.Id);
 
             //try
             //{
