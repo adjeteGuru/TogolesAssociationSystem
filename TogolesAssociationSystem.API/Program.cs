@@ -157,7 +157,7 @@ if (!builder.Environment.IsDevelopment())
             "KeyVault:VaultUri is not configured for production environment.");
     }
 
-    var secretClient = new SecretClient(new Uri(vaultUriString), new DefaultAzureCredential());
+    SecretClient secretClient = new SecretClient(new Uri(vaultUriString), new DefaultAzureCredential());
 
     // Add Key Vault to configuration - all secrets become available via their Key Vault names
     builder.Configuration.AddAzureKeyVault(secretClient, new KeyVaultSecretManager());
@@ -235,7 +235,10 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowSpecificOrigins", policy =>
     {
-        policy.WithOrigins("https://localhost:7214")
+
+        policy.WithOrigins(builder.Environment.IsDevelopment()
+            ? new[] { "https://localhost:7214" }
+            : new[] { "https://togolesesolidarityweb-a3bqhbeqgzb7f8aj.centralindia-01.azurewebsites.net" })
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials()

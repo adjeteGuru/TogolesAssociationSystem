@@ -10,7 +10,7 @@ using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 using TogoleseSolidarity.Core.Validations;
 using TogoleseSolidarity.Web;
 
-var builder = WebAssemblyHostBuilder.CreateDefault(args);
+WebAssemblyHostBuilder builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
@@ -45,13 +45,13 @@ builder.Services.AddTransient<AuthMessageHandler>();
 //  - "AuthedAPI" is the app client used by services; it attaches AuthMessageHandler to add Bearer + refresh logic
 builder.Services.AddHttpClient("TogoleseSolidarity.AuthAPI", client =>
 {
-    client.BaseAddress = new Uri("https://localhost:7203/");//apiBaseAddress
+    client.BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.centralindia-01.azurewebsites.net/");//apiBaseAddress
 })
 .AddHttpMessageHandler<BrowserCredentialsHandler>();
 
 builder.Services.AddHttpClient("TogoleseSolidarity.AuthedAPI", client =>
 {
-    client.BaseAddress = new Uri("https://localhost:7203/");//apiBaseAddress
+    client.BaseAddress = new Uri("https://togolesesolidarityapi-dxanh3ckcwfxfeds.centralindia-01.azurewebsites.net/");//apiBaseAddress
 })
 .AddHttpMessageHandler<BrowserCredentialsHandler>()
 .AddHttpMessageHandler<AuthMessageHandler>();
@@ -62,7 +62,7 @@ builder.Services.AddScoped(sp => sp.GetRequiredService<IHttpClientFactory>().Cre
 // Replace the IAuthService registration to include the required IRegistrationTokenStore parameter
 builder.Services.AddScoped<IAuthService>(sp =>
 {
-    var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthAPI");
+    HttpClient http = sp.GetRequiredService<IHttpClientFactory>().CreateClient("TogoleseSolidarity.AuthAPI");
     return new AuthService(
         http,
         sp.GetRequiredService<ITokenStore>(),
@@ -79,10 +79,10 @@ builder.Services.AddScoped<ICampaignService, CampaignService>();
 builder.Services.AddScoped<IAlertService, AlertService>();
 builder.Services.AddScoped<IRegistrationTokenStore, RegistrationTokenStore>();
 
-var host = builder.Build();
+WebAssemblyHost host = builder.Build();
 
 // Attempt bootstrap refresh at startup so AuthenticationStateProvider has token before components render
-var authService = host.Services.GetRequiredService<IAuthService>();
+IAuthService authService = host.Services.GetRequiredService<IAuthService>();
 await authService.TryBootstrapAsync();
 
 await host.RunAsync();
