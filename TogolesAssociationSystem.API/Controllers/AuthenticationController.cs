@@ -68,7 +68,7 @@ public class AuthenticationController(
         }
 
         // create refresh token
-        (string refreshToken, DateTime expireAt) = await tokenService.StoreRefreshToken(member.Email);
+        (string refreshToken, DateTime expireAt) = await tokenService.StoreRefreshToken(member.Email!);
 
         // set HttpOnly, Secure cookie
         AppendRefreshCookie(refreshToken, expireAt);
