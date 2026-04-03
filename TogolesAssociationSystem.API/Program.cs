@@ -238,7 +238,7 @@ builder.Services.AddCors(options =>
 
         policy.WithOrigins(builder.Environment.IsDevelopment()
             ? new[] { "https://localhost:7214" }
-            : new[] { "https://togolesesolidarityweb-a3bqhbeqgzb7f8aj.centralindia-01.azurewebsites.net" })
+            : new[] { "https://thankful-moss-00aa88100.2.azurestaticapps.net" })
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials()
