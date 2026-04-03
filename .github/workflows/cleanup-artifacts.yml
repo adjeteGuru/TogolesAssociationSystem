@@ -1,0 +1,34 @@
+name: Cleanup Old Artifacts
+
+on:
+  schedule:
+    # Run every Sunday at midnight UTC
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      age:
+        description: 'Delete artifacts older than (days)'
+        required: false
+        default: '7'
+      skip_recent:
+        description: 'Number of recent artifacts to keep'
+        required: false
+        default: '5'
+
+jobs:
+  cleanup:
+    name: Delete old artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    
+    - name: Delete old artifacts
+      uses: c-hive/gha-remove-artifacts@v1
+      with:
+        age: '${{ github.event.inputs.age || "7" }} days'
+        skip-recent: ${{ github.event.inputs.skip_recent || 5 }}
