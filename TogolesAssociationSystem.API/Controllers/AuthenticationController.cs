@@ -126,7 +126,6 @@ public class AuthenticationController(
         if (req == null || string.IsNullOrEmpty(req.Email) || (string.IsNullOrEmpty(req.Password) && string.IsNullOrEmpty(req.PasswordConfirm)))
             return BadRequest("Invalid registration request");
 
-        // Check if user already exists
         bool memberExists = await memberService.CheckMemberExists(req.Email);
         if (memberExists)
             return Conflict("User already exists");
