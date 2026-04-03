@@ -11,7 +11,7 @@ on:
           - Production
           - Staging
   push:
-    branches: [ main ]
+    branches: [ main, master ]
     paths:
       - 'TogolesAssociationSystem.API/**'
       - 'TogoleseAssociationSystem.Application/**'
@@ -21,6 +21,7 @@ on:
 env:
   DOTNET_VERSION: '8.0.x'
   API_PROJECT_PATH: 'TogolesAssociationSystem.API/TogolesAssociationSystem.API.csproj'
+  TEST_PROJECT_PATH: 'TogoleseAssociationSystem.API.Tests/TogoleseAssociationSystem.API.Tests.csproj'
   AZURE_API_APP_NAME: 'togolesesolidarityapi'
 
 jobs:
@@ -45,7 +46,7 @@ jobs:
     
     - name: Run API tests
       run: |
-        dotnet test TogoleseAssociationSystem.API.Tests/TogoleseAssociationSystem.API.Tests.csproj \
+        dotnet test ${{ env.TEST_PROJECT_PATH }} \
           --configuration Release \
           --no-build \
           --verbosity normal
