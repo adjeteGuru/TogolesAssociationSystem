@@ -3,7 +3,7 @@ name: Deploy-Blazor WASM to Azure
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
     paths:
       - 'TogoleseSolidarity.Web/**'
       - 'TogoleseSolidarity.Core/**'

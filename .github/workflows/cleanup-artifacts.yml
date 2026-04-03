@@ -1,4 +1,4 @@
-name: Cleanup Old Artifacts
+name: Cleanup-Old Artifacts
 
 on:
   schedule:
