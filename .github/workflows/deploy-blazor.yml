@@ -1,4 +1,4 @@
-name: Deploy Blazor WASM to Azure
+name: Deploy-Blazor WASM to Azure
 
 on:
   workflow_dispatch:
@@ -57,7 +57,7 @@ jobs:
     needs: build-blazor
     environment:
       name: Production
-      url: https://togolesesolidarity.azurestaticapps.net
+      url: https://thankful-moss-00aa88100.2.azurestaticapps.net
     
     steps:
     - name: Download Blazor artifact
