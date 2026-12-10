@@ -1,0 +1,4 @@
+{
+  "_description": "Public browser configuration; never put secrets here. Set ApiBaseUrl to an absolute HTTPS API origin, or null to retain the existing default. Replace this file in the served site after publish. If the host serves .br or .gz variants, regenerate or remove those variants too. Configure intermediaries not to cache this file. Changes apply on the next page load.",
+  "ApiBaseUrl": null
+}

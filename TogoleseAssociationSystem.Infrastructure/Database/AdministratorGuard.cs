@@ -14,7 +14,11 @@ public static class AdministratorGuard
         // The in-memory provider is used only by tests and has no transaction support.
         if (!db.Database.IsRelational()) return null;
 
-        var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        // PostgreSQL READ COMMITTED takes a fresh snapshot after waiting for the
+        // advisory lock. SERIALIZABLE can retain a stale snapshot taken while
+        // waiting and therefore needs whole-transaction retry handling.
+        var transaction = await db.Database.BeginTransactionAsync(
+            db.Database.IsNpgsql() ? IsolationLevel.ReadCommitted : IsolationLevel.Serializable);
         try
         {
             if (db.Database.IsSqlServer())
@@ -23,6 +27,12 @@ public static class AdministratorGuard
                     EXEC @result = sp_getapplock @Resource = 'TogoSolidarity.ActiveAdministrators',
                         @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000;
                     IF @result < 0 THROW 51000, 'Could not acquire administrator lock.', 1;");
+            }
+            else if (db.Database.IsNpgsql())
+            {
+                await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = '15s';");
+                await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(1953462127, 1633971566);");
+                await db.Database.ExecuteSqlRawAsync("SET LOCAL lock_timeout = DEFAULT;");
             }
             return transaction;
         }

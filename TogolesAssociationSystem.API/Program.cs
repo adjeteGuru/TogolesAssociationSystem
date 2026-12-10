@@ -299,6 +299,19 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
+// PostgreSQL is deliberately blocked until the isolated trial migration is completed.
+// Unknown values must never silently fall back to SQL Server.
+string databaseProvider = builder.Configuration["Database:Provider"] ?? "SqlServer";
+if (string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException(
+        "PostgreSQL trial support is incomplete: generate and validate the isolated migration before enabling it.");
+}
+if (!string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException($"Unsupported database provider '{databaseProvider}'.");
+}
+
 // Register DbContext using runtime environment and fail fast if connection string is missing
 string? connectionString = builder.Environment.IsDevelopment()
     ? builder.Configuration.GetConnectionString("DefaultConnectionString")
