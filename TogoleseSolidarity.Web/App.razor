@@ -1,0 +1,47 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using TogoleseSolidarity.Web.Pages
+@inject IAuthBootstrapper AuthBootstrapper
+
+@if (!_initialized)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <CascadingAuthenticationState>
+        <Router AppAssembly="typeof(Program).Assembly">
+            <Found Context="routeData">
+                <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">
+                    <NotAuthorized>
+                        @if (context.User.Identity?.IsAuthenticated != true)
+                        {
+                            <p role="alert"><b>Please log in to access this resource, or sign up to create an account.</b></p>
+                        }
+                        else
+                        {
+                            <AccessDenied />
+                        }
+                    </NotAuthorized>
+                </AuthorizeRouteView>
+                <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+            </Found>
+            <NotFound>
+                <PageTitle>Not Found</PageTitle>
+                <LayoutView Layout="@typeof(MainLayout)">
+                    <p role="alert"><b>Please log in to access any resource, or sign up to create an account.</b></p>
+                </LayoutView>
+            </NotFound>
+        </Router>
+    </CascadingAuthenticationState>
+}
+
+@code
+{
+    private bool _initialized;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthBootstrapper.InitializeAsync();
+        _initialized = true;
+    }
+}

@@ -1,0 +1,15 @@
+@page "/register"
+@inject NavigationManager Navigation
+
+<PageTitle>Sign up - Togo Diaspora Solidarité</PageTitle>
+<RegistrationModal IsVisible="true" IsVisibleChanged="OnVisibilityChanged" />
+
+@code {
+    private void OnVisibilityChanged(bool isVisible)
+    {
+        if (!isVisible)
+        {
+            Navigation.NavigateTo("/aboutus");
+        }
+    }
+}

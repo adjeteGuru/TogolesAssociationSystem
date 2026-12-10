@@ -1,0 +1,176 @@
+﻿@inherits AuthModalComponent
+
+@if (IsVisible)
+{
+    <div class="modal show app-modal-overlay" tabindex="-1" style="display:block;" role="dialog">
+        <div class="modal-dialog modal-dialog-centered app-modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        @if (ShowTemporaryPasswordForm)
+                        {
+                            <i class="bi bi-shield-lock me-2"></i><span>Reset Your Password</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-box-arrow-in-right me-2"></i><span>Sign In to Your Account</span>
+                        }
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CloseAsync" aria-label="Close"></button>
+                </div>
+
+                <EditForm Model="MemberLogin" OnValidSubmit="HandleSubmitAsync">
+                    <div class="modal-body">
+                        @if (ShowTemporaryPasswordForm)
+                        {
+                            <div class="alert alert-info" role="status">
+                                Your administrator issued a temporary password. Set a new password now; the temporary password expires after 24 hours.
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(TemporaryPasswordError))
+                            {
+                                <div class="alert alert-danger" role="alert">@TemporaryPasswordError</div>
+                            }
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Account email</label>
+                                <InputText type="email" class="form-control form-control-lg" @bind-Value="MemberLogin.Email" autocomplete="username" placeholder="Enter the member's registered email" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Temporary password (case-sensitive)</label>
+                                <InputText type="password" class="form-control form-control-lg" @bind-Value="MemberLogin.Password" autocomplete="one-time-code" />
+                                <small class="form-text text-muted">Enter the temporary password exactly as the administrator provided it. Leading or trailing spaces are ignored.</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">New password</label>
+                                <InputText type="password" class="form-control form-control-lg" @bind-Value="TemporaryNewPassword" autocomplete="new-password" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Confirm new password</label>
+                                <InputText type="password" class="form-control form-control-lg" @bind-Value="TemporaryConfirmPassword" autocomplete="new-password" />
+                            </div>
+                            <small class="text-muted">Use at least 8 characters with uppercase, lowercase, a number, and a symbol.</small>
+                        }
+                        else
+                        {
+                        @* Display validation errors *@
+                        @if (ValidationErrors.Any())
+                        {
+                            <div class="alert alert-danger">
+                                <strong><i class="bi bi-exclamation-triangle-fill me-2"></i>Please correct the following errors:</strong>
+                                <ul class="mb-0 mt-2">
+                                    @foreach (var error in ValidationErrors)
+                                    {
+                                        <li>@error</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+
+                        @* Display general error *@
+                        @if (!string.IsNullOrEmpty(Error) && !ValidationErrors.Any())
+                        {
+                            <div class="alert alert-danger">
+                                <i class="bi bi-x-circle-fill me-2"></i>@Error
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-envelope me-1"></i>Email Address <span class="text-danger">*</span>
+                            </label>
+                            <InputText 
+                                type="email" 
+                                class="form-control form-control-lg" 
+                                @bind-Value="MemberLogin.Email" 
+                                placeholder="Enter your email address"
+                                autocomplete="username" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="bi bi-key me-1"></i>Password <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <InputText 
+                                    type="@(ShowPassword ? "text" : "password")" 
+                                    class="form-control" 
+                                    @bind-Value="MemberLogin.Password" 
+                                    placeholder="Enter your password"
+                                    autocomplete="current-password" />
+                                <button 
+                                    class="btn btn-outline-secondary" 
+                                    type="button" 
+                                    @onclick="TogglePasswordVisibility"
+                                    title="@(ShowPassword ? "Hide password" : "Show password")">
+                                    <i class="bi @(ShowPassword ? "bi-eye-slash" : "bi-eye")"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Error))
+                        {
+                            <div class="text-center mt-3">
+                                <button type="button" class="btn btn-link text-decoration-none p-0" @onclick="ToggleSupportDetails">
+                                    <i class="bi bi-question-circle me-1"></i>Having trouble signing in?
+                                </button>
+                                @if (ShowSupportDetails)
+                                {
+                                    <div class="alert alert-info text-start mt-2 mb-0" role="status">
+                                        <p class="mb-1">Contact the administrator by phone. After verifying your identity, the administrator can issue a temporary password from your member profile in the app.</p>
+                                        <small>The temporary password expires after 24 hours and must be replaced immediately. Never send it by email or text.</small>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        <div class="text-center mt-3">
+                            <button type="button" class="btn btn-link text-decoration-none p-0" @onclick="UseTemporaryPassword">
+                                <i class="bi bi-key me-1"></i>I have a temporary password
+                            </button>
+                        </div>
+                        }
+                    </div>
+
+                    <div class="modal-footer d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="CloseAsync" disabled="@IsProcessing">
+                            <i class="bi bi-x-lg me-1"></i>Cancel
+                        </button>
+                        @if (ShowTemporaryPasswordForm)
+                        {
+                            @if (!RequiresPasswordChange)
+                            {
+                                <button type="button" class="btn btn-outline-secondary" @onclick="ReturnToSignIn">Back to sign in</button>
+                            }
+                            <button type="submit" class="btn btn-primary btn-lg" disabled="@IsTemporaryPasswordChangeProcessing">
+                                @if (IsTemporaryPasswordChangeProcessing)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Resetting...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-shield-check me-2"></i><span>Reset Password</span>
+                                }
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="btn btn-primary btn-lg" disabled="@IsProcessing">
+                                @if (IsProcessing)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Signing in...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                                    <span>Sign In</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
+}

@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "TogoleseSolidarity.SystemsTests": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:65122;http://localhost:65123"
+    }
+  }
+}

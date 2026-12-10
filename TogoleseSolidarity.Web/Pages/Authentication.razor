@@ -1,0 +1,21 @@
+﻿@page "/authentication/{action}"
+@inherits AuthenticationComponent
+
+@if (IsProcessing)
+{
+    <Spinner />
+}
+else if (string.Equals(Action, "logout", StringComparison.OrdinalIgnoreCase))
+{
+    <p>Signing out…</p>
+}
+else
+{
+    <AuthModal @bind-IsVisible="IsModalVisible"
+               OnValidSubmit="HandleValidSubmit"
+               RequiresPasswordChange="@RequiresPasswordChange"
+               OnTemporaryPasswordChanged="HandleTemporaryPasswordChanged"
+               MemberLogin="@MemberLogin"
+               Error="@Error"
+               IsProcessing="@IsProcessing" />
+}

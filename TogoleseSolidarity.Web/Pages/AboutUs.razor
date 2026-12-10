@@ -1,0 +1,698 @@
+﻿@page "/aboutus"
+
+<PageTitle>About Us - Togo Diaspora Solidarité</PageTitle>
+
+<style>
+    .aboutus-container {
+        background: #f8f9fa;
+        padding: 3rem 0;
+    }
+
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 4rem 2rem;
+        border-radius: 12px;
+        margin-bottom: 3rem;
+        text-align: center;
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+    }
+
+    .hero-title {
+        font-size: 3rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+
+    .hero-subtitle {
+        font-size: 1.5rem;
+        opacity: 0.9;
+        margin-bottom: 2rem;
+    }
+
+    .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(255,255,255,0.2);
+        padding: 0.5rem 1.5rem;
+        border-radius: 50px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .section-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .section-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    }
+
+    .section-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .section-title i {
+        font-size: 2.5rem;
+        color: #667eea;
+    }
+
+    .section-content {
+        font-size: 1.125rem;
+        line-height: 1.8;
+        color: #495057;
+    }
+
+    .section-content b {
+        color: #2c3e50;
+    }
+
+    .values-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .value-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .value-card:hover {
+        border-color: #667eea;
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.2);
+    }
+
+    .value-icon {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin: 0 auto 1rem;
+    }
+
+    .value-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.75rem;
+    }
+
+    .value-description {
+        color: #6c757d;
+        line-height: 1.6;
+    }
+
+    .support-list {
+        list-style: none;
+        padding: 0;
+        margin-top: 1.5rem;
+    }
+
+    .support-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+    }
+
+    .support-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .support-text {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .team-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .team-card {
+        background: white;
+        border: 2px solid #e9ecef;
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+    }
+
+    .team-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin: 0 auto 1rem;
+    }
+
+    .team-name {
+        font-size: 1.125rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+    }
+
+    .team-role {
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+
+    .quote-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 3rem;
+        border-radius: 12px;
+        text-align: center;
+        font-size: 1.5rem;
+        font-style: italic;
+        line-height: 1.8;
+        margin: 3rem 0;
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+    }
+
+    .cta-section {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 3rem;
+        border-radius: 12px;
+        text-align: center;
+        margin-top: 3rem;
+    }
+
+    .cta-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+
+    .cta-text {
+        font-size: 1.125rem;
+        margin-bottom: 2rem;
+        opacity: 0.9;
+    }
+
+    .btn-cta {
+        background: white;
+        color: #10b981;
+        padding: 1rem 3rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+        border: none;
+        border-radius: 50px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-cta:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(255,255,255,0.3);
+        color: #059669;
+    }
+
+    @@media (max-width: 768px) {
+        .hero-title {
+            font-size: 2rem;
+        }
+
+        .hero-subtitle {
+            font-size: 1.125rem;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+        }
+
+        .values-grid,
+        .team-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .aboutus-container {
+            padding: 1.25rem 0;
+        }
+
+        .hero-section {
+            padding: 2rem 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .section-card {
+            padding: 1.25rem 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .section-title {
+            gap: 0.6rem;
+            align-items: flex-start;
+        }
+
+        .section-title i {
+            flex-shrink: 0;
+            font-size: 1.75rem;
+        }
+
+        .section-content {
+            font-size: 1rem;
+            line-height: 1.65;
+        }
+
+        .support-item {
+            align-items: flex-start;
+            padding: 0.75rem;
+        }
+
+        .quote-section,
+        .cta-section {
+            padding: 1.5rem 1rem;
+            font-size: 1.1rem;
+            margin: 1.5rem 0;
+        }
+
+        .btn-cta {
+            width: 100%;
+            max-width: 20rem;
+            padding: 0.75rem 1.5rem;
+        }
+    }
+</style>
+
+<div class="aboutus-container">
+    <div class="container">
+        @* Hero Section *@
+        <div class="hero-section">
+            <div class="hero-badge">
+                <i class="bi bi-heart-fill"></i>
+                Community-Led Initiative
+            </div>
+            <h1 class="hero-title mt-4">Togo Diaspora Solidarité</h1>
+            <p class="hero-subtitle">Ensemble, nous sommes plus forts | Together We Are Stronger</p>
+            <p class="lead">
+                A people-driven initiative rooted in compassion, cultural pride, and collective responsibility
+            </p>
+        </div>
+
+        @* Mission Section *@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-bullseye"></i>
+                Our Mission
+            </h2>
+            <div class="section-content">
+                <p>
+                    <b>Togo Diaspora Solidarité (TDS)</b> aims to ease the financial burden on your loved ones during life’s most difficult moments and provide membership to individuals and families who wish to benefit from the solidarity system that it offers.
+                </p>
+                <p>
+                    <b>Our mission</b> is to ensure that when a member of our Togolese family passes away in the UK, their remains can be repatriated to Togo with dignity and honour, fulfilling a sacred cultural and ancestral responsibility embedded in our traditions.
+                </p>
+                <p>
+                    In addition to repatriation support, TDS is also committed to providing urgent financial assistance to members who experience critical health crises where emergency support may help alleviate distress and promote recovery.
+                </p>
+                <p>
+                    <b>Our vision</b> is to grow a strong and committed membership base within the Togolese diaspora, with each member contributing a modest, fixed amount when a compatriot passes away or experiences a qualifying health emergency. These pooled contributions enable us to cover repatriation or crisis-related expenses, offering much-needed relief to affected families during their most vulnerable moments.
+                </p>
+            </div>
+        </div>
+
+        @* Who We Are Section *@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-people-fill"></i>
+                Who We Are
+            </h2>
+            <div class="section-content">
+                <p>
+                    Togo Diaspora Solidarité (TDS) is a <b>community-led, non-profit, apolitical initiative</b> founded by members of the Togolese diaspora in the United Kingdom. We care deeply about the well-being and dignity of the Togolese community living in the UK.
+                </p>
+                <p>
+                    In recent years, our community has faced several unexpected bereavements painful moments that revealed just how vulnerable many of us are when tragedy strikes far from home. Recognising this, a group of committed individuals from the Togolese diaspora came together to create a long-term solution: <b>a structured system of solidarity that no one has to navigate alone.</b>
+                </p>
+            </div>
+        </div>
+
+        @* What We Support Section *@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-shield-check"></i>
+                What We Support
+            </h2>
+            <div class="section-content">
+                <p>
+                    Our mission goes beyond repatriation. We also support members who face critical health emergencies. <b>TDS stands as a safety net</b> a dependable community response system that ensures no member of our diaspora is left to face death or life-threatening illness without support.
+                </p>
+                <ul class="support-list">
+                    <li class="support-item">
+                        <div class="support-icon">
+                            <i class="bi bi-heart-pulse-fill"></i>
+                        </div>
+                        <div class="support-text">Stroke</div>
+                    </li>
+                    <li class="support-item">
+                        <div class="support-icon">
+                            <i class="bi bi-heart-fill"></i>
+                        </div>
+                        <div class="support-text">Heart Attack</div>
+                    </li>
+                    <li class="support-item">
+                        <div class="support-icon">
+                            <i class="bi bi-bandaid-fill"></i>
+                        </div>
+                        <div class="support-text">Cancer Diagnosis</div>
+                    </li>
+                    <li class="support-item">
+                        <div class="support-icon">
+                            <i class="bi bi-activity"></i>
+                        </div>
+                        <div class="support-text">Coma</div>
+                    </li>
+                    <li class="support-item">
+                        <div class="support-icon">
+                            <i class="bi bi-airplane-fill"></i>
+                        </div>
+                        <div class="support-text">Repatriation of Remains</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        @* Membership Section *@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-diagram-3-fill"></i>
+                Membership
+            </h2>
+            <div class="section-content">
+                <p>
+                    Togo Diaspora Solidarité (TDS) aims to ease the financial burden on your loved ones during life’s most difficult moments. Membership is available to individuals and families who wish to benefit from the solidarity system it provides.
+                </p>               
+            </div>
+        </div>
+
+        @*Benefits of TDS Membership*@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-diagram-3-fill"></i>
+                Benefits of TDS Membership
+            </h2>
+            <div class="section-content">
+                <p>
+                    No one can predict when they will face a medical emergency or take their last breath.
+                    Critical health crises and untimely deaths can affect any of us at any time.
+                </p>
+                <p>
+                    By registering as an individual member and keeping your contributions up to date whenever
+                    campaigns are activated, you guarantee yourself and your close family access to urgent
+                    support from the TDS community in the event of:
+                </p>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <i class="bi bi-arrow-right-circle-fill"></i>
+                        Death and need for repatriation
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-heart-pulse-fill"></i>
+                        Life‑threatening medical emergencies, including:
+                        <ul class="mt-2">
+                            <li><i class="bi bi-dot"></i> Stroke</li>
+                            <li><i class="bi bi-dot"></i> Heart attack</li>
+                            <li><i class="bi bi-dot"></i> Cancer</li>
+                            <li><i class="bi bi-dot"></i> Coma</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        @*Who Can Register as a Member?*@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-diagram-3-fill"></i>
+                Who Can Register as a Member?
+            </h2>
+            <div class="section-content">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <i class="bi bi-person-fill"></i>
+                        <strong>Adults and Students:</strong> Any Togolese adult or student living in the UK may join as an individual member.
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-people-fill"></i>
+                        <strong>Children (Aged 3–18):</strong> Dependent children can be registered at a discounted campaign contribution rate.
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-house-fill"></i>
+                        <strong>Families:</strong> Each family member is registered individually. Children benefit from the discounted contribution rate mentioned above.
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        @*How to Join TDS*@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-diagram-3-fill"></i>
+                How to Join TDS
+            </h2>
+            <div class="section-content">
+                <ol class="list-group list-group-numbered">
+                    <li class="list-group-item">
+                        Click the registration link on the webpage and complete the Member Registration Form using your mobile device or computer.
+                    </li>
+                    <li class="list-group-item">
+                        Enter your personal information and, if applicable, the details of your dependents.
+                    </li>
+                    <li class="list-group-item">
+                        Submit the form and await confirmation.
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        @*Membership Fees*@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-diagram-3-fill"></i>
+                Membership Fees
+            </h2>
+            <div class="section-content">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <i class="bi bi-cash-stack"></i>
+                        <strong>Adults:</strong> £10.00
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-cash-stack"></i>
+                        <strong>Students:</strong> £5.00
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-cash-stack"></i>
+                        <strong>Unemployed individuals:</strong> £5.00
+                    </li>
+                    <li class="list-group-item">
+                        <i class="bi bi-cash-stack"></i>
+                        <strong>Children:</strong> £1.00
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+
+        @* Organization Teams Section *@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-diagram-3-fill"></i>
+                Our Organization
+            </h2>
+            <div class="section-content">
+                <p>
+                    TDS is powered by a volunteer working group made up of dedicated Togolese professionals who lend their knowledge, skills, and cultural insight to serve the community.
+                </p>
+                <div class="team-grid">
+                    <div class="team-card">
+                        <div class="team-icon">
+                            <i class="bi bi-trophy-fill"></i>
+                        </div>
+                        <div class="team-name">Leadership Team</div>
+                        <div class="team-role">Strategic direction and oversight</div>
+                    </div>
+                    <div class="team-card">
+                        <div class="team-icon">
+                            <i class="bi bi-gear-fill"></i>
+                        </div>
+                        <div class="team-name">Operations & Technical</div>
+                        <div class="team-role">Digital systems management</div>
+                    </div>
+                    <div class="team-card">
+                        <div class="team-icon">
+                            <i class="bi bi-megaphone-fill"></i>
+                        </div>
+                        <div class="team-name">Communications</div>
+                        <div class="team-role">Member engagement</div>
+                    </div>
+                    <div class="team-card">
+                        <div class="team-icon">
+                            <i class="bi bi-person-badge-fill"></i>
+                        </div>
+                        <div class="team-name">Membership Team</div>
+                        <div class="team-role">Registrations and relations</div>
+                    </div>
+                    <div class="team-card">
+                        <div class="team-icon">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                        <div class="team-name">General Members</div>
+                        <div class="team-role">Heart of solidarity network</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Core Values Section *@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-star-fill"></i>
+                Our Core Values
+            </h2>
+            <div class="values-grid">
+                <div class="value-card">
+                    <div class="value-icon">
+                        <i class="bi bi-shield-fill-check"></i>
+                    </div>
+                    <h3 class="value-title">No One Left Behind</h3>
+                    <p class="value-description">
+                        Every Togolese in the UK deserves the right to return home with dignity or receive emergency support in times of crisis.
+                    </p>
+                </div>
+                <div class="value-card">
+                    <div class="value-icon">
+                        <i class="bi bi-eye-fill"></i>
+                    </div>
+                    <h3 class="value-title">Transparency</h3>
+                    <p class="value-description">
+                        All contributions and disbursements are visible via a secure portal, giving members full confidence in the system.
+                    </p>
+                </div>
+                <div class="value-card">
+                    <div class="value-icon">
+                        <i class="bi bi-hand-thumbs-up-fill"></i>
+                    </div>
+                    <h3 class="value-title">Equity & Inclusion</h3>
+                    <p class="value-description">
+                        All members, regardless of income or status, are entitled to the same respect, rights, and benefits.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @* Quote Section *@
+        <div class="quote-section">
+            <i class="bi bi-quote display-4 mb-3"></i>
+            <p class="mb-0">
+                "Alone, we are each a single drop but united, we form a tide of support that no hardship can withstand."
+            </p>
+        </div>
+
+        @* How It Works Section *@
+        <div class="section-card">
+            <h2 class="section-title">
+                <i class="bi bi-cash-stack"></i>
+                How It Works
+            </h2>
+            <div class="section-content">
+                <h4 class="mt-4 mb-3">Membership Contributions per Campaign</h4>
+                <p>
+                    TDS calls for a contribution from its members, as outlined in the section below. When an active member has an open claim, each member will subsequently see, under the Campaign Report page, the list of all open campaigns. Currently, the payment structure is as follow:
+                    •	Adults: £25.00 per campaign
+                    •	Students: £10.00 per campaign
+                    •	Unemployed individuals: £10.00 per campaign
+                    •	Children: £5.00 per campaign
+                </p>
+
+                <h4 class="mt-4 mb-3">How to Make a Payment</h4>
+                <p>
+                    Once a new campaign's publication is announced, members are expected to follow these simple steps to pay their contributions:
+
+                    Go to the TDS website.
+
+                    Log in to your personal member page.
+
+                    Go to the Campaign Report page and view active campaigns, then select a campaign that you wish to support and make your contribution.
+                </p>
+
+                <h4 class="mt-4 mb-3">How Funds Raised Are Distributed</h4>
+                <p>
+                    Togo Diaspora Solidarité (TDS) provides a transparent, community‑first payment system.
+
+                    • Every registered member has their own private account page.
+                    • When a member passes away or faces a critical health emergency, a notification message is sent to the project WhatsApp platform with full details of the campaign.
+                    • This includes the name of the affected member, the exact contribution required, and the payment deadline.
+                    • All payments are made via the project bank account. Once completed, members must inform the administrators through the WhatsApp group, as they are responsible for updating members’ accounts.
+
+                    Once the collection period closes, 100% of the funds are transferred directly to the deceased member’s next of kin or to the member in crisis. No funds are withheld or stored by TDS.
+                </p>
+            </div>
+        </div>
+
+        @* CTA Section *@
+        <div class="cta-section">
+            <div class="cta-title">
+                <i class="bi bi-heart-fill me-2"></i>
+                Join Our Community
+            </div>
+            <p class="cta-text">
+                We warmly invite all members of the Togolese community in the UK to join Togo Diaspora Solidarité and be part of a legacy of compassion, responsibility, and collective strength.
+            </p>
+            <a href="/register" class="btn btn-cta">
+                <i class="bi bi-person-plus-fill me-2"></i>
+                Become a Member Today
+            </a>
+        </div>
+    </div>
+</div>

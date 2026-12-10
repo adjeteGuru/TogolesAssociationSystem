@@ -1,0 +1,24 @@
+﻿@page "/payment-success/{ContributionId:guid}"
+@inherits PaymentSuccessComponent
+
+<PageTitle>Payment Success</PageTitle>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 text-center">
+            <div class="card shadow-sm">
+                <div class="card-body p-5">
+                    <div class="mb-4">
+                        <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+                    </div>
+                    <h2 class="mb-3">Payment Successful!</h2>
+                    <p class="text-muted">Your payment has been processed successfully.</p>
+                    <p class="text-muted">You will be redirected to the home page shortly...</p>
+                    <div class="spinner-border text-success mt-3" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

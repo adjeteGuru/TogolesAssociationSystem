@@ -1,0 +1,51 @@
+﻿@using TogoleseSolidarity.Web.Extensions
+@inherits ReportItemComponent
+
+<tr>
+    <td class="text-end">@RowNumber</td>
+    <td class="text-end">@Member.FirstName</td>
+    <td class="text-end">@Member.LastName</td>
+    <td class="text-end">@Member.Telephone</td>
+    <td class="text-end">
+        @if (Member.Memberships != null && Member.Memberships.Any())
+        {
+            @foreach (var membership in Member.Memberships)
+            {
+                <div>@(membership?.Amount.ToPounds() ?? "£0.00")</div>
+            }
+        }
+    </td>
+    <td class="text-end">
+        @if (Member.Memberships != null && Member.Memberships.Any())
+        {
+            @foreach (var membership in Member.Memberships)
+            {
+                @if (membership?.PaymentStatus == PaymentStatus.Paid)
+                {
+                    <span class="badge-paid">
+                        <i class="bi bi-check-circle me-1"></i>Paid
+                    </span>
+                }
+                else if (membership?.PaymentStatus == PaymentStatus.Unpaid)
+                {
+                    <span class="badge-unpaid">
+                        <i class="bi bi-exclamation-circle me-1"></i>Unpaid
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">@membership?.PaymentStatus.ToString()</span>
+                }
+            }
+        }
+    </td>
+    <td class="text-end">
+        @if (Member.Memberships != null && Member.Memberships.Any())
+        {
+            @foreach (var membership in Member.Memberships)
+            {
+                <div>@(membership?.DateOfContribution?.ToString("dd-MMM-yyyy"))</div>
+            }
+        }
+    </td>
+</tr>

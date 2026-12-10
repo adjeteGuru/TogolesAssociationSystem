@@ -1,0 +1,9 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^dotnet run --project \"TogoleseSolidarity\\.Web/TogoleseSolidarity\\.Web\\.csproj\" --urls \"http://127\\.0\\.0\\.1:5101\"$/": {
+            "approve": true,
+            "matchCommandLine": true
+        },
+        "dotnet run": true
+    }
+}

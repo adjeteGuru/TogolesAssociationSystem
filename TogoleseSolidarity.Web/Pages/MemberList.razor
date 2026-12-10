@@ -1,0 +1,495 @@
+﻿@page "/memberlist"
+@page "/"
+@using Microsoft.AspNetCore.Authorization
+@inherits MemberListComponent
+@attribute [Authorize]
+
+<PageTitle>Member Directory</PageTitle>
+
+<style>
+    .member-list-container {
+        background: #f8f9fa;
+        min-height: 100vh;
+        padding: 2rem 0;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+
+    .stats-bar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card-mini {
+        background: white;
+        padding: 1rem;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        text-align: center;
+    }
+
+    .stat-icon-mini {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value-mini {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .stat-label-mini {
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .action-toolbar {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+    }
+
+    .search-box {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex: 1;
+        max-width: 500px;
+    }
+
+    .search-input {
+        border-radius: 8px;
+        border: 2px solid #e9ecef;
+        transition: border-color 0.2s ease;
+    }
+
+    .search-input:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .members-table-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+    }
+
+    .table-header {
+        background: linear-gradient(90deg, #f8f9fa 0%, #ffffff 100%);
+        padding: 1.25rem 1.5rem;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table-modern {
+        margin-bottom: 0;
+    }
+
+    .table-modern thead {
+        background: #f8f9fa;
+    }
+
+    .table-modern th {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        padding: 1rem 0.75rem;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .table-modern td {
+        padding: 0.75rem;
+        vertical-align: middle;
+    }
+
+    .table-modern tbody tr {
+        transition: background-color 0.2s ease;
+    }
+
+    .table-modern tbody tr:hover {
+        background-color: #f8f9fa;
+        cursor: pointer;
+    }
+
+    .member-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+
+    .member-name {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .member-name-text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .member-name-primary {
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .member-name-secondary {
+        font-size: 0.75rem;
+        color: #6c757d;
+    }
+
+    .gender-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .gender-male {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .gender-female {
+        background: #fce7f3;
+        color: #9f1239;
+    }
+
+    .pagination-modern {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-top: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .pagination-info {
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+
+    .pagination-controls {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn-gradient {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-gradient:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 1rem;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .empty-state-icon {
+        font-size: 5rem;
+        opacity: 0.2;
+        margin-bottom: 1.5rem;
+    }
+
+    @@media (max-width: 768px) {
+        .action-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .search-box {
+            max-width: 100%;
+        }
+
+        .pagination-modern {
+            flex-direction: column;
+            gap: 1rem;
+        }
+    }
+</style>
+
+<div class="member-list-container">
+    <div class="container-fluid px-4">
+        @* Alert Messages *@
+        @if (DisplayAlert)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                @Message
+                <button type="button" class="btn-close" @onclick="() => DisplayAlert = false"></button>
+            </div>
+        }
+
+        @* Page Header *@
+        <div class="page-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h1 class="mb-2">
+                        <i class="bi bi-people-fill me-2"></i>Member Directory
+                    </h1>
+                    <p class="mb-0 opacity-75">
+                        Complete list of all registered members in the system
+                    </p>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="badge bg-light text-dark px-3 py-2">
+                        <i class="bi bi-person me-1"></i>
+                        @TotalCount Total Members
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        @* Statistics Bar *@
+        <div class="stats-bar">
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini text-primary">
+                    <i class="bi bi-file-text"></i>
+                </div>
+                <div class="stat-value-mini">@CurrentPage</div>
+                <div class="stat-label-mini">Current Page</div>
+            </div>
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini text-success">
+                    <i class="bi bi-grid"></i>
+                </div>
+                <div class="stat-value-mini">@TotalPages</div>
+                <div class="stat-label-mini">Total Pages</div>
+            </div>
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini text-info">
+                    <i class="bi bi-list-ul"></i>
+                </div>
+                <div class="stat-value-mini">@ItemsPerPage</div>
+                <div class="stat-label-mini">Per Page</div>
+            </div>
+            <div class="stat-card-mini">
+                <div class="stat-icon-mini text-warning">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="stat-value-mini">@(Members?.Count ?? 0)</div>
+                <div class="stat-label-mini">On This Page</div>
+            </div>
+        </div>
+
+        @* Action Toolbar *@
+        <div class="action-toolbar">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <button class="btn btn-gradient btn-lg" @onclick="NavigateToCreate">
+                    <i class="bi bi-person-plus-fill me-2"></i>Add New Member
+                </button>
+                
+                <div class="search-box">
+                    <i class="bi bi-search text-muted"></i>
+                    <input 
+                        id="search-lastname-member" 
+                        type="text" 
+                        class="form-control search-input" 
+                        placeholder="Search by last name..."
+                        value="@searchLastName"
+                        @oninput="OnSearchInput"
+                        @onkeydown="OnSearchKeyDown" />
+                    @if (!string.IsNullOrWhiteSpace(searchLastName))
+                    {
+                        <button class="btn btn-outline-secondary" @onclick="ClearSearch">
+                            <i class="bi bi-x-lg me-1"></i>Clear
+                        </button>
+                    }
+                    <button class="btn btn-primary" @onclick="() => HandleSearch(searchLastName)">
+                        <i class="bi bi-search me-1"></i>Search
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        @* Loading State *@
+        @if (Members == null && ErrorMessage == null)
+        {
+            <div class="text-center py-5">
+                <Spinner/>
+                <p class="mt-3 text-muted">Loading members...</p>
+            </div>
+        }
+        @* Error State *@
+        else if (ErrorMessage != null)
+        {
+            <div class="alert alert-warning d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-3 fs-3"></i>
+                <div>@ErrorMessage</div>
+            </div>
+        }
+        @* Empty State *@
+        else if (Members.Count == 0)
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    @if (!string.IsNullOrWhiteSpace(searchLastName))
+                    {
+                        <i class="bi bi-search"></i>
+                    }
+                    else
+                    {
+                        <i class="bi bi-people"></i>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(searchLastName))
+                {
+                    <h3>No Results Found</h3>
+                    <p class="text-muted mb-4">No members found with last name containing "<strong>@searchLastName</strong>".</p>
+                    <button class="btn btn-primary btn-lg" @onclick="ClearSearch">
+                        <i class="bi bi-arrow-counterclockwise me-2"></i>Clear Search
+                    </button>
+                }
+                else
+                {
+                    <h3>No Members Yet</h3>
+                    <p class="text-muted mb-4">Get started by adding your first member to the system.</p>
+                    <button class="btn btn-gradient btn-lg" @onclick="NavigateToCreate">
+                        <i class="bi bi-person-plus-fill me-2"></i>Add First Member
+                    </button>
+                }
+            </div>
+        }
+        @* Members Table *@
+        else
+        {
+            <div class="members-table-card">
+                <div class="table-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-table me-2"></i>
+                        Member Records
+                        <span class="badge bg-primary ms-2">@(Members?.Count ?? 0) members</span>
+                    </h5>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-modern table-hover">
+                        <thead>
+                            <tr>
+                                <th>Member</th>
+                                <th>Contact</th>
+                                <th>Location</th>
+                                <th>Next of Kin</th>
+                                <th>Joined</th>
+                                <th>Gender</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var member in GetPagedMembers())
+                            {
+                                <tr @onclick="()=> NavigateToDetails(member.Id)" style="cursor: pointer;">
+                                    <td>
+                                        <div class="member-name">
+                                            <div class="member-avatar @(GetGenderClass(member.Title))">
+                                                @GetInitials(member.FirstName, member.LastName)
+                                            </div>
+                                            <div class="member-name-text">
+                                                <span class="member-name-primary">@member.Title @member.FirstName @member.LastName</span>
+                                                <span class="member-name-secondary">
+                                                    <i class="bi bi-envelope me-1"></i>@member.Email
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <i class="bi bi-telephone me-1 text-muted"></i>
+                                        <span>@member.Telephone</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <span>@member.Address</span>
+                                            <small class="text-muted">@member.City, @member.Postcode</small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <i class="bi bi-person-heart me-1 text-muted"></i>
+                                        <span>@member.NextOfKin</span>
+                                    </td>
+                                    <td>
+                                        <i class="bi bi-calendar-check me-1 text-muted"></i>
+                                        @if (member.MembershipDate.HasValue)
+                                        {
+                                            <span>@member.MembershipDate.Value.ToString("MMM dd, yyyy")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted fst-italic">Not set</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="gender-badge @GetGenderBadgeClass(member.Title)">
+                                            <i class="bi @GetGenderIcon(member.Title) me-1"></i>
+                                            @GetGender(member.Title)
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @* Pagination *@
+            <div class="pagination-modern">
+                <div class="pagination-info">
+                    Showing <strong>@((CurrentPage - 1) * ItemsPerPage + 1)</strong> to 
+                    <strong>@Math.Min(CurrentPage * ItemsPerPage, TotalCount)</strong> of 
+                    <strong>@TotalCount</strong> members
+                </div>
+                
+                <div class="pagination-controls">
+                    <button @onclick="GoToPreviousPage" 
+                            class="btn btn-outline-primary" 
+                            disabled="@(!CanGoToPreviousPage())">
+                        <i class="bi bi-chevron-left me-1"></i>Previous
+                    </button>
+                    
+                    <div class="btn btn-primary disabled">
+                        Page @CurrentPage of @TotalPages
+                    </div>
+                    
+                    <button @onclick="GoToNextPage" 
+                            class="btn btn-outline-primary" 
+                            disabled="@(!CanGoToNextPage())">
+                        Next<i class="bi bi-chevron-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>

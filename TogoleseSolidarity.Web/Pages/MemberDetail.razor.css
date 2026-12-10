@@ -1,0 +1,112 @@
+﻿.redTextOverride {
+    color: red !important;
+}
+.blueTextOverride {
+    color: mediumblue !important;
+}
+.priceTextOverride {
+    color: mediumblue !important;
+}
+.card {
+    width: 13rem;
+    height: 13rem;
+}
+.card-img-top {
+    flex-grow: 1;
+    object-fit: contain;
+}
+
+/* Pagination styles */
+.pagination-container {
+    background-color: #f8f9fa;
+    border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.pagination {
+    margin-bottom: 0;
+}
+
+.page-link {
+    color: #0d6efd;
+    border: 1px solid #dee2e6;
+    padding: 0.375rem 0.75rem;
+    transition: all 0.2s ease;
+}
+
+.page-link:hover:not(:disabled) {
+    background-color: #e7f1ff;
+    border-color: #0d6efd;
+    color: #0d6efd;
+}
+
+.page-item.active .page-link {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: white;
+    font-weight: 600;
+}
+
+.page-item.disabled .page-link {
+    color: #6c757d;
+    pointer-events: none;
+    background-color: #fff;
+    border-color: #dee2e6;
+    opacity: 0.5;
+}
+
+.pagination-info {
+    font-size: 0.875rem;
+}
+
+.contribution-pagination-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+}
+
+.contribution-pagination-layout nav {
+    max-width: 100%;
+}
+
+.contribution-pagination-layout .pagination {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.contribution-pagination-layout .page-link {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    border-radius: 0.375rem;
+}
+
+.contribution-page-size {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+@media (max-width: 767.98px) {
+    .contribution-pagination-layout {
+        justify-content: center;
+    }
+
+    .contribution-pagination-layout > div {
+        width: 100%;
+        text-align: center;
+    }
+
+    .contribution-page-size {
+        justify-content: center;
+    }
+}
+
+/* Loading overlay for pagination */
+.table-responsive {
+    position: relative;
+    min-height: 200px;
+}

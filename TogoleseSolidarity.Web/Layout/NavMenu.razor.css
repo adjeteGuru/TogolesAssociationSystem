@@ -1,0 +1,98 @@
+﻿body.offcanvas-active {
+    overflow: hidden;
+}
+
+.offcanvas-header {
+    display: none;
+}
+
+.screen-darken {
+    height: 100%;
+    width: 0%;
+    z-index: 30;
+    position: fixed;
+    top: 0;
+    right: 0;
+    opacity: 0;
+    visibility: hidden;
+    background-color: rgba(34, 34, 34, 0.6);
+    transition: opacity .2s linear, visibility 0.2s, width 2s ease-in;
+}
+
+@media (max-width: 768px) {
+    /* Hide collapse by default on small screens but allow Bootstrap's
+       toggler to show it by applying the `show` class. Using `!important`
+       here prevented the `.show` state from being visible. */
+    .navbar-collapse {
+        display: none;
+    }
+
+    .navbar-collapse.show {
+        display: block !important;
+    }
+}
+
+    .screen-darken.active {
+        z-index: 10;
+        transition: opacity .3s ease, width 0s;
+        opacity: 1;
+        width: 100%;
+        visibility: visible;
+    }
+
+/* ============ mobile view ============ */
+@media all and (max-width: 991px) {
+
+    .offcanvas-header {
+        display: block;
+    }
+
+    .mobile-offcanvas {
+        visibility: hidden;
+        transform: translateX(-100%);
+        border-radius: 0;
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: 80%;
+        z-index: 1200;
+        overflow-y: scroll;
+        overflow-x: hidden;
+        transition: visibility .3s ease-in-out, transform .3s ease-in-out;
+    }
+
+        .mobile-offcanvas.show {
+            visibility: visible;
+            transform: translateX(0);
+        }
+
+        .mobile-offcanvas .container, .mobile-offcanvas .container-fluid {
+            display: block;
+        }
+}
+
+.nav-link {
+    color: #007bff; /* Ensure links are visible */
+    text-decoration: none;
+}
+
+.nav-link:hover {
+    color: #0056b3; /* Add hover effect for better UX */
+}
+
+.navbar-nav .nav-item .nav-link {
+    font-weight: bold; /* Ensure the "Sign In" button is bold */
+}
+
+.navbar-nav .nav-item .nav-link[role="button"] {
+    background-color: #f8f9fa; /* Add a background color for visibility */
+    border: 1px solid #007bff; /* Add a border for emphasis */
+    border-radius: 5px;
+    padding: 5px 10px;
+}
+
+.navbar-nav .nav-item .nav-link[role="button"]:hover {
+    background-color: #e2e6ea; /* Hover effect for the button */
+}

@@ -1,0 +1,25 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace TogoleseSolidarity.Core.DTOs;
+
+public class ContributionToAdd
+{
+
+    [Required(ErrorMessage = "Contribution name is required.")]
+    public Guid CampaignId { get; set; }
+    public string CampaignName { get; set; }
+
+    [Required(ErrorMessage = "Amount is required.")]
+    public long? Amount { get; set; }
+    public string? Currency { get; set; } = "GBP";
+    public DateTime? DateOfContribution { get; set; }
+    public Guid MemberId { get; set; }
+
+    [Required(ErrorMessage = "Member first name is required.")]
+    public string? MemberFirstName { get; set; }
+
+    [Required(ErrorMessage = "Member last name is required.")]
+    public string? MemberLastName { get; set; }
+
+    public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
+}

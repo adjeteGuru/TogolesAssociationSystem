@@ -1,0 +1,22 @@
+{
+  "AllowedHosts": "*",
+  "ApplicationInsightsConnectionString": "",
+  "ConnectionStrings": {
+    "WebConnectionString": ""
+  },
+  "KeyVault": {
+    "VaultUri": ""
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "SigningkeySecret": "",
+  "Stripe": {
+    "PublishableKey": "",
+    "SecretKey": "",
+    "WebhookSecret": ""
+  }
+}

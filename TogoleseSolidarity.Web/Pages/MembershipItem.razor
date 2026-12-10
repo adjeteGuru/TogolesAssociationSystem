@@ -1,0 +1,73 @@
+﻿@using TogoleseSolidarity.Core.DTOs
+@using TogoleseSolidarity.Web.Extensions
+@inherits MembershipItemComponent
+<style>
+    .membership-row-opened > td {
+        background-color: #e7f1ff !important;
+    }
+
+    .membership-row-closed > td {
+        background-color: #fce8e8 !important;
+    }
+
+    .payment-status-paid {
+        display: inline-flex;
+        align-items: center;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: white;
+        padding: 0.45rem 0.85rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .payment-status-unpaid {
+        display: inline-flex;
+        align-items: center;
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        color: white;
+        padding: 0.45rem 0.85rem;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+</style>
+
+<tr class="@GetCampaignRowClass()">
+    <td>@Membership.CampaignName</td>
+    <td>
+        @{
+            var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.CampaignId);
+            if (purpose is not null)
+            {
+                <span class="@GetCampaignStatusClass()">@purpose.Status</span>
+            }
+            else
+            {
+                <span class="text-muted">Unknown</span>
+            }
+        }
+    </td>
+    <td>@Membership.Amount.ToPounds()</td>
+    <td>
+        @if (Membership.PaymentStatus == PaymentStatus.Paid)
+        {
+            <span class="payment-status-paid">
+                <i class="bi bi-check-circle me-1"></i>Paid
+            </span>
+        }
+        else if (Membership.PaymentStatus == PaymentStatus.Unpaid)
+        {
+            <span class="payment-status-unpaid">
+                <i class="bi bi-exclamation-circle me-1"></i>Unpaid
+            </span>
+        }
+        else
+        {
+            <span class="badge bg-secondary">@Membership.PaymentStatus.ToString()</span>
+        }
+    </td>
+    <td>@(Membership.DateOfContribution.HasValue ? Membership.DateOfContribution.Value.ToString("dd-MMM-yyyy") : "N/A")</td>
+</tr>

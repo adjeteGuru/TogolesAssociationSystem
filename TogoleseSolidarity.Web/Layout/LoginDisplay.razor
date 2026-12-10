@@ -1,0 +1,35 @@
+﻿@inherits LoginDisplayComponent
+<AuthorizeView>
+    <Authorized>
+        <div class="login-display-actions">
+            <button class="btn btn-outline-primary" @onclick="BeginChangePassword">
+                <b>Change password</b>
+            </button>
+            <button class="btn btn-outline-primary" @onclick="BeginLogOut"><b>Log out</b></button>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <button class="nav-link btn btn-outline-primary" @onclick="BeginLogIn"><b>Log in</b></button>
+    </NotAuthorized>
+</AuthorizeView>
+
+<ResetPasswordModal @ref="_passwordModal" />
+
+<style>
+    .login-display-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .login-display-actions .btn {
+        white-space: nowrap;
+    }
+
+    @@media (max-width: 991px) {
+        .login-display-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+</style>

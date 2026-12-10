@@ -1,0 +1,329 @@
+# Improved Azure DevOps pipeline for .NET 10, Blazor WASM and Azure Functions
+
+trigger:
+  branches:
+    include:
+      - main
+      - master
+      - FunctionBranch
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  - group: 'Production'  # Reference your Azure DevOps Variable Group (optional)
+  - name: buildConfiguration
+    value: 'Release'
+  - name: dotNetVersion
+    value: '10.0.x'
+  - name: location
+    value: 'centralindia'
+  - name: SqlAdministratorLogin
+    value: 'togosqladmin'
+  - name: JwtIssuer
+    value: 'https://togolesolidarity.onmicrosoft.com/Togolese-Solidarity-API'
+  - name: JwtAudience
+    value: '363da589-99ba-4069-944a-a8a3147ca765'
+  - name: NUGET_PACKAGES
+    value: '$(Pipeline.Workspace)/.nuget/packages'
+  - name: solution
+    value: '**/*.sln'
+  - name: apiProjectPath
+    value: 'TogolesAssociationSystem.API/TogoleseSolidarity.API.csproj'
+  - name: functionsProjectPath
+    value: 'TogoleseSolidarity.Functions/TogoleseSolidarity.Functions.csproj'
+  - name: blazorProjectPath
+    value: 'TogoleseSolidarity.Web/TogoleseSolidarity.Web.csproj'
+  - name: azureSubscription
+    value: 'TogoSolidarityServiceConnection' # Set your service connection name
+  - name: apiWebAppName
+    value: 'togosolidarityapi'                  # Update with your API App Service name
+  - name: functionAppName
+    value: 'togosolidarity-func'                                  # Set to your Function App name
+  - name: storageAccountName
+    value: 'togosolidaritystatic'                                  # Optional: for Blazor static site to storage account
+  - name: resourceGroupName
+    value: 'togosolidarity-rg'                  # Update with your resource group  Storage Blob Data Contributor
+  - name: expectedSubscriptionId
+    value: '99ab8409-0b43-46e2-8cd6-2d5b04512ba4'
+  - name: sqlServerName
+    value: 'togosolidarityserver'
+  - name: sqlDatabaseName
+    value: 'togosolidaritydb'
+  # Note: Key Vault integration removed — secrets should be provided as pipeline variables or environment variables directly
+
+stages:
+
+- stage: Provision
+  displayName: Validate existing Azure infrastructure
+  dependsOn: []
+  jobs:
+  - deployment: ProvisionInfrastructure
+    displayName: Verify production targets
+    environment: 'production'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+
+          - script: python3 -B -m unittest discover -s scripts -p 'test_validate_*.py' -v
+            displayName: 'Test deployment target safeguards'
+
+          - task: AzureCLI@2
+            displayName: 'Validate existing resource group and application resources'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -euo pipefail
+                python3 "$(Build.SourcesDirectory)/scripts/validate-existing-azure.py"
+            env:
+              EXPECTED_SUBSCRIPTION_ID: $(expectedSubscriptionId)
+              RESOURCE_GROUP_NAME: $(resourceGroupName)
+              API_APP_NAME: $(apiWebAppName)
+              FUNCTION_APP_NAME: $(functionAppName)
+              STORAGE_ACCOUNT_NAME: $(storageAccountName)
+              SQL_SERVER_NAME: $(sqlServerName)
+              SQL_DATABASE_NAME: $(sqlDatabaseName)
+
+- stage: Restore_Build_Test_Publish
+  displayName: Restore, Build, Test and Publish
+  dependsOn: Provision
+  jobs:
+  - job: BuildAndTest
+    displayName: Restore/Build/Test/Publish
+    steps:
+    - task: UseDotNet@2
+      displayName: 'Install .NET SDK $(dotNetVersion)'
+      inputs:
+        packageType: 'sdk'
+        version: '$(dotNetVersion)'
+        includePreview: true
+
+    - script: mkdir -p "$(NUGET_PACKAGES)"
+      displayName: 'Create NuGet cache directory'
+
+    - task: Cache@2
+      displayName: 'Cache NuGet packages'
+      inputs:
+        key: 'nuget | "$(Agent.OS)" | **/*.csproj,!**/obj/**,!**/bin/**'
+        restoreKeys: |
+          nuget | "$(Agent.OS)"
+        path: $(NUGET_PACKAGES)
+
+    - script: |
+        echo "Locating solution files..."
+        SOLS=$(find . -maxdepth 4 -name '*.sln') || true
+        if [ -z "$SOLS" ]; then
+          echo "No solution files found, running 'dotnet restore' at repo root"
+          dotnet restore
+        else
+          for s in $SOLS; do
+            echo "Restoring $s"
+            dotnet restore "$s"
+          done
+        fi
+      displayName: 'dotnet restore'
+
+    - script: |
+        echo "Building solutions"
+        SOLS=$(find . -maxdepth 4 -name '*.sln') || true
+        if [ -z "$SOLS" ]; then
+          dotnet build -c $(buildConfiguration) --no-restore
+        else
+          for s in $SOLS; do
+            echo "Building $s"
+            dotnet build "$s" -c $(buildConfiguration) --no-restore
+          done
+        fi
+      displayName: 'dotnet build'
+
+    - script: |
+        echo "Running tests (excluding integration tests marked with Trait Category=Integration)"
+        SOLS=$(find . -maxdepth 4 -name '*.sln') || true
+        # Use test filter to exclude integration tests so they don't run in pipeline deployments
+        TEST_FILTER="Category!=Integration"
+        if [ -z "$SOLS" ]; then
+          dotnet test -c $(buildConfiguration) --no-build --logger:"trx" --results-directory $(Build.ArtifactStagingDirectory)/test-results --filter "$TEST_FILTER"
+        else
+          for s in $SOLS; do
+            echo "Testing $s"
+            dotnet test "$s" -c $(buildConfiguration) --no-build --logger:"trx" --results-directory $(Build.ArtifactStagingDirectory)/test-results --filter "$TEST_FILTER" || true
+          done
+        fi
+      displayName: 'dotnet test (unit only)'
+
+    - script: |
+        echo "Publishing API"
+        dotnet restore "$(apiProjectPath)"
+        dotnet publish "$(apiProjectPath)" -c $(buildConfiguration) -o $(Build.ArtifactStagingDirectory)/api --no-restore
+      displayName: 'dotnet publish - API'
+
+    - script: |
+        echo "Publishing Functions"
+        dotnet restore "$(functionsProjectPath)"
+        dotnet publish "$(functionsProjectPath)" -c $(buildConfiguration) -o $(Build.ArtifactStagingDirectory)/functions --no-restore
+      displayName: 'dotnet publish - Functions'
+
+    - script: |
+        echo "Publishing Blazor WebAssembly"
+        dotnet restore "$(blazorProjectPath)"
+        dotnet publish "$(blazorProjectPath)" -c $(buildConfiguration) -o $(Build.ArtifactStagingDirectory)/blazor --no-restore
+      displayName: 'dotnet publish - Blazor'
+
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
+      displayName: 'Publish build artifacts'
+
+- stage: Deploy
+  displayName: Deploy to Azure
+  dependsOn:
+  - Provision
+  - Restore_Build_Test_Publish
+  condition: and(succeeded(), ne(variables['azureSubscription'], ''))
+  jobs:
+  - deployment: DeployToAzure
+    displayName: Deploy artifacts to Azure
+    environment: 'production'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+
+          - task: AzureCLI@2
+            displayName: 'Revalidate existing targets before deployment'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: python3 "$(Build.SourcesDirectory)/scripts/validate-existing-azure.py"
+            env:
+              EXPECTED_SUBSCRIPTION_ID: $(expectedSubscriptionId)
+              RESOURCE_GROUP_NAME: $(resourceGroupName)
+              API_APP_NAME: $(apiWebAppName)
+              FUNCTION_APP_NAME: $(functionAppName)
+              STORAGE_ACCOUNT_NAME: $(storageAccountName)
+              SQL_SERVER_NAME: $(sqlServerName)
+              SQL_DATABASE_NAME: $(sqlDatabaseName)
+
+          - script: |
+              echo "Deployment targets configuration"
+              echo " - Resource group: $(resourceGroupName)"
+              echo " - API App: $(apiWebAppName)"
+              echo " - Function App: $(functionAppName)"
+              echo " - Storage Account: $(storageAccountName)"
+            displayName: 'Deployment targets check'
+
+          - task: DownloadBuildArtifacts@1
+            displayName: 'Download build artifacts'
+            inputs:
+              buildType: current
+              downloadType: single
+              artifactName: drop
+              downloadPath: '$(Pipeline.Workspace)'
+
+          - task: AzureCLI@2
+            displayName: 'Deploy Functions App (zip deploy)'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+                FUNCTIONS_PKG="$(Pipeline.Workspace)/drop/functions"
+                if [ -d "$FUNCTIONS_PKG" ]; then
+                  python3 "$(Build.SourcesDirectory)/scripts/validate-function-runtime.py"
+                  cd "$FUNCTIONS_PKG"
+                  zip -r ../functions.zip .
+                  az functionapp deployment source config-zip --resource-group "$(resourceGroupName)" --name "$(functionAppName)" --src ../functions.zip
+                else
+                  echo "##vso[task.logissue type=error]Functions artifacts are missing."
+                  exit 1
+                fi
+            env:
+              RESOURCE_GROUP_NAME: $(resourceGroupName)
+              FUNCTION_APP_NAME: $(functionAppName)
+              FUNCTION_RUNTIME_CONFIG: '$(Pipeline.Workspace)/drop/functions/TogoleseSolidarity.Functions.runtimeconfig.json'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy API to Azure Web App'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              appType: 'webApp'
+              appName: '$(apiWebAppName)'
+              package: '$(Pipeline.Workspace)/drop/api'
+
+          - task: AzureCLI@2
+            displayName: 'Deploy Blazor (Storage static website)'
+            inputs:
+              azureSubscription: '$(azureSubscription)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+                BLAZ_PKG="$(Pipeline.Workspace)/drop/blazor/wwwroot"
+                if [ -d "$BLAZ_PKG" ]; then
+                  echo "Uploading Blazor wwwroot to storage account $(storageAccountName) with cache-control and content-type headers"
+                  # Upload files individually to set content-type and cache-control per file
+                  find "$BLAZ_PKG" -type f | while read -r file; do
+                    relpath=${file#"$BLAZ_PKG"/}
+                    # Determine content type by extension
+                    ext="${file##*.}"
+                    case "${ext,,}" in
+                      html) ctype="text/html" ;;
+                      css) ctype="text/css" ;;
+                      js) ctype="application/javascript" ;;
+                      json) ctype="application/json" ;;
+                      wasm) ctype="application/wasm" ;;
+                      dll) ctype="application/octet-stream" ;;
+                      svg) ctype="image/svg+xml" ;;
+                      png) ctype="image/png" ;;
+                      jpg|jpeg) ctype="image/jpeg" ;;
+                      gif) ctype="image/gif" ;;
+                      ico) ctype="image/x-icon" ;;
+                      map) ctype="application/json" ;;
+                      txt) ctype="text/plain" ;;
+                      *) ctype="application/octet-stream" ;;
+                    esac
+
+                    # Determine cache-control. Keep index.html and service-worker no-cache; others long-lived
+                    filename=$(basename "$relpath")
+                    if [[ "$filename" == "index.html" || "$filename" == "service-worker.js" || "$filename" == "manifest.json" ]]; then
+                      cache="no-cache, no-store, must-revalidate"
+                    else
+                      cache="public, max-age=31536000, immutable"
+                    fi
+
+                    echo "Uploading $relpath (type=$ctype cache=$cache)"
+                    az storage blob upload \
+                      --account-name "$(storageAccountName)" \
+                      --container-name '$web' \
+                      --file "$file" \
+                      --name "$relpath" \
+                      --overwrite true \
+                      --content-type "$ctype" \
+                      --content-cache-control "$cache" \
+                      --auth-mode login >/dev/null
+                  done
+                else
+                  echo "##vso[task.logissue type=error]Blazor artifacts are missing."
+                  exit 1
+                fi
+
+          - script: echo "Deployment finished"
+            displayName: 'Done'
+
+# Notes:
+# - Update variable values and variable groups to match your environment (service connection, app names, resource group, storage account).
+# - The deploy stage is optional and will be skipped if 'azureSubscription' is not set.
+# - For Azure Static Web Apps you may choose to keep Blazor deployment in GitHub Actions; here we support uploading to Storage or App Service.

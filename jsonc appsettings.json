@@ -1,0 +1,9 @@
+{
+  "AzureAdB2C": {
+    "Instance": "https://dummy.b2clogin.com/",
+    "ClientId": "dummy-client-id",
+    "Domain": "dummy.onmicrosoft.com",
+    "SignUpSignInPolicyId": "B2C_1_dummy",
+    "TenantId": "dummy-tenant-id"
+  }
+}
