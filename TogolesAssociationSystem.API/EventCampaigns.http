@@ -1,0 +1,38 @@
+@baseUrl = https://localhost:7203
+@token = replace-with-admin-access-token
+
+### Read event campaign settings
+GET {{baseUrl}}/api/v1/campaigns/event-settings
+Authorization: Bearer {{token}}
+
+### Enable event campaigns
+PUT {{baseUrl}}/api/v1/campaigns/event-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "enabled": true
+}
+
+### Create an association event campaign
+POST {{baseUrl}}/api/v1/campaigns/create-campaign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "campaignName": "Independence celebration",
+  "description": "Contributions for the community celebration",
+  "startDate": "2030-01-01",
+  "eventDate": "2030-03-01",
+  "amount": 15.00,
+  "claimType": 2
+}
+
+### Disable creation of new event campaigns
+PUT {{baseUrl}}/api/v1/campaigns/event-settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "enabled": false
+}

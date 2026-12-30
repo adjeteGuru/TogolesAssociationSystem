@@ -28,6 +28,8 @@ public sealed class PostgreSqlAppDbContext(DbContextOptions<PostgreSqlAppDbConte
             .HasColumnType("timestamp without time zone");
         builder.Entity<Campaign>().Property(x => x.EndDate).HasConversion(calendar)
             .HasColumnType("timestamp without time zone");
+        builder.Entity<Campaign>().Property(x => x.EventDate).HasConversion(calendar)
+            .HasColumnType("timestamp without time zone");
         builder.Entity<Claim>().Property(x => x.ClaimDate).HasConversion(calendar)
             .HasColumnType("timestamp without time zone");
         builder.Entity<Contribution>().Property(x => x.DateOfContribution).HasConversion(calendar)

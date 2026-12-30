@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -18,21 +20,38 @@ using Xunit.Abstractions;
 namespace TogoleseSolidarity.API.Integration.Tests
 {
     [Trait("Category", "Integration")]
-    public class MemberControllerTests : IClassFixture<WebApplicationFactory<Program>>
+    [Collection("Administrator environment")]
+    public class MemberControllerTests : IClassFixture<WebApplicationFactory<Program>>, IDisposable
     {
         private readonly WebApplicationFactory<Program> _factory;
         private readonly ITestOutputHelper _output;
         private readonly JsonSerializerOptions _jsonOptions;
+        private readonly Dictionary<string, string?> _originalEnvironment = new[]
+        {
+            "ConnectionStrings__WebConnectionString", "JwtOptions__SigningkeySecret", "JwtOptions__Issuer", "JwtOptions__Audience"
+        }.ToDictionary(key => key, Environment.GetEnvironmentVariable);
 
         public MemberControllerTests(WebApplicationFactory<Program> factory, ITestOutputHelper output)
         {
-            _factory = factory;
+            Environment.SetEnvironmentVariable("ConnectionStrings__WebConnectionString", "Server=unused;Database=unused;");
+            Environment.SetEnvironmentVariable("JwtOptions__SigningkeySecret",
+                Convert.ToBase64String(Encoding.UTF8.GetBytes("test-only-signing-key-with-at-least-32-bytes")));
+            Environment.SetEnvironmentVariable("JwtOptions__Issuer", "integration-tests");
+            Environment.SetEnvironmentVariable("JwtOptions__Audience", "integration-tests");
+            _factory = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Testing"));
             _output = output;
             _jsonOptions = new JsonSerializerOptions
             {
                 ReferenceHandler = ReferenceHandler.Preserve,
                 PropertyNameCaseInsensitive = true
             };
+        }
+
+        public void Dispose()
+        {
+            _factory.Dispose();
+            foreach (var item in _originalEnvironment)
+                Environment.SetEnvironmentVariable(item.Key, item.Value);
         }
 
         [Fact]

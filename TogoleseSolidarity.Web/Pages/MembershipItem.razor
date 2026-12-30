@@ -36,7 +36,16 @@
 </style>
 
 <tr class="@GetCampaignRowClass()">
-    <td>@Membership.CampaignName</td>
+    <td>
+        @Membership.CampaignName
+        @{
+            var campaign = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.CampaignId);
+            if (!string.IsNullOrWhiteSpace(campaign?.BeneficiaryName))
+            {
+                <div class="text-muted small">For @campaign.BeneficiaryName</div>
+            }
+        }
+    </td>
     <td>
         @{
             var purpose = ContributionPurposes.FirstOrDefault(cp => cp.Id == Membership.CampaignId);

@@ -28,7 +28,7 @@ public class AuthenticationController(
 
         Member? member = await memberService.GetMemberByEmail(req.Email);
 
-        if (member == null)
+        if (member == null || !member.IsActive)
         {
             return Unauthorized(new { message = "Invalid credentials." });
         }
@@ -263,6 +263,10 @@ public class AuthenticationController(
             if (member == null || member.Id == Guid.Empty)
             {
                 rejectionReason = "member-not-found";
+            }
+            else if (!member.IsActive)
+            {
+                rejectionReason = "member-inactive";
             }
             else if (!member.MustChangePassword)
             {

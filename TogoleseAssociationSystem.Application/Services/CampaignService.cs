@@ -5,6 +5,14 @@ namespace TogoleseSolidarity.Application.Services;
 
 public class CampaignService(ICampaignRepository purposeRepository) : ICampaignService
 {
+    public Task<bool> EventCampaignsEnabledAsync(CancellationToken cancellationToken) =>
+        purposeRepository.EventCampaignsEnabledAsync(cancellationToken);
+
+    public Task SetEventCampaignsEnabledAsync(bool enabled, CancellationToken cancellationToken) =>
+        purposeRepository.SetEventCampaignsEnabledAsync(enabled, cancellationToken);
+
+    public Task<bool> OpenEventCampaignAsync(Campaign campaign, CancellationToken cancellationToken) =>
+        purposeRepository.OpenEventCampaignAsync(campaign, cancellationToken);
 
     public async Task<IEnumerable<Campaign>> GetAllClosedCampaignsAsync()
     {

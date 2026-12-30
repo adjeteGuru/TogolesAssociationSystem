@@ -4,76 +4,6 @@
 <PageTitle>Create New Campaign</PageTitle>
 
 <style>
-    .create-campaign-container {
-        background: #f8f9fa;
-        min-height: 100vh;
-        padding: 2rem 0;
-    }
-
-    .page-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 2rem;
-        border-radius: 12px;
-        margin-bottom: 2rem;
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-    }
-
-    .form-card {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        overflow: hidden;
-    }
-
-    .form-section {
-        padding: 2rem;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-    .form-section:last-child {
-        border-bottom: none;
-    }
-
-    .section-title {
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: #2c3e50;
-        margin-bottom: 1.5rem;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-    }
-
-    .section-title i {
-        font-size: 1.5rem;
-        color: #667eea;
-    }
-
-    .form-label {
-        font-weight: 600;
-        color: #495057;
-        margin-bottom: 0.5rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .form-label i {
-        color: #6c757d;
-    }
-
-    .required-asterisk {
-        color: #dc3545;
-        margin-left: 0.25rem;
-    }
-
-    .form-control:focus,
-    .form-select:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
-    }
-
     .search-box-container {
         position: relative;
     }
@@ -94,36 +24,6 @@
     .member-select {
         max-height: 200px;
         overflow-y: auto;
-    }
-
-    .form-actions {
-        padding: 2rem;
-        background: #f8f9fa;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .btn-gradient {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border: none;
-        color: white;
-        padding: 0.75rem 2rem;
-        font-weight: 600;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .btn-gradient:hover:not(:disabled) {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        color: white;
-    }
-
-    .btn-gradient:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
     }
 
     .success-alert {
@@ -157,47 +57,19 @@
         flex: 1;
     }
 
-    .info-text {
-        font-size: 0.875rem;
-        color: #6c757d;
-        margin-top: 0.25rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .validation-message {
-        color: #dc3545;
-        font-size: 0.875rem;
-        margin-top: 0.25rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    @@media (max-width: 768px) {
-        .form-actions {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .form-actions button {
-            width: 100%;
-        }
-    }
 </style>
 
-<div class="create-campaign-container">
+<div class="create-campaign-container campaign-form-page">
     <div class="container">
         @* Success Alert *@
         @if (IsAlertVisible)
         {
-            <div class="success-alert mb-4">
+            <div class="@(IsSuccess ? "success-alert" : "alert alert-danger") mb-4" role="alert">
                 <div class="d-flex align-items-start justify-content-between">
                     <div class="d-flex align-items-start gap-3">
-                        <i class="bi bi-check-circle-fill fs-1"></i>
+                        <i class="bi @(IsSuccess ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill") fs-1"></i>
                         <div>
-                            <h5 class="mb-2">Campaign Created Successfully!</h5>
+                            <h5 class="mb-2">@(IsSuccess ? "Campaign Created Successfully!" : "Campaign creation not confirmed")</h5>
                             <p class="mb-3 opacity-75">@AlertMessage</p>
                             <button class="btn btn-light" @onclick="GoBackToHome">
                                 <i class="bi bi-house-door me-2"></i>Go to Home
@@ -263,7 +135,7 @@
                                 </label>
                                 <InputSelect id="claimType" class="form-select form-select-lg" @bind-Value="ContributionPurposeToAdd.ClaimType">
                                     <option value="">-- Select Claim Type --</option>
-                                    @foreach (var value in Enum.GetValues(typeof(ClaimType)))
+                                    @foreach (var value in Enum.GetValues<ClaimType>().Where(value => value != ClaimType.Event))
                                     {
                                         <option value="@value">@value</option>
                                     }

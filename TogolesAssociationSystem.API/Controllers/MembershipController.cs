@@ -42,7 +42,7 @@ public class MembershipController(
                 return NotFound();
             }
 
-            if (!IsCurrentMemberOrAdmin(membership.MemberId))
+            if (membership.MemberId is null || !IsCurrentMemberOrAdmin(membership.MemberId.Value))
             {
                 return Forbid();
             }

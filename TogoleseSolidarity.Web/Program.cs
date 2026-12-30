@@ -11,6 +11,7 @@ using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 using TogoleseSolidarity.Core.Validations;
 using TogoleseSolidarity.Web;
+using TogoleseSolidarity.Web.Configuration;
 
 WebAssemblyHostBuilder builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -19,7 +20,9 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // This same-origin file is public browser configuration, NOT a place for secrets.
 // Replace it in the served wwwroot after publishing to change the API without rebuilding.
 using HttpClient configurationClient = new() { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) };
-Uri apiBaseAddress = await ApiEndpointConfiguration.LoadAsync(configurationClient, builder.HostEnvironment.IsDevelopment());
+CommunitySettings community = CommunitySettings.Load(builder.Configuration, builder.HostEnvironment.IsDevelopment());
+community = await ApiEndpointConfiguration.ApplyCommunityAsync(configurationClient, community, builder.HostEnvironment.IsDevelopment());
+builder.Services.AddSingleton(community);
 
 // Core authorization pieces
 builder.Services.AddOptions();
@@ -48,13 +51,13 @@ builder.Services.AddTransient<AuthMessageHandler>();
 //  - "AuthedAPI" is the app client used by services; it attaches AuthMessageHandler to add Bearer + refresh logic
 builder.Services.AddHttpClient("TogoleseSolidarity.AuthAPI", client =>
 {
-    client.BaseAddress = apiBaseAddress;
+    client.BaseAddress = community.ApiBaseAddress;
 })
 .AddHttpMessageHandler<BrowserCredentialsHandler>();
 
 builder.Services.AddHttpClient("TogoleseSolidarity.AuthedAPI", client =>
 {
-    client.BaseAddress = apiBaseAddress;
+    client.BaseAddress = community.ApiBaseAddress;
 })
 .AddHttpMessageHandler<BrowserCredentialsHandler>()
 .AddHttpMessageHandler<AuthMessageHandler>();
@@ -108,7 +111,17 @@ namespace TogoleseSolidarity.Web
         private const string DevelopmentDefault = "https://localhost:7203/";
         private const string ProductionDefault = "https://togosolidarityapi-htbhg6ahehb8a5h7.centralindia-01.azurewebsites.net/";
 
-        public static async Task<Uri> LoadAsync(HttpClient client, bool isDevelopment, CancellationToken cancellationToken = default)
+        public static async Task<CommunitySettings> ApplyCommunityAsync(HttpClient client, CommunitySettings community,
+            bool isDevelopment, CancellationToken cancellationToken = default)
+        {
+            Uri apiAddress = await LoadAsync(client, isDevelopment, cancellationToken, community.ApiBaseAddress);
+            if (!community.UseTogoContent && apiAddress != community.ApiBaseAddress)
+                throw new InvalidOperationException("For a custom community, ApiBaseUrl must match its configured API address.");
+            return community with { ApiBaseAddress = apiAddress };
+        }
+
+        public static async Task<Uri> LoadAsync(HttpClient client, bool isDevelopment, CancellationToken cancellationToken = default,
+            Uri? fallback = null)
         {
             using HttpRequestMessage request = new(HttpMethod.Get, "api-config.json");
             // Avoid serving a previous deployment's URL from the browser HTTP cache.
@@ -116,7 +129,7 @@ namespace TogoleseSolidarity.Web
             using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                return Resolve(null, isDevelopment);
+                return Resolve(null, isDevelopment, fallback);
             }
 
             response.EnsureSuccessStatusCode();
@@ -137,11 +150,13 @@ namespace TogoleseSolidarity.Web
                 configuredUrl = value.GetString();
             }
 
-            return Resolve(configuredUrl, isDevelopment);
+            return Resolve(configuredUrl, isDevelopment, fallback);
         }
 
-        public static Uri Resolve(string? configuredUrl, bool isDevelopment)
+        public static Uri Resolve(string? configuredUrl, bool isDevelopment, Uri? fallback = null)
         {
+            if (configuredUrl is null && fallback is not null)
+                return fallback;
             string url = configuredUrl ?? (isDevelopment ? DevelopmentDefault : ProductionDefault);
             if (string.IsNullOrWhiteSpace(url) ||
                 !Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ||

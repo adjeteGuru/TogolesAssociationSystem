@@ -17,11 +17,20 @@ public class AppDbContext : DbContext
     public DbSet<Contribution> Contributions { get; set; }
     public DbSet<Claim> Claims { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
+    public DbSet<CommunityFeatures> CommunityFeatures { get; set; }
     public DbSet<UnpaidContributionLog> UnpaidContributionLogs { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        builder.Entity<CommunityFeatures>().HasData(new CommunityFeatures { Id = 1, EventCampaignsEnabled = false });
+
+        builder.Entity<Member>()
+            .HasMany<Contribution>(nameof(Member.Memberships))
+            .WithOne()
+            .HasForeignKey(c => c.MemberId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Keep the existing SQL Server model unchanged. PostgreSQL uses a stable seed
         // so that a new model does not generate data updates every day.
         var seedMembershipDate = Database.IsNpgsql()

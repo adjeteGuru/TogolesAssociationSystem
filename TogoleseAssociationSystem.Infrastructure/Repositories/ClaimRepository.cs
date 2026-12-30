@@ -5,16 +5,31 @@ using TogoleseSolidarity.Infrastructure.Database;
 
 namespace TogoleseSolidarity.Infrastructure.Repositories;
 
-public class ClaimRepository(AppDbContext dbContext) : IClaimRepository
+public class ClaimRepository(AppDbContext dbContext, ICampaignRepository campaignRepository) : IClaimRepository
 {
     public async Task CreateClaimAsync(Claim claim)
     {
-        if (claim is null || claim.MemberId == Guid.Empty)
-        {
-            return;
-        }
-
         await using var transaction = await AdministratorGuard.AcquireAsync(dbContext);
+        if (!await PrepareClaimAsync(claim, rejectExistingClaim: false)) return;
+        await SaveChangesAsync();
+        if (transaction != null) await transaction.CommitAsync();
+    }
+
+    public async Task<bool> CreateClaimAndCampaignAsync(Claim claim, Campaign campaign, string memberFullName)
+    {
+        await using var transaction = await AdministratorGuard.AcquireAsync(dbContext);
+        if (!await PrepareClaimAsync(claim, rejectExistingClaim: true)) return false;
+
+        campaign.Id = claim.Id;
+        await campaignRepository.OpenNewCampaignAsync(campaign, memberFullName);
+        if (transaction != null) await transaction.CommitAsync();
+        return true;
+    }
+
+    private async Task<bool> PrepareClaimAsync(Claim claim, bool rejectExistingClaim)
+    {
+        if (claim is null || claim.MemberId == Guid.Empty) return false;
+
         var member = await dbContext.Members
             .Where(x => x.Id == claim.MemberId)
             .Include(x => x.Memberships)
@@ -22,10 +37,13 @@ public class ClaimRepository(AppDbContext dbContext) : IClaimRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync();
 
+        if (member is not null) await dbContext.Entry(member).ReloadAsync();
         if (IsInvalidClaim(member))
         {
-            return;
+            return false;
         }
+
+        if (rejectExistingClaim && ClaimExistsCheck(member!, claim.ClaimType)) return false;
 
         if (claim.ClaimType == ClaimType.Death)
         {
@@ -36,15 +54,14 @@ public class ClaimRepository(AppDbContext dbContext) : IClaimRepository
         {
             if (ClaimExistsCheck(member!, ClaimType.Disability))
             {
-                return;
+                return false;
             }
             member!.TotalClaimRemain--;
         }
 
+        if (claim.Id == Guid.Empty) claim.Id = Guid.NewGuid();
         await dbContext.Claims.AddAsync(claim);
-
-        await SaveChangesAsync();
-        if (transaction != null) await transaction.CommitAsync();
+        return true;
     }
 
     public async Task<Claim?> GetClaimByIdAsync(Guid id)

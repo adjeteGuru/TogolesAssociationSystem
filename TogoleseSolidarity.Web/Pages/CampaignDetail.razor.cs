@@ -494,7 +494,9 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
         ContributionReadDto? membership = member.Memberships?.FirstOrDefault(m => m.CampaignId == campaignId);
 
-        decimal amountInPounds = membership?.Amount ?? Campaign.Amount ?? 0;
+        decimal amountInPounds = Campaign.ClaimType == ClaimType.Event
+            ? Campaign.Amount ?? 0
+            : membership?.Amount ?? Campaign.Amount ?? 0;
         amountInput = amountInPounds;
 
         confirmModalMember = member;
@@ -528,6 +530,7 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
 
     protected async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amountInPounds)
     {
+        paymentError = null;
         try
         {
             Console.WriteLine($"🔵 START: Marking payment for {member.FirstName} {member.LastName}");
@@ -606,6 +609,9 @@ public class CampaignDetailComponent : ComponentBase, IAsyncDisposable
         {
             Console.WriteLine($"🔴 ERROR: {ex.Message}");
             Logger.LogError(ex, "Error marking contribution as paid for member {MemberId}", member.Id);
+            paymentError = "Payment could not be confirmed. Refresh the campaign before retrying.";
         }
     }
+
+    protected string? paymentError;
 }

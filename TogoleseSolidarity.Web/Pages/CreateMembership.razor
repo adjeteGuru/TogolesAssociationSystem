@@ -413,6 +413,10 @@
                                             <div class="small mt-1">
                                                 This is the fixed contribution amount for <strong>@SelectedCampaign.CampaignName</strong>
                                             </div>
+                                            @if (SelectedCampaign.ClaimType == ClaimType.Event)
+                                            {
+                                                <div class="small mt-1">Contact an administrator to arrange payment; event payments are recorded manually.</div>
+                                            }
                                         </div>
                                     </div>
                                 </div>
@@ -436,13 +440,21 @@
                                 </label>
                                 <div class="amount-input-group">
                                     <span class="currency-symbol">£</span>
-                                    <InputNumber 
+                                    @if (SelectedCampaign?.ClaimType == ClaimType.Event)
+                                    {
+                                        <input id="amount" class="form-control form-control-lg amount-input amount-locked"
+                                               value="@SelectedCampaign.Amount?.ToString("N2")" disabled />
+                                    }
+                                    else
+                                    {
+                                    <InputNumber
                                         id="amount"
                                         class="@($"form-control form-control-lg amount-input {(SelectedCampaign != null ? "amount-locked" : "")}")"
                                         @bind-Value="ContributionToAdd.Amount"
                                         placeholder="0.00"
                                         step="0.01"
                                         disabled="@(SelectedCampaign != null)" />
+                                    }
                                 </div>
                                 <ValidationMessage For="() => ContributionToAdd.Amount" />
                                 <div class="info-text">
@@ -491,7 +503,7 @@
                         <button 
                             type="submit"
                             class="btn btn-success-gradient btn-lg"
-                            disabled="@isSubmitting">
+                            disabled="@(isSubmitting || SelectedCampaign?.ClaimType == ClaimType.Event)">
                             @if (isSubmitting)
                             {
                                 <span class="spinner-border spinner-border-sm me-2"></span>

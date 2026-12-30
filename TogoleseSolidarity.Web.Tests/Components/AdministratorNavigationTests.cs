@@ -19,6 +19,7 @@ public class AdministratorNavigationTests : BunitContext
 {
     public AdministratorNavigationTests()
     {
+        Services.AddSingleton(TestCommunitySettings.Togo());
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(Mock.Of<IAuthService>());
         Services.AddSingleton(Mock.Of<IMemberService>());

@@ -15,6 +15,7 @@ public class RegistrationPageTests : BunitContext
 {
     public RegistrationPageTests()
     {
+        Services.AddSingleton(TestCommunitySettings.Togo());
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton(Mock.Of<IAuthService>());
         Services.AddSingleton<IValidator<MemberRegisterRequestModel>, MemberRegisterRequestValidator>();

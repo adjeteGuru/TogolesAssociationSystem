@@ -1,6 +1,7 @@
 ﻿@page "/aboutus"
+@inject CommunitySettings Community
 
-<PageTitle>About Us - Togo Diaspora Solidarité</PageTitle>
+<PageTitle>About Us - @Community.Name</PageTitle>
 
 <style>
     .aboutus-container {
@@ -324,6 +325,15 @@
     }
 </style>
 
+@if (!Community.UseTogoContent)
+{
+    <main class="container my-4">
+        <h1>About @Community.Name</h1>
+        <p style="white-space: pre-line">@Community.AboutText</p>
+    </main>
+}
+else
+{
 <div class="aboutus-container">
     <div class="container">
         @* Hero Section *@
@@ -696,3 +706,4 @@
         </div>
     </div>
 </div>
+}

@@ -12,6 +12,11 @@ public class Contribution : BaseEntity
     public long Amount { get; set; }
     public string? Currency { get; set; }
     public DateTime? DateOfContribution { get; set; }
-    public Guid MemberId { get; set; }
+    public Guid? MemberId { get; set; }
+    public Guid? ArchivedContributorId { get; set; }
+    [MaxLength(50)]
+    public string? ArchivedFirstName { get; set; }
+    [MaxLength(50)]
+    public string? ArchivedLastName { get; set; }
     public PaymentStatus? PaymentStatus { get; set; }
 }

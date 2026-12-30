@@ -76,8 +76,9 @@ public class CampaignControllerTests
         CampaignToAddDto dto = new CampaignToAddDto { CampaignName = "Test", FullName = "John Doe", ClaimType = ClaimType.Death, StartDate = DateTime.UtcNow };
         Member member = new Member { Id = memberId, FirstName = "John", LastName = "Doe", Claims = new List<Claim> { new Claim { MemberId = memberId, ClaimType = ClaimType.Death } } };
         _memberServiceMock.Setup(m => m.RetrieveMember("John", "Doe")).ReturnsAsync(member);
+        _claimServiceMock.Setup(c => c.CreateClaimAndCampaignAsync(It.IsAny<Claim>(), It.IsAny<Campaign>(), It.IsAny<string>())).ReturnsAsync(false);
         IActionResult result = await controller.Post(dto);
-        ConflictResult conflict = Assert.IsType<ConflictResult>(result);
+        Assert.IsType<ConflictObjectResult>(result);
     }
 
     [Fact]
@@ -87,12 +88,8 @@ public class CampaignControllerTests
         CampaignToAddDto dto = new CampaignToAddDto { CampaignName = "Test", FullName = "John Doe", ClaimType = ClaimType.Death, StartDate = DateTime.UtcNow };
         Guid memberId = Guid.NewGuid();
         Member member = new Member { Id = memberId, FirstName = "John", LastName = "Doe", Claims = new List<Claim>() };
-        Campaign campaign = new Campaign { CampaignName = "Test" };
-        Claim claim = new Claim { Id = Guid.NewGuid(), MemberId = memberId, ClaimType = ClaimType.Death };
         _memberServiceMock.Setup(m => m.RetrieveMember("John", "Doe")).ReturnsAsync(member);
-        _claimServiceMock.Setup(c => c.CreateClaimAsync(It.IsAny<Claim>())).Returns(Task.CompletedTask);
-        _claimServiceMock.Setup(c => c.GetClaimByIdAsync(It.IsAny<Guid>())).ReturnsAsync(claim);
-        _campaignServiceMock.Setup(c => c.OpenNewCampaignAsync(It.IsAny<Campaign>(), It.IsAny<string>())).Returns(Task.CompletedTask);
+        _claimServiceMock.Setup(c => c.CreateClaimAndCampaignAsync(It.IsAny<Claim>(), It.IsAny<Campaign>(), It.IsAny<string>())).ReturnsAsync(true);
         IActionResult result = await controller.Post(dto);
         CreatedAtActionResult created = Assert.IsType<CreatedAtActionResult>(result);
         Assert.Equal(nameof(CampaignController.GetCampaignById), created.ActionName);

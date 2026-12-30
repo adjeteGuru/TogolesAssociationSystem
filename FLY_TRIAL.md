@@ -1,6 +1,6 @@
 # Fly.io API trial (isolated; not production)
 
-This is a deployment template, not a verified working deployment. It affects only the API; the frontend, CORS and application code are not changed. Do not use production apps, data, credentials, signing keys, or databases. No Fly resource has been created or changed by adding these files.
+This is a deployment template, not a verified working deployment. It deploys only the API; the frontend must be configured and hosted separately. Do not use production apps, data, credentials, signing keys, or databases. No Fly resource has been created or changed by adding these files.
 
 ## Preconditions and safety
 
@@ -23,6 +23,13 @@ The image intentionally contains no appsettings files. Set sensitive values as F
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Optional Azure Monitor exporter connection; leave unset unless intentionally using a trial telemetry resource. |
 
 Provision any isolated database schema through a separately reviewed process; this configuration neither provisions nor migrates it. The current API explicitly uses EF Core SQL Server and SQL Server migrations. **PostgreSQL is not supported by this configuration:** a PostgreSQL trial requires separately implementing and testing a compatible provider, configuration, schema/migrations, and data conversion; merely supplying a PostgreSQL connection string will not work. Ensure network reachability, encryption, access controls, and backups for the selected trial database.
+
+For the separately hosted frontend, public community branding and the community API
+address are configured through the frontend appsettings files. The existing public
+`api-config.json` may override the Togo API address; for a custom community any
+override must match its configured API address. Configure `Cors__AllowedOrigins__0`
+on the API for the frontend origin. These values are not secrets. Privacy notices
+remain drafts requiring review by each organisation.
 
 ## Operational limitations
 

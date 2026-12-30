@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Data;
+using Microsoft.EntityFrameworkCore;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
@@ -7,6 +8,32 @@ namespace TogoleseSolidarity.Infrastructure.Repositories;
 
 public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
 {
+    public async Task<bool> EventCampaignsEnabledAsync(CancellationToken cancellationToken) =>
+        (await dbContext.CommunityFeatures.SingleAsync(f => f.Id == 1, cancellationToken)).EventCampaignsEnabled;
+
+    public async Task SetEventCampaignsEnabledAsync(bool enabled, CancellationToken cancellationToken)
+    {
+        CommunityFeatures features = await dbContext.CommunityFeatures.SingleAsync(f => f.Id == 1, cancellationToken);
+        features.EventCampaignsEnabled = enabled;
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> OpenEventCampaignAsync(Campaign campaign, CancellationToken cancellationToken)
+    {
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
+        if (!await EventCampaignsEnabledAsync(cancellationToken)) return false;
+        if (await dbContext.Campaigns.AnyAsync(c => c.Status == Status.Opened && c.CampaignName == campaign.CampaignName, cancellationToken))
+            return false;
+        campaign.Id = Guid.NewGuid();
+        campaign.Status = Status.Opened;
+        dbContext.Campaigns.Add(campaign);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> CanCloseCampaignAsync(Guid purposeId)
     {
         Campaign? campaign = await dbContext.Campaigns
@@ -16,6 +43,9 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
         if (campaign == null)
             return false;
 
+        if (campaign.ClaimType == ClaimType.Event)
+            return true;
+
         List<Guid> eligibleMemberIds = await dbContext.Members
             .Where(m => m.MembershipDate.HasValue && m.MembershipDate.Value.Date <= campaign.StartDate.Date)
             .Select(m => m.Id)
@@ -23,7 +53,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
         HashSet<Guid> eligibleMemberIdSet = eligibleMemberIds.ToHashSet();
 
         List<Contribution> unpaidContributions = (campaign.Contributions ?? Enumerable.Empty<Contribution>())
-            .Where(c => c.PaymentStatus != PaymentStatus.Paid && eligibleMemberIdSet.Contains(c.MemberId))
+            .Where(c => c.MemberId.HasValue && c.PaymentStatus != PaymentStatus.Paid && eligibleMemberIdSet.Contains(c.MemberId.Value))
             .ToList();
 
         if (unpaidContributions.Count != 0)
@@ -33,7 +63,7 @@ public class CampaignRepository(AppDbContext dbContext) : ICampaignRepository
                 UnpaidContributionLog log = new UnpaidContributionLog
                 {
                     Id = Guid.NewGuid(),
-                    MemberId = unpaid.MemberId,
+                    MemberId = unpaid.MemberId!.Value,
                     CampaignId = purposeId,
                     LoggedAt = DateTime.UtcNow
                 };

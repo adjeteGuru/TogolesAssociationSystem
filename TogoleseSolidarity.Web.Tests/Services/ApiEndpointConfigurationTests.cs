@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using TogoleseSolidarity.Web;
+using TogoleseSolidarity.Web.Tests.Components;
 using Xunit;
 
 namespace TogoleseSolidarity.Web.Tests.Services;
@@ -44,6 +45,46 @@ public class ApiEndpointConfigurationTests
         Assert.Equal("https://second-api.example.test:8443/", second.AbsoluteUri);
         Assert.All(requests, uri => Assert.Equal("https://frontend.example.test/site/api-config.json", uri.AbsoluteUri));
         Assert.Equal(2, requests.Count);
+    }
+
+    [Fact]
+    public async Task CommunityConfiguration_UsesItsApiWhenPublicOverrideIsAbsent()
+    {
+        var community = TestCommunitySettings.Togo() with
+        {
+            UseTogoContent = false,
+            ApiBaseAddress = new Uri("https://ghana-api.example.test/")
+        };
+        using var client = Client(_ => Response(HttpStatusCode.OK, "{\"ApiBaseUrl\":null}"));
+
+        var result = await ApiEndpointConfiguration.ApplyCommunityAsync(client, community, false);
+
+        Assert.Equal(community.ApiBaseAddress, result.ApiBaseAddress);
+    }
+
+    [Fact]
+    public async Task CustomCommunity_RejectsPublicOverrideForAnotherApi()
+    {
+        var community = TestCommunitySettings.Togo() with
+        {
+            UseTogoContent = false,
+            ApiBaseAddress = new Uri("https://ghana-api.example.test/")
+        };
+        using var client = Client(_ => Response(HttpStatusCode.OK, "{\"ApiBaseUrl\":\"https://other-api.example.test\"}"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            ApiEndpointConfiguration.ApplyCommunityAsync(client, community, false));
+    }
+
+    [Fact]
+    public async Task TogoCommunity_AllowsExistingPublicApiOverride()
+    {
+        var community = TestCommunitySettings.Togo();
+        using var client = Client(_ => Response(HttpStatusCode.OK, "{\"ApiBaseUrl\":\"https://trial-api.example.test\"}"));
+
+        var result = await ApiEndpointConfiguration.ApplyCommunityAsync(client, community, false);
+
+        Assert.Equal("https://trial-api.example.test/", result.ApiBaseAddress.AbsoluteUri);
     }
 
     [Theory]

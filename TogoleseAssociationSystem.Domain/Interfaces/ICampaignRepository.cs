@@ -10,6 +10,9 @@ public interface ICampaignRepository
     Task<IEnumerable<Campaign>> GetAllOpenedCampaignsAsync();
 
     Task OpenNewCampaignAsync(Campaign contributionPurpose, string memberFullName);
+    Task<bool> EventCampaignsEnabledAsync(CancellationToken cancellationToken);
+    Task SetEventCampaignsEnabledAsync(bool enabled, CancellationToken cancellationToken);
+    Task<bool> OpenEventCampaignAsync(Campaign campaign, CancellationToken cancellationToken);
     //Task OpenNewCampaignAsync(ContributionPurpose contributionPurpose);
     Task<Campaign> GetCampaignByIdAsync(Guid purposeId);
     Task<bool> SaveChangesAsync();

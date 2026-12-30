@@ -23,8 +23,13 @@ the concurrent administrator guard against real PostgreSQL. Only then add the
 API project reference and provider registration; do not enable automatic
 production migrations or `EnsureCreated`.
 
-Calendar fields preserve their wall-clock values as timestamp without time zone;
+Calendar fields, including event celebration dates, preserve their wall-clock values as timestamp without time zone;
 security and token timestamps use UTC timestamp with time zone. Application
 inputs with offsets and cross-field date comparisons require real-server testing.
 The PostgreSQL administrator guard uses a transaction-scoped advisory lock under
 READ COMMITTED; test concurrent administration flows before relying on it.
+
+The privacy, deceased-member and optional event-campaign changes are present in
+the application model. Their SQL Server migrations must not be used for PostgreSQL.
+The initial PostgreSQL migration must include and validate these changes before
+PostgreSQL support can be enabled.

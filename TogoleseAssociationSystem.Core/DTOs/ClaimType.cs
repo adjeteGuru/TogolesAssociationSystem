@@ -3,5 +3,6 @@
 public enum ClaimType
 {
     Disability,
-    Death
+    Death,
+    Event
 }

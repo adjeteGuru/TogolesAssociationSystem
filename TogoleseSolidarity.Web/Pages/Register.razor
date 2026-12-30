@@ -1,7 +1,8 @@
 @page "/register"
 @inject NavigationManager Navigation
+@inject CommunitySettings Community
 
-<PageTitle>Sign up - Togo Diaspora Solidarité</PageTitle>
+<PageTitle>Sign up - @Community.Name</PageTitle>
 <RegistrationModal IsVisible="true" IsVisibleChanged="OnVisibilityChanged" />
 
 @code {

@@ -12,8 +12,11 @@ public class AdministratorManagementPaginationTests : BunitContext
 {
     private readonly PaginationHandler handler = new();
 
-    public AdministratorManagementPaginationTests() =>
+    public AdministratorManagementPaginationTests()
+    {
+        Services.AddSingleton(TestCommunitySettings.Togo());
         Services.AddSingleton(new HttpClient(handler) { BaseAddress = new Uri("https://example.test/") });
+    }
 
     [Fact]
     public void NextAndPrevious_LoadRequestedPagesAndRespectBoundaries()

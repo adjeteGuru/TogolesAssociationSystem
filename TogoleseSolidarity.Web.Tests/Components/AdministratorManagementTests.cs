@@ -9,6 +9,8 @@ namespace TogoleseSolidarity.Web.Tests.Components;
 
 public class AdministratorManagementTests : BunitContext
 {
+    public AdministratorManagementTests() => Services.AddSingleton(TestCommunitySettings.Togo());
+
     [Fact]
     public void SearchAndGrant_RequiresConfirmationAndRefreshesLists()
     {

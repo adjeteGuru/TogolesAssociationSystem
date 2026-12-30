@@ -320,12 +320,20 @@
                         <div class="campaign-meta">
                             <div class="meta-item">
                                 <span class="meta-label">
-                                    <i class="bi bi-tag me-1"></i>Claim Type
+                                    <i class="bi bi-tag me-1"></i>Campaign Type
                                 </span>
                                 <span class="meta-value">
                                     <span class="claim-type-badge">@purpose.ClaimType.ToString()</span>
                                 </span>
                             </div>
+
+                            @if (purpose.ClaimType == ClaimType.Event && purpose.EventDate.HasValue)
+                            {
+                                <div class="meta-item">
+                                    <span class="meta-label"><i class="bi bi-calendar-event me-1"></i>Celebration Date</span>
+                                    <span class="meta-value">@purpose.EventDate.Value.ToString("MMM dd, yyyy")</span>
+                                </div>
+                            }
 
                             <div class="meta-item">
                                 <span class="meta-label">

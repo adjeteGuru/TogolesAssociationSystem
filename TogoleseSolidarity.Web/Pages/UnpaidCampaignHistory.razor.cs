@@ -260,6 +260,7 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
 
     protected async Task MarkContributionAsPaidAsync(MemberRead member, Guid campaignId, decimal amountInPounds)
     {
+        paymentError = null;
         try
         {
             ContributionReadDto? membership = member.Memberships?
@@ -268,41 +269,15 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
             // Convert amount from pounds to pence for database storage
             long amountInPence = (long)(amountInPounds * 100);
 
-            if (membership == null)
-            {
-                membership = new ContributionReadDto
-                {
-                    Id = Guid.NewGuid(),
-                    CampaignId = campaignId,
-                    MemberId = member.Id,
-                    MemberName = $"{member.FirstName} {member.LastName}",
-                    Amount = amountInPence,  // Store in pence
-                    PaymentStatus = PaymentStatus.Paid,
-                    DateOfContribution = DateTime.Today
-                };
-
-                if (member.Memberships == null)
-                {
-                    member.Memberships = [];
-                }
-                member.Memberships.Add(membership);
-            }
-            else if (membership.PaymentStatus != PaymentStatus.Paid)
-            {
-                membership.PaymentStatus = PaymentStatus.Paid;
-                membership.Amount = amountInPence;  // Store in pence
-                membership.DateOfContribution = DateTime.Today;
-            }
-
             await MemberService.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto
             {
-                ContributionId = membership.Id,
+                ContributionId = membership is null || membership.Id == Guid.Empty ? Guid.NewGuid() : membership.Id,
                 MemberId = member.Id,
                 CampaignId = campaignId,
-                PaymentStatus = membership.PaymentStatus,
-                Amount = membership.Amount,
-                Currency = membership.Currency ?? "GBP",
-                DateOfContribution = membership.DateOfContribution ?? DateTime.Today
+                PaymentStatus = PaymentStatus.Paid,
+                Amount = amountInPence,
+                Currency = membership?.Currency ?? "GBP",
+                DateOfContribution = DateTime.Today
             });
 
             await CampaignService.RemoveUnpaidContributionLogAsync(new UnpaidToRemoveDto
@@ -320,8 +295,11 @@ public class UnpaidCampaignHistoryComponent : ComponentBase, IDisposable
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error marking contribution as paid for member {MemberId}", member.Id);
+            paymentError = "Payment could not be confirmed. Refresh the history before retrying.";
         }
     }
+
+    protected string? paymentError;
 
     protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
 
