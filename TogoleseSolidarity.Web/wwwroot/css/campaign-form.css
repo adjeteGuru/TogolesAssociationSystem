@@ -1,0 +1,129 @@
+.campaign-form-page {
+    background: #f8f9fa;
+    min-height: 100vh;
+    padding: 2rem 0;
+}
+
+.campaign-form-page .page-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 12px;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.campaign-form-page .form-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.campaign-form-page .form-section {
+    padding: 2rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.campaign-form-page .form-section:last-child {
+    border-bottom: none;
+}
+
+.campaign-form-page .section-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.campaign-form-page .section-title i {
+    font-size: 1.5rem;
+    color: #667eea;
+}
+
+.campaign-form-page .form-label {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.campaign-form-page .form-label i {
+    color: #6c757d;
+}
+
+.campaign-form-page .required-asterisk {
+    color: #dc3545;
+    margin-left: 0.25rem;
+}
+
+.campaign-form-page .form-control:focus,
+.campaign-form-page .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+}
+
+.campaign-form-page .form-actions {
+    padding: 2rem;
+    background: #f8f9fa;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.campaign-form-page .btn-gradient {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    color: white;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.campaign-form-page .btn-gradient:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    color: white;
+}
+
+.campaign-form-page .btn-gradient:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.campaign-form-page .info-text {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.campaign-form-page .validation-message {
+    color: #dc3545;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .campaign-form-page .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .campaign-form-page .form-actions button,
+    .campaign-form-page .form-actions a {
+        width: 100%;
+    }
+}

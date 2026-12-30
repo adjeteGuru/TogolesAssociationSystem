@@ -1,0 +1,21 @@
+@baseUrl = https://localhost:7203
+@campaignId = 00000000-0000-0000-0000-000000000000
+@adminToken = replace-with-admin-access-token
+
+### Get the next-of-kin contact for a death campaign (administrator only)
+GET {{baseUrl}}/api/v1/campaigns/{{campaignId}}/next-of-kin
+Authorization: Bearer {{adminToken}}
+
+### Delete after the campaign is closed and the family has been contacted and funds settled
+POST {{baseUrl}}/api/v1/campaigns/{{campaignId}}/delete-deceased-member
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "familyContactedAndFundsSettled": true,
+  "confirmPermanentDeletion": true
+}
+
+### A missing campaign returns 404
+GET {{baseUrl}}/api/v1/campaigns/00000000-0000-0000-0000-000000000000/next-of-kin
+Authorization: Bearer {{adminToken}}

@@ -133,6 +133,7 @@ builder.Services.AddScoped<IMemberService, MemberService>();
 builder.Services.AddScoped<IMembershipService, MembershipService>();
 builder.Services.AddScoped<IClaimService, ClaimService>();
 builder.Services.AddScoped<ICampaignService, CampaignService>();
+builder.Services.AddScoped<IDeathCampaignContactService, DeathCampaignContactService>();
 builder.Services.AddScoped<IMemberRepository, MemberRepository>();
 builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
 builder.Services.AddScoped<IClaimRepository, ClaimRepository>();
@@ -251,7 +252,24 @@ builder.Services.AddAuthentication(options =>
         OnTokenValidated = async context =>
         {
             var identity = context.Principal?.Identity as ClaimsIdentity;
-            if (identity == null) return;
+            string? subject = identity?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? identity?.FindFirst("sub")?.Value;
+            if (identity == null || !Guid.TryParse(subject, out var id))
+            {
+                context.Fail("Invalid member identity.");
+                return;
+            }
+
+            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+            var member = await db.Members.AsNoTracking()
+                .Where(m => m.Id == id && m.IsActive)
+                .Select(m => new { m.IsAdmin })
+                .SingleOrDefaultAsync();
+            if (member == null)
+            {
+                context.Fail("Member account is inactive or unavailable.");
+                return;
+            }
+
             bool assertsAdmin = identity.Claims.Any(c =>
                                 ((string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase) ||
                                     string.Equals(c.Type, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/isAdmin", StringComparison.OrdinalIgnoreCase)) &&
@@ -259,11 +277,7 @@ builder.Services.AddAuthentication(options =>
                 (c.Type == ClaimTypes.Role && string.Equals(c.Value, "Admin", StringComparison.OrdinalIgnoreCase)));
             if (!assertsAdmin) return;
 
-            string? subject = identity.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? identity.FindFirst("sub")?.Value;
-            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            bool currentAdmin = Guid.TryParse(subject, out var id) &&
-                await db.Members.AsNoTracking().AnyAsync(m => m.Id == id && m.IsActive && m.IsAdmin);
-            if (!currentAdmin)
+            if (!member.IsAdmin)
             {
                 foreach (var claim in identity.Claims.Where(c =>
                     string.Equals(c.Type, "isAdmin", StringComparison.OrdinalIgnoreCase) ||
@@ -299,6 +313,19 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
+// PostgreSQL is deliberately blocked until the isolated trial migration is completed.
+// Unknown values must never silently fall back to SQL Server.
+string databaseProvider = builder.Configuration["Database:Provider"] ?? "SqlServer";
+if (string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException(
+        "PostgreSQL trial support is incomplete: generate and validate the isolated migration before enabling it.");
+}
+if (!string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException($"Unsupported database provider '{databaseProvider}'.");
+}
+
 // Register DbContext using runtime environment and fail fast if connection string is missing
 string? connectionString = builder.Environment.IsDevelopment()
     ? builder.Configuration.GetConnectionString("DefaultConnectionString")
@@ -316,13 +343,29 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString);
 });
 
+string[]? configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+bool hasConfiguredOrigins = configuredOrigins is { Length: > 0 };
+if (hasConfiguredOrigins)
+{
+    configuredOrigins = configuredOrigins!.Select(origin =>
+    {
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps &&
+             !(builder.Environment.IsDevelopment() && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)) ||
+            !string.IsNullOrEmpty(uri.UserInfo) || uri.AbsolutePath != "/" ||
+            !string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
+            throw new InvalidOperationException("Cors:AllowedOrigins must contain only HTTPS website origins without paths or credentials.");
+        return uri.GetLeftPart(UriPartial.Authority);
+    }).ToArray();
+}
+
 // Register CORS policy to ensure preflight requests receive proper Access-Control-Allow-* headers
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowSpecificOrigins", policy =>
     {
         // Allow both local development and production static web apps
-        string[] allowedOrigins = builder.Environment.IsDevelopment()
+        string[] allowedOrigins = hasConfiguredOrigins ? configuredOrigins! : builder.Environment.IsDevelopment()
             ? new[] {
                 "https://localhost:7214",
                 "http://localhost:7214",
@@ -340,7 +383,7 @@ builder.Services.AddCors(options =>
 
         policy.SetIsOriginAllowed(origin =>
             allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase) ||
-            (builder.Environment.IsDevelopment() &&
+            (!hasConfiguredOrigins && builder.Environment.IsDevelopment() &&
              Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri) &&
              (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
              (string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase) ||

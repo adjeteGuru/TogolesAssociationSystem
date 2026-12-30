@@ -369,22 +369,18 @@ public class MemberService : IMemberService
                     new AuthenticationHeaderValue("Bearer", accessToken);
             }
 
-            HttpResponseMessage httpResponse = await httpClient.PatchAsync(
+            using HttpResponseMessage httpResponse = await httpClient.PatchAsync(
                 $"{MemberUri}/update-status",
                 new StringContent(JsonConvert.SerializeObject(updateUnpaidMemberContributionStatusDto), Encoding.UTF8, "application/json")
             );
 
-            if (!httpResponse.IsSuccessStatusCode)
-            {
-                HandleErrorResponse(httpResponse);
-                return;
-            }
+            httpResponse.EnsureSuccessStatusCode();
         }
-        catch (Exception e)
+        catch (HttpRequestException e)
         {
             logger.LogError(e, "Error updating member contribution status: {UpdateUnpaidMemberContributionStatusDto}", updateUnpaidMemberContributionStatusDto);
-            alertService.ShowAlert(e.Message);
-            return;
+            alertService.ShowAlert("Unable to confirm the contribution update.");
+            throw;
         }
     }
 

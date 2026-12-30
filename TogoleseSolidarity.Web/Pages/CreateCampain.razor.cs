@@ -27,6 +27,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
     public string AlertMessage { get; set; } = string.Empty;
     public bool IsAlertVisible { get; set; }
     public bool IsVisible { get; set; }
+    protected bool IsSuccess { get; private set; }
 
     private readonly string? MemberFullName;
     private readonly string? ErrorMessage;
@@ -130,6 +131,8 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
 
     protected async Task Submit()
     {
+        if (IsSubmitting) return;
+        IsSuccess = false;
         AlertMessage = string.Empty;
         IsAlertVisible = false;
 
@@ -142,6 +145,7 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             return;
         }
 
+        IsSubmitting = true;
         try
         {
             if (string.IsNullOrWhiteSpace(ContributionPurposeToAdd.FullName) &&
@@ -156,12 +160,13 @@ public class CreateCampainComponent : ComponentBase, IAsyncDisposable
             var data = await CampaignService.CreateAsync(ContributionPurposeToAdd).ConfigureAwait(false);
             if (data == null)
             {
-                IsAlertVisible = true;
-                AlertService?.ShowAlert(AlertMessage);
+                if (string.IsNullOrWhiteSpace(AlertMessage))
+                    AlertService?.ShowAlert("Campaign creation could not be confirmed. Check existing campaigns before retrying.");
                 return;
             }
 
             AlertMessage = $"{ContributionPurposeToAdd.CampaignName} has been added successfully.";
+            IsSuccess = true;
             IsAlertVisible = true;
             AlertService?.ShowAlert(AlertMessage);
 

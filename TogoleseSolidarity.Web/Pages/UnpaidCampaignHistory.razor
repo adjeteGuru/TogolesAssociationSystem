@@ -403,6 +403,10 @@
             </div>
         </div>
 
+        @if (paymentError is not null)
+        {
+            <div class="alert alert-danger" role="alert">@paymentError</div>
+        }
         @if (historyLoadError)
         {
             <div class="alert alert-danger" role="alert">
@@ -526,7 +530,7 @@
                                                                     <span class="input-group-text bg-light">£</span>
                                                                     <input type="text" 
                                                                            class="form-control bg-light" 
-                                                                           value="@GetCampaignAmount(group)?.ToString("N0")"
+                                                                           value="@GetCampaignAmount(group)?.ToString("N2")"
                                                                            readonly />
                                                                 </div>
                                                                 <button class="btn btn-sm btn-success" 

@@ -55,6 +55,23 @@ public class CampaignDetailPaginationTests : BunitContext
     private static string Nav(IRenderedComponent<CampaignDetail> page, string group) =>
         page.Find($"nav[aria-label='{group} members pagination']").TextContent;
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeathCampaign_ContactLinkIsShownOnlyToAdministrators(bool isAdmin)
+    {
+        var auth = new Mock<AuthenticationStateProvider>();
+        auth.Setup(x => x.GetAuthenticationStateAsync()).ReturnsAsync(new AuthenticationState(
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", _id.ToString()), new Claim("isAdmin", isAdmin.ToString())], "test"))));
+        Services.AddSingleton(auth.Object);
+        _campaigns.Setup(x => x.GetCampaignByIdAsync(_id))
+            .ReturnsAsync(new CampaignReadDto { CampaignName = "Memorial", ClaimType = ClaimType.Death });
+
+        var page = RenderPage();
+        page.WaitForAssertion(() => Assert.Contains("Memorial", page.Markup));
+        Assert.Equal(isAdmin, page.FindAll($"a[href='/death-campaign-contact/{_id}']").Count == 1);
+    }
+
     [Fact]
     public void Navigation_UsesIndependentPagesAndMetadata_AtBothBoundaries()
     {

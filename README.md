@@ -79,3 +79,22 @@ The Togo Diaspora Solidarite (TDS) System is a web-based platform designed to st
 - **Claims-Based Authentication**: Uses claims (e.g., `member_id`) to identify users.
 
 ---
+
+## Community configuration and event campaigns
+
+Communities require separate frontend, API, database, credentials and hosting.
+Set the public frontend `Community` configuration in `wwwroot\appsettings.json`
+and configure the API's allowed frontend origins using `Cors__AllowedOrigins__0`
+and subsequent indexes. Never place secrets in frontend configuration. See
+[FLY_TRIAL.md](FLY_TRIAL.md) for the existing API URL override and trial safeguards.
+Each community's privacy notice is a draft and requires review before launch.
+
+Administrators can enable optional event campaigns under Campaign Settings after
+the database schema has been updated. Event campaigns have a fixed GBP contribution
+and no member claim. Active members who join before the event date are eligible,
+including those who join after collection closes; event payments are recorded
+manually. Disabling the feature prevents new events but preserves existing history.
+
+The checked-in migrations target SQL Server. PostgreSQL remains disabled until its
+separate initial migration and real-database tests are completed; see
+[PostgreSQL trial guidance](TogoleseSolidarity.PostgreSqlMigrations/README.md).

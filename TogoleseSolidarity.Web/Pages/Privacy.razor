@@ -1,0 +1,122 @@
+@page "/privacy"
+@inject CommunitySettings Community
+
+<PageTitle>Privacy information - @Community.Name</PageTitle>
+
+<main class="campaign-form-page">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="mb-2"><i class="bi bi-shield-lock-fill me-2" aria-hidden="true"></i>Privacy information</h1>
+            <p class="mb-0 opacity-75">Information about your privacy and personal data</p>
+        </div>
+
+        @if (!Community.UseTogoContent)
+        {
+            <div class="alert alert-warning" role="status">
+                <strong>Draft for review.</strong> The organisation must review and complete this notice before launch.
+            </div>
+            <div class="form-card">
+                <div class="form-section">
+                    <p class="text-break mb-0" style="white-space: pre-line">@Community.PrivacyText</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning" role="status">
+                <strong>Draft for review.</strong> This is not yet a complete privacy notice.
+                The organisation must confirm the details below and have the notice reviewed before launch.
+            </div>
+
+            <div class="form-card">
+                <div class="form-section">
+                    <p>
+                        Togo Diaspora Solidarité is a community organisation that supports members during illness,
+                        disability or bereavement. This page explains what the application may collect and what
+                        still needs to be confirmed.
+                    </p>
+                </div>
+
+                <section class="form-section">
+                    <h2 class="section-title"><i class="bi bi-envelope" aria-hidden="true"></i>Contact</h2>
+                    <p>
+                        Togolese Solidarite is the organisation responsible for this application. The website lists
+                        <a href="mailto:togolesesolidarity@gmail.com">togolesesolidarity@@gmail.com</a> as its contact email.
+                        The organisation must confirm its legal identity, contact details and how privacy requests
+                        will be handled.
+                    </p>
+                </section>
+
+                <section class="form-section">
+                    <h2 class="section-title"><i class="bi bi-person-lines-fill" aria-hidden="true"></i>Information involved</h2>
+                    <ul>
+                        <li>Member names, contact details, addresses, membership and account information.</li>
+                        <li>Next-of-kin names, relationships and contact details supplied by members.</li>
+                        <li>Campaigns, claims and contributions, including amounts and payment status.</li>
+                        <li>Information about illness or disability when included in a claim or campaign.</li>
+                    </ul>
+                    <p>
+                        If you provide someone else's details, please let them know about this page. The organisation
+                        must also determine how it will provide privacy information to next of kin.
+                        Please avoid including unnecessary medical or other sensitive details in campaign descriptions.
+                    </p>
+                </section>
+
+                <section class="form-section">
+                    <h2 class="section-title"><i class="bi bi-share" aria-hidden="true"></i>How information is used and shared</h2>
+                    <p>
+                        The application uses information to manage membership, accounts, claims, campaigns and
+                        contributions, and to support community fundraising. Other members can see campaign information
+                        and may see members' names, contribution amounts and paid or unpaid status. Administrators
+                        manage member and campaign records.
+                    </p>
+                    <p>
+                        The organisation must confirm all recipients and service providers, including hosting,
+                        communications and payment providers, and explain which information they receive.
+                    </p>
+                </section>
+
+                <section class="form-section">
+                    <h2 class="section-title"><i class="bi bi-shield-check" aria-hidden="true"></i>Legal basis and sensitive information</h2>
+                    <p>
+                        The organisation has not yet confirmed the lawful basis for each use of personal information
+                        or the additional condition required for any special-category health information.
+                        These must be assessed and added to the final notice.
+                    </p>
+                </section>
+
+                <section class="form-section">
+                    <h2 class="section-title"><i class="bi bi-database" aria-hidden="true"></i>Storage and retention</h2>
+                    <p>
+                        The actual hosting locations, backup and log locations, overseas access and any applicable
+                        transfer safeguards have not yet been confirmed. Retention periods for member records, claims,
+                        contributions, logs and backups also need to be established.
+                    </p>
+                    <p>
+                        Creating a death campaign and its associated claim marks the member inactive. The application does not currently
+                        automatically delete the member's record on death. Administrators can view the next-of-kin
+                        contact recorded for a death campaign and, after all death campaigns for the member close, confirm family contact and
+                        settlement before deleting the member's account and claims from the application database.
+                        The member's name and contribution history and campaign information remain. Backups, logs
+                        and external records require separate retention and deletion procedures.
+                    </p>
+                </section>
+
+                <section class="form-section">
+                    <h2 class="section-title"><i class="bi bi-person-check" aria-hidden="true"></i>Your rights</h2>
+                    <p>
+                        Depending on the circumstances, you may have rights to access, correct, erase, restrict
+                        or object to the use of your personal information, or receive it in a portable form.
+                        These rights are not all absolute. You can contact the organisation using the email above
+                        to ask about your information or make a request.
+                    </p>
+                    <p>
+                        You may also contact the UK Information Commissioner's Office (ICO) about your information
+                        rights or make a complaint. See the
+                        <a href="https://ico.org.uk/for-the-public/" target="_blank" rel="noopener noreferrer">ICO's information for the public</a>.
+                    </p>
+                </section>
+            </div>
+        }
+    </div>
+</main>

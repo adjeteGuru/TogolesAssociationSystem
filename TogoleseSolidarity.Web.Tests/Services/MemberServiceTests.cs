@@ -5,6 +5,7 @@ using Moq.Protected;
 using System.Net;
 using System.Net.Http.Json;
 using TogoleseSolidarity.Core.Auth;
+using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 using Xunit;
@@ -34,7 +35,7 @@ public class MemberServiceCleanupTests
         _loggerMock = new Mock<ILogger<MembershipService>>();
         _tokenStoreMock = new Mock<ITokenStore>();
         _authStateProviderMock = new Mock<CustomAuthStateProvider>(
-            _httpClient, _tokenStoreMock.Object);
+            _tokenStoreMock.Object, Mock.Of<ILogger<CustomAuthStateProvider>>());
         _registrationTokenStoreMock = new Mock<IRegistrationTokenStore>();
 
         _sut = new MembershipService(
@@ -43,6 +44,21 @@ public class MemberServiceCleanupTests
             _loggerMock.Object,
             _tokenStoreMock.Object
         );
+    }
+
+    [Fact]
+    public async Task UpdateContributionStatus_WhenServerRejectsPayment_ThrowsInsteadOfReportingSuccess()
+    {
+        _httpMessageHandlerMock.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Conflict));
+        var service = new MemberService(_httpClient, _alertServiceMock.Object,
+            Mock.Of<ILogger<MemberService>>(), _tokenStoreMock.Object,
+            _authStateProviderMock.Object, _registrationTokenStoreMock.Object);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            service.UpdateContributionStatusAsync(new UpdateUnpaidMemberContributionStatusDto()));
+        _alertServiceMock.Verify(x => x.ShowAlert("Unable to confirm the contribution update."), Times.Once);
     }
 
     [Fact]

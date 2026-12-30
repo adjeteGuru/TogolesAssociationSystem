@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Data;
+using Microsoft.EntityFrameworkCore;
 using TogoleseSolidarity.Domain.Entities;
 using TogoleseSolidarity.Domain.Interfaces;
 using TogoleseSolidarity.Infrastructure.Database;
@@ -7,6 +8,51 @@ namespace TogoleseSolidarity.Infrastructure.Repositories;
 
 public class MembershipRepository(AppDbContext dbContext) : IMembershipRepository
 {
+    public async Task<bool> RecordEventPaymentAsync(Contribution payment, CancellationToken cancellationToken)
+    {
+        await using var transaction = dbContext.Database.IsRelational()
+            ? await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
+        Campaign? campaign = await dbContext.Campaigns.AsNoTracking()
+            .SingleOrDefaultAsync(c => c.Id == payment.CampaignId, cancellationToken);
+        Member? member = await dbContext.Members.AsNoTracking()
+            .SingleOrDefaultAsync(m => m.Id == payment.MemberId && m.IsActive, cancellationToken);
+        if (campaign?.ClaimType != ClaimType.Event || !campaign.EventDate.HasValue || !campaign.Amount.HasValue ||
+            member?.MembershipDate is null || member.MembershipDate.Value.Date >= campaign.EventDate.Value.Date ||
+            payment.Amount != campaign.Amount.Value * 100 || payment.PaymentStatus != PaymentStatus.Paid ||
+            !string.Equals(payment.Currency, "GBP", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        Contribution? existing = await dbContext.Contributions.SingleOrDefaultAsync(c => c.Id == payment.Id, cancellationToken);
+        if (existing is not null)
+        {
+            await dbContext.Entry(existing).ReloadAsync(cancellationToken);
+            if (dbContext.Entry(existing).State == EntityState.Detached ||
+                existing.MemberId != payment.MemberId || existing.CampaignId != payment.CampaignId)
+                return false;
+        }
+        bool alreadyPaid = await dbContext.Contributions.AnyAsync(c =>
+            c.MemberId == payment.MemberId && c.CampaignId == payment.CampaignId &&
+            c.Id != payment.Id && c.PaymentStatus == PaymentStatus.Paid, cancellationToken);
+        if (alreadyPaid) return false;
+
+        if (existing is null)
+            dbContext.Contributions.Add(payment);
+        else if (existing.PaymentStatus != PaymentStatus.Paid)
+        {
+            existing.PaymentStatus = PaymentStatus.Paid;
+            existing.Amount = payment.Amount;
+            existing.Currency = payment.Currency;
+            existing.DateOfContribution = payment.DateOfContribution;
+        }
+        else if (existing.Amount != payment.Amount)
+            return false;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
     public async Task CreateMembership(Contribution membership)
     {
         if (membership is null)

@@ -16,6 +16,7 @@
     <h3 class="nav-link">Start a claim</h3>
 </div>
 <hr />
+<p>For a death claim, <a href="/campaincreate">create a death campaign</a> instead.</p>
 
 @if (Claim != null)
 {
@@ -26,10 +27,7 @@
         <div class="form-group col-md-3">
             <label for="inputZip"><b>Claim type</b></label>
             <InputSelect class="form-control" @bind-Value="Claim.ClaimType">
-                @foreach (var value in Enum.GetValues(typeof(ClaimType)))
-                {
-                    <option value="@value">@value</option>
-                }
+                <option value="@ClaimType.Disability">@ClaimType.Disability</option>
             </InputSelect>
         </div>
         <div class="form-group col-md-3">

@@ -1,0 +1,179 @@
+@page "/death-campaign-contact/{Id:guid}"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = "AdminPrivilege")]
+@inject HttpClient Http
+@inject ILogger<DeathCampaignContact> Logger
+
+<PageTitle>Next-of-kin contact</PageTitle>
+
+<main class="container my-4">
+    <h1>Next-of-kin contact</h1>
+    <p>Access is restricted to administrators. Handle these details confidentially.</p>
+
+    @if (deleted)
+    {
+        <div class="alert alert-success" role="status">
+            The member record and recorded next-of-kin contact were removed from the application database.
+            Campaign and contribution history remains. Backups and external records have separate retention rules.
+        </div>
+    }
+    else if (loading)
+    {
+        <p>Loading contact details...</p>
+    }
+    else if (error is not null)
+    {
+        <div class="alert alert-danger" role="alert">
+            @error
+            <button type="button" class="btn btn-outline-danger btn-sm ms-2" @onclick="LoadAsync">Try again</button>
+        </div>
+    }
+    else if (contact is not null)
+    {
+        <dl>
+            <dt>Campaign</dt>
+            <dd>@contact.CampaignName</dd>
+            <dt>Member</dt>
+            <dd>@contact.MemberFirstName @contact.MemberLastName</dd>
+            <dt>Next of kin</dt>
+            <dd>@(string.IsNullOrWhiteSpace(contact.NextOfKinName) ? "Not recorded" : contact.NextOfKinName)</dd>
+            <dt>Contact</dt>
+            <dd>@(string.IsNullOrWhiteSpace(contact.NextOfKinContact) ? "Not recorded" : contact.NextOfKinContact)</dd>
+            <dt>Campaign status</dt>
+            <dd>@(contact.CampaignClosed ? "Closed" : "Open")</dd>
+        </dl>
+        @if (contact.CampaignClosed)
+        {
+            <div class="alert alert-warning">
+                <strong>Permanent deletion cannot be undone.</strong>
+                The member account, claims and recorded next-of-kin details will be removed.
+                Their name and contribution history and the campaign purpose will remain.
+                Check campaign descriptions and any notes for contact details before continuing.
+                Deletion does not immediately remove copies from backups or external systems.
+            </div>
+            <div class="form-check">
+                <input id="family-settled" type="checkbox" class="form-check-input" @bind="familySettled" disabled="@deleting" />
+                <label class="form-check-label" for="family-settled">I confirm the family was contacted and the funds were settled.</label>
+            </div>
+            <div class="form-check mb-3">
+                <input id="confirm-deletion" type="checkbox" class="form-check-input" @bind="confirmDeletion" disabled="@deleting" />
+                <label class="form-check-label" for="confirm-deletion">I understand this permanently deletes the member record.</label>
+            </div>
+            <button type="button" class="btn btn-danger" @onclick="DeleteAsync"
+                    disabled="@(!familySettled || !confirmDeletion || deleting)">
+                @(deleting ? "Deleting..." : "Permanently delete member record")
+            </button>
+        }
+        else
+        {
+            <div class="alert alert-info" role="status">
+                Deletion is available only after all death campaigns for the member are closed and the family has been contacted and funds settled.
+            </div>
+        }
+    }
+
+    <a class="btn btn-outline-secondary" href="@($"/campaigndetail/{Id}/edit")">Back to campaign</a>
+</main>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private bool loading;
+    private bool deleting;
+    private bool deleted;
+    private bool familySettled;
+    private bool confirmDeletion;
+    private string? error;
+    private ContactResponse? contact;
+    private Guid? loadedId;
+    private int loadVersion;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (loadedId == Id) return;
+        loadedId = Id;
+        deleted = familySettled = confirmDeletion = false;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (deleting || contact?.CampaignClosed != true || !familySettled || !confirmDeletion) return;
+        int version = loadVersion;
+        Guid campaignId = Id;
+        deleting = true;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync($"api/v1/campaigns/{campaignId}/delete-deceased-member", new
+            {
+                FamilyContactedAndFundsSettled = familySettled,
+                ConfirmPermanentDeletion = confirmDeletion
+            });
+            if (version != loadVersion) return;
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                error = "Deletion was not completed. Check the member is inactive and all their death campaigns are closed.";
+                return;
+            }
+            response.EnsureSuccessStatusCode();
+            contact = null;
+            deleted = true;
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogWarning(ex, "Unable to confirm deceased-member deletion for campaign {CampaignId}.", campaignId);
+            if (version == loadVersion)
+                error = "Deletion could not be confirmed. Reload the page before trying again.";
+        }
+        finally
+        {
+            deleting = false;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        int version = ++loadVersion;
+        Guid campaignId = Id;
+        contact = null;
+        error = null;
+        loading = true;
+        try
+        {
+            using var response = await Http.GetAsync($"api/v1/campaigns/{campaignId}/next-of-kin");
+            if (version != loadVersion) return;
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                error = "No next-of-kin record is available for this campaign.";
+                return;
+            }
+            response.EnsureSuccessStatusCode();
+            ContactResponse? result = await response.Content.ReadFromJsonAsync<ContactResponse>();
+            if (version != loadVersion) return;
+            contact = result;
+            if (contact is null) error = "The contact response was empty. Please try again.";
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogWarning(ex, "Unable to load next-of-kin contact for campaign {CampaignId}.", campaignId);
+            if (version == loadVersion) error = "Unable to load contact details. Please try again.";
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            Logger.LogWarning(ex, "Invalid next-of-kin contact response for campaign {CampaignId}.", campaignId);
+            if (version == loadVersion) error = "Unable to read contact details. Please try again.";
+        }
+        finally
+        {
+            if (version == loadVersion) loading = false;
+        }
+    }
+
+    private sealed record ContactResponse(
+        string CampaignName,
+        string? MemberFirstName,
+        string? MemberLastName,
+        string? NextOfKinName,
+        string? NextOfKinContact,
+        bool CampaignClosed);
+}

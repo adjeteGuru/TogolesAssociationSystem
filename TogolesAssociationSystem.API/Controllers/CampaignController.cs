@@ -33,7 +33,7 @@ public class CampaignController : ControllerBase
 
     [Authorize(Policy = "AdminPrivilege")]
     [HttpPost("create-campaign")]
-    public async Task<IActionResult> Post(CampaignToAddDto contributionPurposeToAdd)
+    public async Task<IActionResult> Post(CampaignToAddDto contributionPurposeToAdd, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -44,6 +44,28 @@ public class CampaignController : ControllerBase
             }
 
             Campaign contributionPurpose = DtoMapper.ToCampaign(contributionPurposeToAdd);
+
+            if (contributionPurposeToAdd.ClaimType == ClaimType.Event)
+            {
+                decimal? amount = contributionPurposeToAdd.Amount;
+                DateTime? eventDate = contributionPurposeToAdd.EventDate;
+                if (!eventDate.HasValue || eventDate.Value.Date < DateTime.UtcNow.Date ||
+                    eventDate.Value.Date < contributionPurposeToAdd.StartDate.Date ||
+                    contributionPurposeToAdd.StartDate == default ||
+                    !amount.HasValue || amount <= 0 || amount > 9999999999999999.99m ||
+                    decimal.Round(amount.Value, 2) != amount ||
+                    !string.IsNullOrWhiteSpace(contributionPurposeToAdd.FullName))
+                    return BadRequest("An event requires a valid celebration date, positive GBP amount and no beneficiary.");
+
+                contributionPurpose.CampaignName = contributionPurpose.CampaignName.Trim();
+                if (!await purposeService.OpenEventCampaignAsync(contributionPurpose, cancellationToken))
+                    return Conflict("Event campaigns are disabled or a campaign with that name is already open.");
+                return CreatedAtAction(nameof(GetCampaignById), new { id = contributionPurpose.Id }, DtoMapper.ToCampaignReadDto(contributionPurpose));
+            }
+
+            if (contributionPurposeToAdd.ClaimType is not (ClaimType.Disability or ClaimType.Death) ||
+                contributionPurposeToAdd.EventDate.HasValue)
+                return BadRequest("Invalid member campaign type.");
 
             if (!TryParseFullName(contributionPurposeToAdd.FullName, out string? firstName, out string? lastName))
             {
@@ -70,36 +92,37 @@ public class CampaignController : ControllerBase
                 NextOfKinContact = member.NextOfKinContact
             };
 
-            bool hasExistingClaim = member.Claims?.Any(c => c != null
-                                                           && c.MemberId == member.Id
-                                                           && c.ClaimType == contributionPurposeToAdd.ClaimType) ?? false;
-
-            if (hasExistingClaim)
-            {
-                logger.LogWarning("A claim of type {ClaimType} already exists for member {MemberId}. Cannot create duplicate claim.", contributionPurposeToAdd.ClaimType, member.Id);
-                // Return 409 Conflict to indicate the resource already exists
-                return Conflict();
-            }
-
-            await claimService.CreateClaimAsync(claimToAdd);
-
-            Claim? createdClaim = await claimService.GetClaimByIdAsync(claimToAdd.Id);
-            if (createdClaim == null)
-            {
-                logger.LogError("Failed to retrieve the newly created claim with id {ClaimId} for member {MemberId}", claimToAdd.Id, member.Id);
-                return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
-            }
-            contributionPurpose.Id = createdClaim.Id;
-
-            await purposeService.OpenNewCampaignAsync(contributionPurpose, member.FullName);
+            if (!await claimService.CreateClaimAndCampaignAsync(claimToAdd, contributionPurpose, member.FullName))
+                return Conflict("The member is inactive, ineligible, or already has a claim of this type.");
 
             return CreatedAtAction(nameof(GetCampaignById), new { id = contributionPurpose.Id }, contributionPurpose);
+        }
+        catch (TogoleseSolidarity.Infrastructure.Database.LastAdministratorException ex)
+        {
+            return Conflict(ex.Message);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error creating a new campaign.");
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
+    }
+
+    /// <summary>Returns the setting controlling creation of association event campaigns.</summary>
+    [Authorize(Policy = "AdminPrivilege")]
+    [HttpGet("event-settings")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<EventCampaignSettingsDto>> GetEventSettings(CancellationToken cancellationToken)
+        => Ok(new EventCampaignSettingsDto(await purposeService.EventCampaignsEnabledAsync(cancellationToken)));
+
+    /// <summary>Enables or disables creation of association event campaigns.</summary>
+    [Authorize(Policy = "AdminPrivilege")]
+    [HttpPut("event-settings")]
+    public async Task<ActionResult<EventCampaignSettingsDto>> SetEventSettings(UpdateEventCampaignSettingsRequest settings, CancellationToken cancellationToken)
+    {
+        if (!settings.Enabled.HasValue) return BadRequest();
+        await purposeService.SetEventCampaignsEnabledAsync(settings.Enabled.Value, cancellationToken);
+        return Ok(new EventCampaignSettingsDto(settings.Enabled.Value));
     }
 
     [Authorize]
@@ -330,7 +353,9 @@ public class CampaignController : ControllerBase
 
             List<Campaign> availableCampaigns = allCampaigns
                 .Where(c => member.MembershipDate.HasValue &&
-                            c.StartDate.Date >= member.MembershipDate.Value.Date &&
+                            (c.ClaimType == ClaimType.Event
+                                ? c.EventDate.HasValue && member.MembershipDate.Value.Date < c.EventDate.Value.Date
+                                : c.StartDate.Date >= member.MembershipDate.Value.Date) &&
                             !paidCampaignIds.Contains(c.Id) &&
                             !memberClaimIds.Contains(c.Id))
                 .ToList();
@@ -362,16 +387,11 @@ public class CampaignController : ControllerBase
     {       
         try{
             IEnumerable<UnpaidContributionLog> unpaidLogs = await purposeService.FetchUnpaidContributionLogs();
-            List<Guid> unpaidCampaignIds = unpaidLogs.Select(u => u.CampaignId).Distinct().ToList();
-
-            if (!unpaidCampaignIds.Any())
-            {
-                logger.LogWarning("No unpaid campaigns found");
-                return Ok(new List<UnpaidMembersGroupedByCampaignResponse>());
-            }
-
             IEnumerable<Member?> allMembers = await memberService.GetAllExistingMembersAsync();
-            IEnumerable<Campaign> allCampaigns = await purposeService.GetAllClosedCampaignsAsync();
+            List<Campaign> allCampaigns = (await purposeService.GetAllClosedCampaignsAsync()).ToList();
+            List<Guid> unpaidCampaignIds = unpaidLogs.Select(u => u.CampaignId)
+                .Concat(allCampaigns.Where(c => c.ClaimType == ClaimType.Event).Select(c => c.Id))
+                .Distinct().ToList();
 
             // Filter members by last name if provided
             IEnumerable<Member?> filteredMembers = allMembers;
@@ -399,7 +419,9 @@ public class CampaignController : ControllerBase
                 List<MemberRead> membersForCampaign = filteredMembers
                     .Where(m => m != null &&
                         m.MembershipDate.HasValue &&
-                        m.MembershipDate.Value.Date <= campaign.StartDate.Date &&
+                        (campaign.ClaimType == ClaimType.Event
+                            ? m.IsActive && campaign.EventDate.HasValue && m.MembershipDate.Value.Date < campaign.EventDate.Value.Date
+                            : m.MembershipDate.Value.Date <= campaign.StartDate.Date) &&
                         // Exclude members who have paid for this campaign
                         (m.Memberships == null ||
                          !m.Memberships.Any(mc => mc != null && mc.CampaignId == campaignId && mc.PaymentStatus == PaymentStatus.Paid)) &&
@@ -407,12 +429,9 @@ public class CampaignController : ControllerBase
                         (m.Claims == null || !m.Claims.Any(c => c != null && c.Id == campaignId)))
                     .Select(m =>
                     {
-                        MemberRead unpaidMember = DtoMapper.ToMemberRead(m!);
-                        if (!IsAdministrator())
-                        {
-                            unpaidMember.Email = null;
-                            unpaidMember.Telephone = null;
-                        }
+                        MemberRead unpaidMember = IsAdministrator()
+                            ? DtoMapper.ToMemberRead(m!)
+                            : DtoMapper.ToPublicCampaignMemberRead(m!);
                         return unpaidMember;
                     })
                     .ToList();

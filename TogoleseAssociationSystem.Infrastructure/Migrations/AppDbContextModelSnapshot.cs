@@ -31,6 +31,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<decimal?>("Amount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("BeneficiaryName")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CampaignName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -42,6 +45,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("EventDate")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("StartDate")
@@ -94,6 +100,29 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.ToTable("Claims");
                 });
 
+            modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.CommunityFeatures", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("EventCampaignsEnabled")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CommunityFeatures");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            EventCampaignsEnabled = false
+                        });
+                });
+
             modelBuilder.Entity("TogoleseSolidarity.Domain.Entities.Contribution", b =>
                 {
                     b.Property<Guid>("Id")
@@ -102,6 +131,17 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
 
                     b.Property<long>("Amount")
                         .HasColumnType("bigint");
+
+                    b.Property<Guid?>("ArchivedContributorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ArchivedFirstName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ArchivedLastName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("CampaignId")
                         .HasColumnType("uniqueidentifier");
@@ -112,7 +152,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<DateTime?>("DateOfContribution")
                         .HasColumnType("datetime2");
 
-                    b.Property<Guid>("MemberId")
+                    b.Property<Guid?>("MemberId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int?>("PaymentStatus")
@@ -187,9 +227,6 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTime?>("TemporaryPasswordExpiresAt")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("Postcode")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -201,6 +238,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.Property<string>("Telephone")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("TemporaryPasswordExpiresAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
                         .HasMaxLength(5)
@@ -230,6 +270,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsEligibleToClaim = true,
                             LastName = "Doe",
                             MembershipDate = new DateTime(2026, 3, 8, 0, 0, 0, 0, DateTimeKind.Local),
+                            MustChangePassword = false,
                             NextOfKin = "Brenda",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -252,6 +293,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsEligibleToClaim = true,
                             LastName = "Love",
                             MembershipDate = new DateTime(2026, 3, 8, 0, 0, 0, 0, DateTimeKind.Local),
+                            MustChangePassword = false,
                             NextOfKin = "John",
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
@@ -274,6 +316,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             IsEligibleToClaim = true,
                             LastName = "Joe",
                             MembershipDate = new DateTime(2026, 3, 8, 0, 0, 0, 0, DateTimeKind.Local),
+                            MustChangePassword = false,
                             NextOfKin = "Jenny",
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
@@ -355,8 +398,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                     b.HasOne("TogoleseSolidarity.Domain.Entities.Member", null)
                         .WithMany("Memberships")
                         .HasForeignKey("MemberId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Campaign");
                 });

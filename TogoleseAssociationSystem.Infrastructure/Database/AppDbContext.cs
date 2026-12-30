@@ -9,15 +9,33 @@ public class AppDbContext : DbContext
     {
     }
 
+    protected AppDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
     public DbSet<Member> Members { get; set; }
     public DbSet<Contribution> Contributions { get; set; }
     public DbSet<Claim> Claims { get; set; }
     public DbSet<Campaign> Campaigns { get; set; }
+    public DbSet<CommunityFeatures> CommunityFeatures { get; set; }
     public DbSet<UnpaidContributionLog> UnpaidContributionLogs { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        builder.Entity<CommunityFeatures>().HasData(new CommunityFeatures { Id = 1, EventCampaignsEnabled = false });
+
+        builder.Entity<Member>()
+            .HasMany<Contribution>(nameof(Member.Memberships))
+            .WithOne()
+            .HasForeignKey(c => c.MemberId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Keep the existing SQL Server model unchanged. PostgreSQL uses a stable seed
+        // so that a new model does not generate data updates every day.
+        var seedMembershipDate = Database.IsNpgsql()
+            ? new DateTime(2026, 3, 8)
+            : DateTime.Today;
         builder.Entity<Member>()
             .HasData(
             new Member
@@ -29,7 +47,7 @@ public class AppDbContext : DbContext
                 //DateOfBirth = new DateTime(2000, 01, 31),
                 IsActive = true,
                 IsEligibleToClaim = true,
-                MembershipDate = DateTime.Today,
+                MembershipDate = seedMembershipDate,
                 NextOfKin = "Brenda",
                 Email = "brandan@mail.com",
                 NextOfKinContact = "07459999999",
@@ -50,7 +68,7 @@ public class AppDbContext : DbContext
                 //DateOfBirth = new DateTime(1980, 11, 20),
                 IsActive = true,
                 IsEligibleToClaim = true,
-                MembershipDate = DateTime.Today,
+                MembershipDate = seedMembershipDate,
                 NextOfKin = "John",
                 Email = "john@mail.com",
                 NextOfKinContact = "07459999999",
@@ -70,7 +88,7 @@ public class AppDbContext : DbContext
                 //DateOfBirth = new DateTime(1970, 07, 30),
                 IsActive = true,
                 IsEligibleToClaim = true,
-                MembershipDate = DateTime.Today,
+                MembershipDate = seedMembershipDate,
                 NextOfKin = "Jenny",
                 Email = "jenny@mail.com",
                 NextOfKinContact = "07459999999",

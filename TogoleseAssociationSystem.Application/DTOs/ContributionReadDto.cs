@@ -10,7 +10,7 @@ public class ContributionReadDto
     public long Amount { get; set; }
     public string? Currency { get; set; }
     public DateTime? DateOfContribution { get; set; }
-    public Guid MemberId { get; set; }
+    public Guid? MemberId { get; set; }
     public string? MemberName { get; set; }
     public string? PaymentUrl { get; set; }
     public PaymentStatus? PaymentStatus { get; set; }

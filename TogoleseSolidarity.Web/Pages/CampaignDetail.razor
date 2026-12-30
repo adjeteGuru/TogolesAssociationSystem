@@ -235,6 +235,10 @@
 
 <div class="campaign-detail-container">
     <div class="container">
+        @if (paymentError is not null)
+        {
+            <div class="alert alert-danger" role="alert">@paymentError</div>
+        }
         @* Campaign Header *@
         <div class="campaign-header">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
@@ -253,6 +257,10 @@
                         }
                     </p>
                 </div>
+                @if (IsAdmin && Campaign.ClaimType == ClaimType.Death)
+                {
+                    <a class="btn btn-warning" href="@($"/death-campaign-contact/{Id}")">View next-of-kin contact</a>
+                }
                 <button class="btn btn-light btn-lg" @onclick="@GoBack">
                     <i class="bi bi-arrow-left me-2"></i>Go Back
                 </button>
@@ -511,7 +519,9 @@
                                     else
                                     {
                                         var membership = memberUnpaid.Memberships?.FirstOrDefault(m => m.CampaignId == Id);
-                                        var amount = membership?.Amount ?? Campaign.Amount ?? 0;
+                                        var amount = Campaign.ClaimType == ClaimType.Event
+                                            ? Campaign.Amount ?? 0
+                                            : membership?.Amount ?? Campaign.Amount ?? 0;
 
                                         <tr>
                                             <td>@rowNumber</td>
@@ -534,7 +544,7 @@
                                                     <span class="input-group-text bg-light">£</span>
                                                     <input type="text" 
                                                            class="form-control bg-light text-end" 
-                                                           value="@amount.ToString("N0")"
+                                                           value="@amount.ToString(Campaign.ClaimType == ClaimType.Event ? "N2" : "N0")"
                                                            readonly />
                                                 </div>
                                             </td>

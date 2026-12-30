@@ -27,6 +27,9 @@ public class ClaimController(
     {
         try
         {
+            if (claimToAdd.ClaimType != ClaimType.Disability)
+                return BadRequest("Only disability claims can be created through this endpoint.");
+
             Member membertoFetch = claimToAdd.ConvertToDto();
 
             if (string.IsNullOrEmpty(membertoFetch.FirstName) || string.IsNullOrEmpty(membertoFetch.LastName))

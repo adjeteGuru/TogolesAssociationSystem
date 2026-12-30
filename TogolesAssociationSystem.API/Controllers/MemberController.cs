@@ -372,7 +372,7 @@ public class MemberController(
 
     [Authorize(Policy = "AdminPrivilege")]
     [HttpPatch("update-status")]
-    public async Task<ActionResult<Member>> UpdateContributionStatus(UpdateUnpaidMemberContributionStatusDto dto)
+    public async Task<ActionResult<Member>> UpdateContributionStatus(UpdateUnpaidMemberContributionStatusDto dto, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -383,6 +383,25 @@ public class MemberController(
             }
 
             Contribution? contribution = await membershipService.GetMembershipByIdAsync(dto.ContributionId);
+            Campaign campaign = await purposeService.GetCampaignByIdAsync(contribution?.CampaignId ?? dto.CampaignId);
+            if (campaign.ClaimType == ClaimType.Event)
+            {
+                if (dto.CampaignId != campaign.Id || (contribution is not null && contribution.MemberId != dto.MemberId) ||
+                    dto.PaymentStatus != PaymentStatus.Paid || !campaign.Amount.HasValue ||
+                    dto.Amount != campaign.Amount.Value * 100 ||
+                    !string.Equals(dto.Currency, "GBP", StringComparison.OrdinalIgnoreCase))
+                    return BadRequest("Event payments must match the fixed campaign amount in GBP.");
+
+                var payment = new Contribution
+                {
+                    Id = dto.ContributionId, CampaignId = dto.CampaignId, MemberId = dto.MemberId,
+                    Amount = dto.Amount!.Value, Currency = dto.Currency,
+                    PaymentStatus = dto.PaymentStatus, DateOfContribution = dto.DateOfContribution
+                };
+                if (!await membershipService.RecordEventPaymentAsync(payment, cancellationToken))
+                    return Conflict("The member is not eligible or has already paid for this event.");
+                return NoContent();
+            }
             if (contribution == null)
             {
                 contribution = new Contribution
@@ -481,17 +500,6 @@ public class MemberController(
                 ? await memberService.GetAllExistingMembersFreshAsync()
                 : await memberService.GetAllExistingMembersAsync();
 
-            if (allMembers == null || !allMembers.Any())
-            {
-                logger.LogWarning("No members found in system");
-                return Ok(new CampaignMembersResponse
-                {
-                    PaidMembers = [],
-                    UnpaidMembers = [],
-                    TotalAmount = 0m
-                });
-            }
-
             List<MemberRead> paidMembers = new List<MemberRead>();
             List<MemberRead> unpaidMembers = new List<MemberRead>();
             decimal totalAmount = 0m;
@@ -519,35 +527,32 @@ public class MemberController(
 
                 if (paidEntries.Count > 0)
                 {
-                    MemberRead paidMember = DtoMapper.ToMemberRead(member);
+                    MemberRead paidMember = IsAdministrator()
+                        ? DtoMapper.ToMemberRead(member)
+                        : DtoMapper.ToPublicCampaignMemberRead(member);
                     paidMember.Memberships = paidEntries
                         .Where(entry => entry is not null)
                         .Select(entry => DtoMapper.ToContributionReadDto(entry!))
                         .ToList();
-                    if (!IsAdministrator())
-                    {
-                        paidMember.Email = null;
-                        paidMember.Telephone = null;
-                    }
                     paidMembers.Add(paidMember);
                     totalAmount += paidEntries.Sum(m => m?.Amount ?? 0);
                 }
                 else
                 {
                     // Do not assign campaigns that started before the member joined.
-                    if (!member.MembershipDate.HasValue || member.MembershipDate.Value.Date > campaign.StartDate.Date)
+                    if (!member.MembershipDate.HasValue ||
+                        (campaign.ClaimType == ClaimType.Event
+                            ? !member.IsActive || !campaign.EventDate.HasValue || member.MembershipDate.Value.Date >= campaign.EventDate.Value.Date
+                            : member.MembershipDate.Value.Date > campaign.StartDate.Date))
                     {
                         continue;
                     }
 
                     List<Contribution?> unpaidEntries = [.. campaignMemberships.Where(c => c != null && c.PaymentStatus == PaymentStatus.Unpaid)];
 
-                    MemberRead unpaidMember = DtoMapper.ToMemberRead(member);
-                    if (!IsAdministrator())
-                    {
-                        unpaidMember.Email = null;
-                        unpaidMember.Telephone = null;
-                    }
+                    MemberRead unpaidMember = IsAdministrator()
+                        ? DtoMapper.ToMemberRead(member)
+                        : DtoMapper.ToPublicCampaignMemberRead(member);
 
                     if (unpaidEntries.Count == 0)
                     {
@@ -573,6 +578,22 @@ public class MemberController(
 
                     unpaidMembers.Add(unpaidMember);
                 }
+            }
+
+            var archivedPayments = (campaign.Contributions ?? [])
+                .Where(c => c != null && c.MemberId == null && c.ArchivedContributorId.HasValue
+                    && c.PaymentStatus == PaymentStatus.Paid && c.Amount != 0)
+                .GroupBy(c => c.ArchivedContributorId!.Value);
+            foreach (var group in archivedPayments)
+            {
+                Contribution first = group.First();
+                paidMembers.Add(new MemberRead
+                {
+                    FirstName = first.ArchivedFirstName ?? string.Empty,
+                    LastName = first.ArchivedLastName ?? string.Empty,
+                    Memberships = group.Select(DtoMapper.ToContributionReadDto).ToList()
+                });
+                totalAmount += group.Sum(c => c.Amount);
             }
 
             int totalPaidMembers = paidMembers.Count;

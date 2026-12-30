@@ -1,0 +1,175 @@
+@page "/event-campaign-create"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = "AdminPrivilege")]
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ILogger<CreateEventCampaign> Logger
+
+<PageTitle>Create Event Campaign</PageTitle>
+
+<div class="campaign-form-page">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="mb-2"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>Create Event Campaign</h1>
+            <p class="mb-0 opacity-75">Set up an association event campaign to collect contributions from members</p>
+        </div>
+
+        @if (message is not null)
+        {
+            <div class="alert alert-danger mb-4" role="alert">@message</div>
+        }
+
+        @if (loading)
+        {
+            <p role="status">Loading event settings...</p>
+        }
+        else if (enabled)
+        {
+            <EditForm Model="campaign" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-card">
+                    <div class="form-section">
+                        <h2 class="section-title"><i class="bi bi-info-circle-fill" aria-hidden="true"></i>Campaign Information</h2>
+                        <div class="alert alert-info" role="note">
+                            This association campaign has no member beneficiary or claim. Eligible members owe the fixed contribution if they join before the celebration date, including after collection closes.
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="event-name" class="form-label">
+                                    <i class="bi bi-megaphone" aria-hidden="true"></i>Campaign Name
+                                    <span class="required-asterisk" aria-hidden="true">*</span>
+                                </label>
+                                <InputText id="event-name" class="form-control form-control-lg" aria-required="true" @bind-Value="campaign.CampaignName"
+                                           placeholder="Enter campaign name..." />
+                                <ValidationMessage For="@(() => campaign.CampaignName)" class="validation-message" />
+                            </div>
+                            <div class="col-md-6">
+                                <label for="event-amount" class="form-label">
+                                    <i class="bi bi-currency-pound" aria-hidden="true"></i>Fixed Contribution per Member (GBP)
+                                    <span class="required-asterisk" aria-hidden="true">*</span>
+                                </label>
+                                <InputNumber id="event-amount" class="form-control form-control-lg" aria-required="true" @bind-Value="campaign.Amount"
+                                             step="0.01" min="0.01" placeholder="Enter the contribution amount..." />
+                                <ValidationMessage For="@(() => campaign.Amount)" class="validation-message" />
+                            </div>
+                            <div class="col-12">
+                                <label for="event-description" class="form-label">
+                                    <i class="bi bi-text-paragraph" aria-hidden="true"></i>Campaign Description
+                                    <span class="required-asterisk" aria-hidden="true">*</span>
+                                </label>
+                                <InputTextArea id="event-description" class="form-control" rows="4" aria-required="true" @bind-Value="campaign.Description"
+                                               placeholder="Describe the event and campaign purpose..." />
+                                <ValidationMessage For="@(() => campaign.Description)" class="validation-message" />
+                                <div class="info-text"><i class="bi bi-info-circle" aria-hidden="true"></i>Help members understand the purpose of this event</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h2 class="section-title"><i class="bi bi-calendar-range-fill" aria-hidden="true"></i>Campaign Dates</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="event-start" class="form-label">
+                                    <i class="bi bi-calendar-check" aria-hidden="true"></i>Collection Start Date
+                                    <span class="required-asterisk" aria-hidden="true">*</span>
+                                </label>
+                                <InputDate id="event-start" class="form-control form-control-lg" aria-required="true" @bind-Value="campaign.StartDate" />
+                                <ValidationMessage For="@(() => campaign.StartDate)" class="validation-message" />
+                                <div class="info-text"><i class="bi bi-info-circle" aria-hidden="true"></i>When the campaign begins accepting contributions</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="event-date" class="form-label">
+                                    <i class="bi bi-calendar-event" aria-hidden="true"></i>Celebration Date
+                                    <span class="required-asterisk" aria-hidden="true">*</span>
+                                </label>
+                                <InputDate id="event-date" class="form-control form-control-lg" aria-required="true" @bind-Value="campaign.EventDate" />
+                                <ValidationMessage For="@(() => campaign.EventDate)" class="validation-message" />
+                                <div class="info-text"><i class="bi bi-info-circle" aria-hidden="true"></i>Members joining before this date are expected to contribute</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-outline-secondary btn-lg" @onclick="Cancel" disabled="@saving">
+                            <i class="bi bi-x-circle me-2" aria-hidden="true"></i>Cancel
+                        </button>
+                        <button type="submit" class="btn btn-gradient btn-lg" disabled="@saving">
+                            @if (saving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                                <span>Creating Campaign...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-check-circle me-2" aria-hidden="true"></i><span>Create Campaign</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+        }
+        else if (message is null)
+        {
+            <div class="alert alert-info">Event campaigns are disabled. An administrator can enable them in <a href="/campaign-settings">Campaign Settings</a>.</div>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly CampaignToAddDto campaign = new() { ClaimType = ClaimType.Event };
+    private bool loading = true, enabled, saving;
+    private string? message;
+
+    private void Cancel() => Navigation.NavigateTo("/campaign-settings");
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var settings = await Http.GetFromJsonAsync<EventSettings>("api/v1/campaigns/event-settings")
+                ?? throw new InvalidOperationException("The server returned no campaign settings.");
+            enabled = settings.Enabled;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            Logger.LogError(ex, "Unable to load event campaign settings");
+            message = "Unable to load event settings. Please try again.";
+        }
+        finally { loading = false; }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (campaign.Amount is null or <= 0 || decimal.Round(campaign.Amount.Value, 2) != campaign.Amount ||
+            campaign.EventDate is null || campaign.EventDate.Value.Date < DateTime.UtcNow.Date ||
+            campaign.EventDate.Value.Date < campaign.StartDate.Date)
+        {
+            message = "Enter a positive amount in pounds and pence, and a celebration date on or after today (UTC) and the collection start date.";
+            return;
+        }
+        saving = true;
+        message = null;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("api/v1/campaigns/create-campaign", campaign);
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+            {
+                message = "The event could not be created. Check that events are enabled and the campaign name is not already in use.";
+                return;
+            }
+            response.EnsureSuccessStatusCode();
+            Navigation.NavigateTo("/contributionreport");
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogError(ex, "Unable to create event campaign");
+            message = "Unable to confirm event creation. Check the campaign report before retrying.";
+        }
+        finally { saving = false; }
+    }
+
+    private sealed record EventSettings(bool Enabled);
+}

@@ -1,0 +1,1 @@
+// The migrations assembly is intentionally a library; it must not run migrations at startup.

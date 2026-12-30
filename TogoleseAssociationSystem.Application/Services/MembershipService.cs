@@ -5,6 +5,8 @@ namespace TogoleseSolidarity.Application.Services;
 
 public class MembershipService(IMembershipRepository membershipRepository) : IMembershipService
 {
+    public Task<bool> RecordEventPaymentAsync(Contribution payment, CancellationToken cancellationToken) =>
+        membershipRepository.RecordEventPaymentAsync(payment, cancellationToken);
 
     public async Task CreateMembership(Contribution membership)
     {

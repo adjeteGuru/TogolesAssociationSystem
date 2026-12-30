@@ -7,6 +7,7 @@ public interface IMembershipRepository
     Task<IEnumerable<Contribution>> GetContributionsAsync();
     Task CreateMembership(Contribution membership);
     Task UpdateMembershipAsync(Contribution membership);
+    Task<bool> RecordEventPaymentAsync(Contribution payment, CancellationToken cancellationToken);
     Task<Contribution?> GetMembershipByIdAsync(Guid id);
     Task<IEnumerable<Contribution>> GetMemberContributionsByIdAsync(Guid memberId);
     Task MarkContributionAsPaidAsync(Guid id);

@@ -19,4 +19,9 @@ public class ClaimService(IClaimRepository claimRepository) : IClaimService
     {
         await claimRepository.CreateClaimAsync(claim);
     }
+
+    public Task<bool> CreateClaimAndCampaignAsync(Claim claim, Campaign campaign, string memberFullName)
+    {
+        return claimRepository.CreateClaimAndCampaignAsync(claim, campaign, memberFullName);
+    }
 }

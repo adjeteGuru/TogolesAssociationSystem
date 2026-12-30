@@ -9,6 +9,21 @@ namespace TogoleseSolidarity.Application.Mapping;
 /// </summary>
 public static class DtoMapper
 {
+    public static MemberRead ToPublicCampaignMemberRead(Member source)
+    {
+        MemberRead member = ToMemberRead(source);
+        member.Telephone = null;
+        member.Email = null;
+        member.Address = null;
+        member.Postcode = null;
+        member.City = null;
+        member.NextOfKin = null;
+        member.NextOfKinContact = null;
+        member.Relationship = null;
+        member.Claims = [];
+        return member;
+    }
+
     public static MemberRead ToMemberRead(Member source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -122,6 +137,7 @@ public static class DtoMapper
             Description = source.Description,
             Amount = source.Amount,
             EndDate = source.EndDate,
+            EventDate = source.EventDate,
             ClaimType = source.ClaimType,
             Status = source.Status
         };
@@ -135,11 +151,13 @@ public static class DtoMapper
         {
             Id = source.Id,
             CampaignName = source.CampaignName,
+            BeneficiaryName = source.BeneficiaryName,
             Amount = source.Amount,
             StartDate = source.StartDate,
             Description = source.Description,
             ClaimType = source.ClaimType,
             EndDate = source.EndDate,
+            EventDate = source.EventDate,
             Status = source.Status,
             TotalContributions = source.Contributions?.Sum(contribution => contribution?.Amount ?? 0) ?? 0,
             Contributions = source.Contributions?

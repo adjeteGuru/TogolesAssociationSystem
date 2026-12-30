@@ -73,6 +73,18 @@ namespace TogoleseAssociationSystem.Core.Tests.ServiceProvider
         }
 
         [Fact]
+        public async Task CreateAsync_ServerFailure_RequestsCheckingBeforeRetry()
+        {
+            SetupHttpSendAsync(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+
+            var result = await _service.CreateAsync(new CampaignToAddDto { CampaignName = "Test" });
+
+            Assert.Null(result);
+            _alertServiceMock.Verify(a => a.ShowAlert(
+                "Campaign creation could not be confirmed. Check existing campaigns before retrying."), Times.Once);
+        }
+
+        [Fact]
         public async Task GetAllOpenedCampaignsAsync_ReturnsCampaigns_OnSuccess()
         {
             List<CampaignReadDto> expected = new List<CampaignReadDto> { new CampaignReadDto { Id = Guid.NewGuid(), CampaignName = "Test" } };

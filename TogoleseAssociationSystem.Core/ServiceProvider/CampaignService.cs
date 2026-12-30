@@ -37,9 +37,10 @@ public class CampaignService(
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-                // HandleErrorResponse(httpResponse);
                 logger.LogWarning("Failed to create campaign. Status Code: {StatusCode}", httpResponse.StatusCode);
-                alertService.ShowAlert("A campaign with the same claim type already exists.");
+                alertService.ShowAlert(httpResponse.StatusCode == HttpStatusCode.Conflict
+                    ? "The campaign could not be created. Check the member's eligibility and existing claims."
+                    : "Campaign creation could not be confirmed. Check existing campaigns before retrying.");
                 return null;
             }
             //no need to read because endpoint id not return
@@ -57,7 +58,7 @@ public class CampaignService(
         catch (Exception ex)
         {
             logger.LogError(ex, "Error creating campaign");
-            alertService.ShowAlert(ex.Message);
+            alertService.ShowAlert("Campaign creation could not be confirmed. Check existing campaigns before retrying.");
             return null;
         }
     }

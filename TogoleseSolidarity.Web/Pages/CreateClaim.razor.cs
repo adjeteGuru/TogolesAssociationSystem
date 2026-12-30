@@ -104,9 +104,15 @@ public class CreateClaimComponent : ComponentBase, IDisposable
 
         if (string.IsNullOrEmpty(Claim!.Name) && string.IsNullOrEmpty(Claim.Description) && Claim.MemberId == Guid.Empty)
         {
+            isSubmitting = false;
             return;
         }
         var claimReadDto = await ClaimService!.CreateClaimAsync(Claim);
+        if (claimReadDto is null)
+        {
+            isSubmitting = false;
+            return;
+        }
         Member ??= new MemberRead();
 
         Member.Claims.Add(claimReadDto);

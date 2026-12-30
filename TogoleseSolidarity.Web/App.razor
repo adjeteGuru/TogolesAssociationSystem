@@ -1,6 +1,11 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
 @using TogoleseSolidarity.Web.Pages
 @inject IAuthBootstrapper AuthBootstrapper
+@inject CommunitySettings Community
+
+<HeadContent>
+    <link rel="icon" href="@Community.LogoPath" />
+</HeadContent>
 
 @if (!_initialized)
 {

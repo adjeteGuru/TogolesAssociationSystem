@@ -153,6 +153,12 @@ public class CreateMembershipComponent : ComponentBase, IDisposable
         try
         {
             var selectedCampaign = Campaigns?.FirstOrDefault(x => x.Id == ContributionToAdd.CampaignId);
+            if (selectedCampaign?.ClaimType == ClaimType.Event || SelectedCampaign?.ClaimType == ClaimType.Event)
+            {
+                IsAlertVisible = true;
+                AlertMessage = "Contact an administrator to arrange payment for this event.";
+                return;
+            }
             if (selectedCampaign != null)
             {
                 ContributionToAdd.CampaignName = selectedCampaign.CampaignName ?? ContributionToAdd.CampaignName;

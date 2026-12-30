@@ -65,13 +65,24 @@ public class MembershipControllerTests
     [Fact]
     public async Task GetMembershipById_ReturnsOk_WhenMembershipFound()
     {
-        Contribution membership = new Contribution { Id = Guid.NewGuid() };
+        Contribution membership = new Contribution { Id = Guid.NewGuid(), MemberId = Guid.NewGuid() };
         _membershipServiceMock.Setup(s => s.GetMembershipByIdAsync(membership.Id)).ReturnsAsync(membership);
              
         ActionResult<Contribution> result = await _controller.GetMembershipById(membership.Id);
 
         OkObjectResult ok = Assert.IsType<OkObjectResult>(result.Result);
         Assert.Equal(membership, ok.Value);
+    }
+
+    [Fact]
+    public async Task GetMembershipById_ForbidsArchivedContribution()
+    {
+        Contribution membership = new Contribution { Id = Guid.NewGuid(), MemberId = null };
+        _membershipServiceMock.Setup(s => s.GetMembershipByIdAsync(membership.Id)).ReturnsAsync(membership);
+
+        ActionResult<Contribution> result = await _controller.GetMembershipById(membership.Id);
+
+        Assert.IsType<ForbidResult>(result.Result);
     }
 
     [Fact]
