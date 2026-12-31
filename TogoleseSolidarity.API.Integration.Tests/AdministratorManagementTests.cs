@@ -101,6 +101,41 @@ public class AdministratorManagementTests : IDisposable
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(jwt));
     }
 
+    [Fact]
+    public async Task NextOfKinSharing_RequiresSignInAndStopsLookupAfterOptOut()
+    {
+        using var factory = CreateFactory();
+        using var owner = factory.CreateClient();
+        using var requester = factory.CreateClient();
+        await Seed(factory);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.Members.SingleAsync(m => m.Id == MemberId)).Telephone = "07000000008";
+            await db.SaveChangesAsync();
+        }
+
+        const string search = "/api/v1/members/next-of-kin?name=bob";
+        const string sharing = "/api/v1/members/next-of-kin/sharing";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await requester.GetAsync(search)).StatusCode);
+        Authenticate(requester, AdminId, true);
+        Authenticate(owner, MemberId, false);
+        Assert.Empty((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(search))!);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PutAsJsonAsync(sharing, new { enabled = true })).StatusCode);
+        Assert.Empty((await owner.GetFromJsonAsync<NextOfKinContactResponse[]>(search))!);
+        var result = Assert.Single((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(search))!);
+        Assert.Equal(new NextOfKinContactResponse(MemberId, "Bob Member", "07000000008"), result);
+        Assert.Equal(result, Assert.Single((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(
+            "/api/v1/members/next-of-kin?name=memb"))!));
+        Assert.Equal(result, Assert.Single((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(
+            "/api/v1/members/next-of-kin?name=bob%20member"))!));
+        Assert.Equal(result, Assert.Single((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(
+            "/api/v1/members/next-of-kin?name=member%20bo"))!));
+        Assert.Equal(HttpStatusCode.BadRequest, (await requester.GetAsync("/api/v1/members/next-of-kin?name=bo")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PutAsJsonAsync(sharing, new { enabled = false })).StatusCode);
+        Assert.Empty((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(search))!);
+    }
+
     [Theory]
     [InlineData("https://togosolidaritystatic.z29.web.core.windows.net", true)]
     [InlineData("https://untrusted.example", false)]

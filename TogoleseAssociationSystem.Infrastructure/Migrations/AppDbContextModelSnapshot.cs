@@ -235,6 +235,9 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<bool>("SharesNextOfKinContact")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Telephone")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -275,6 +278,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
                             Relationship = "sister",
+                            SharesNextOfKinContact = false,
                             Telephone = "07458893212",
                             Title = "Mr",
                             TotalClaimRemain = 2,
@@ -298,6 +302,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             NextOfKinContact = "07459999999",
                             Postcode = "BR3 1AS",
                             Relationship = "brother",
+                            SharesNextOfKinContact = false,
                             Telephone = "07126678342",
                             Title = "Miss",
                             TotalClaimRemain = 2,
@@ -321,6 +326,7 @@ namespace TogoleseSolidarity.Infrastructure.Migrations
                             NextOfKinContact = "07459999999",
                             Postcode = "NG5 9AQ",
                             Relationship = "wife",
+                            SharesNextOfKinContact = false,
                             Telephone = "07894432123",
                             Title = "Mr",
                             TotalClaimRemain = 2,

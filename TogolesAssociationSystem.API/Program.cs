@@ -200,6 +200,16 @@ builder.Services.AddRateLimiter(options =>
             AutoReplenishment = true
         }));
 
+    options.AddPolicy("NextOfKinLookup", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 20,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+
     options.AddPolicy("AuthLogout", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
@@ -313,13 +323,13 @@ builder.Services.AddApiVersioning(setupAction =>
     setupAction.SubstituteApiVersionInUrl = true;
 });
 
-// PostgreSQL is deliberately blocked until the isolated trial migration is completed.
+// The initial migration is separate from runtime provider support.
 // Unknown values must never silently fall back to SQL Server.
 string databaseProvider = builder.Configuration["Database:Provider"] ?? "SqlServer";
 if (string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase))
 {
     throw new InvalidOperationException(
-        "PostgreSQL trial support is incomplete: generate and validate the isolated migration before enabling it.");
+        "PostgreSQL is not enabled at runtime. Validate the separate initial migration and PostgreSQL API integration before enabling it.");
 }
 if (!string.Equals(databaseProvider, "SqlServer", StringComparison.OrdinalIgnoreCase))
 {

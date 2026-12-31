@@ -7,6 +7,12 @@ namespace TogoleseSolidarity.Application.Services;
 
 public class MemberService(IMemberRepository memberRepository, IMemoryCache memoryCache) : IMemberService
 {
+    public Task<IReadOnlyList<Member>> FindNextOfKinAsync(Guid requesterId, string name, CancellationToken cancellationToken, Guid? selectedId = null)
+        => memberRepository.FindNextOfKinAsync(requesterId, name, cancellationToken, selectedId);
+
+    public Task<bool> SetNextOfKinSharingAsync(Guid memberId, bool enabled, CancellationToken cancellationToken)
+        => memberRepository.SetNextOfKinSharingAsync(memberId, enabled, cancellationToken);
+
     public async Task<(string, DateTime)> CreateMember(Member member)
     {
         return await memberRepository.CreateMember(member);

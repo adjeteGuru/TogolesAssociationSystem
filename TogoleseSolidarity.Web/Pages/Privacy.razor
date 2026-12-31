@@ -3,19 +3,21 @@
 
 <PageTitle>Privacy information - @Community.Name</PageTitle>
 
-<main class="campaign-form-page">
+<main class="campaign-form-page privacy-page">
     <div class="container">
         <div class="page-header">
+            <span class="privacy-header-label">Privacy and data</span>
             <h1 class="mb-2"><i class="bi bi-shield-lock-fill me-2" aria-hidden="true"></i>Privacy information</h1>
-            <p class="mb-0 opacity-75">Information about your privacy and personal data</p>
+            <p class="mb-0">Information about your privacy and personal data</p>
         </div>
 
         @if (!Community.UseTogoContent)
         {
-            <div class="alert alert-warning" role="status">
-                <strong>Draft for review.</strong> The organisation must review and complete this notice before launch.
+            <div class="alert alert-warning privacy-notice" role="status">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div><strong>Draft for review.</strong> The organisation must review and complete this notice before launch.</div>
             </div>
-            <div class="form-card">
+            <div class="form-card privacy-card">
                 <div class="form-section">
                     <p class="text-break mb-0" style="white-space: pre-line">@Community.PrivacyText</p>
                 </div>
@@ -23,14 +25,17 @@
         }
         else
         {
-            <div class="alert alert-warning" role="status">
-                <strong>Draft for review.</strong> This is not yet a complete privacy notice.
-                The organisation must confirm the details below and have the notice reviewed before launch.
+            <div class="alert alert-warning privacy-notice" role="status">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <div>
+                    <strong>Draft for review.</strong> This is not yet a complete privacy notice.
+                    The organisation must confirm the details below and have the notice reviewed before launch.
+                </div>
             </div>
 
-            <div class="form-card">
-                <div class="form-section">
-                    <p>
+            <div class="form-card privacy-card">
+                <div class="form-section privacy-introduction">
+                    <p class="mb-0">
                         Togo Diaspora Solidarité is a community organisation that supports members during illness,
                         disability or bereavement. This page explains what the application may collect and what
                         still needs to be confirmed.
@@ -88,6 +93,12 @@
                 <section class="form-section">
                     <h2 class="section-title"><i class="bi bi-database" aria-hidden="true"></i>Storage and retention</h2>
                     <p>
+                        Members can opt in from their profile to share their full name and phone number with signed-in members
+                        searching for an existing next-of-kin contact by the start of their first name, surname or full name. Sharing is off by default. Turning it off
+                        prevents future lookups; it does not erase details already saved on another member's profile.
+                        External contacts are entered manually and do not appear in the lookup.
+                    </p>
+                    <p>
                         The actual hosting locations, backup and log locations, overseas access and any applicable
                         transfer safeguards have not yet been confirmed. Retention periods for member records, claims,
                         contributions, logs and backups also need to be established.
@@ -113,10 +124,35 @@
                     <p>
                         You may also contact the UK Information Commissioner's Office (ICO) about your information
                         rights or make a complaint. See the
-                        <a href="https://ico.org.uk/for-the-public/" target="_blank" rel="noopener noreferrer">ICO's information for the public</a>.
+                        <a href="https://ico.org.uk/for-the-public/" target="_blank" rel="noopener noreferrer">ICO's information for the public<span class="visually-hidden"> (opens in a new tab)</span></a>.
                     </p>
                 </section>
             </div>
         }
+
+        <div class="form-card privacy-card mt-4">
+            <section class="form-section" aria-labelledby="browser-storage-heading">
+                <h2 class="section-title" id="browser-storage-heading"><i class="bi bi-window" aria-hidden="true"></i>Cookies and browser storage</h2>
+                <p>
+                    When you sign in, the application stores a refresh token named <strong>refreshToken</strong>
+                    in your browser's session storage. This helps keep you signed in and is sent to the
+                    application's authentication service to renew your session.
+                </p>
+                <p>
+                    The application attempts to remove this token when you sign out. Session storage is
+                    normally cleared when you close the browser tab, although some browsers can restore a session.
+                    Sign out when using a shared device.
+                </p>
+                <p>
+                    This website loads a Bootstrap script from jsDelivr. Your browser contacts jsDelivr to
+                    download it, so jsDelivr receives your request, including your IP address.
+                </p>
+                <p>
+                    The organisation must check the live service and its providers for any additional cookies
+                    or browser storage, explain their purposes and retention periods, and provide any required
+                    choices before using them.
+                </p>
+            </section>
+        </div>
     </div>
 </main>

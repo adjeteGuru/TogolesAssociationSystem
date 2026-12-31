@@ -4,6 +4,7 @@ namespace TogoleseSolidarity.Domain.Entities;
 
 public class Member : BaseEntity
 {
+    public bool SharesNextOfKinContact { get; set; }
     [MaxLength(5)]
     public string? Title { get; set; }
 

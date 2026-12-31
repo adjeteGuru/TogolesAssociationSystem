@@ -24,6 +24,18 @@ public class MemberService : IMemberService
     private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
     public int LastTotalCount { get; private set; } = 0;
 
+    public async Task<NextOfKinContact[]> FindNextOfKinAsync(string name, CancellationToken cancellationToken)
+        => await httpClient.GetFromJsonAsync<NextOfKinContact[]>($"{MemberUri}/next-of-kin?name={Uri.EscapeDataString(name)}", cancellationToken)
+            ?? throw new System.Text.Json.JsonException("The next-of-kin lookup returned no response body.");
+
+    public async Task<bool> SetNextOfKinSharingAsync(bool enabled)
+    {
+        using var response = await httpClient.PutAsJsonAsync($"{MemberUri}/next-of-kin/sharing", new { enabled });
+        if (response.IsSuccessStatusCode) return true;
+        logger.LogWarning("Saving next-of-kin sharing returned {Status}.", response.StatusCode);
+        return false;
+    }
+
     public MemberService(
         HttpClient httpClient,
         IAlertService alertService,
@@ -151,6 +163,66 @@ public class MemberService : IMemberService
         }
     }
 
+    public async Task<(MemberRead? Member, HttpStatusCode StatusCode)> GetMemberProfileAsync(
+        Guid id, int pageNumber, int pageSize, CancellationToken cancellationToken)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get,
+                    $"{MemberUri}/{id}?excludeZeroAmounts=true&includeTotals=true&pageNumber={pageNumber}&pageSize={pageSize}");
+                string? token = tokenStore.AccessToken;
+                if (string.IsNullOrEmpty(token))
+                    token = registrationTokenStore.RegistrationToken;
+                if (string.IsNullOrEmpty(token))
+                {
+                    logger.LogDebug("Member profile read requires sign-in.");
+                    return (null, HttpStatusCode.Unauthorized);
+                }
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+                using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+                HttpStatusCode status = response.StatusCode;
+                if (response.IsSuccessStatusCode)
+                {
+                    string content = await response.Content.ReadAsStringAsync(cancellationToken);
+                    MemberRead member = JsonConvert.DeserializeObject<MemberRead>(content)
+                        ?? throw new InvalidDataException("The member profile response was empty.");
+                    member.TotalContributionsCount = ReadPageHeader(response, "X-Total-Count", member.TotalContributionsCount);
+                    member.TotalPages = ReadPageHeader(response, "X-Total-Pages", member.TotalPages);
+                    member.CurrentPage = ReadPageHeader(response, "X-Page-Number", pageNumber);
+                    member.PageSize = ReadPageHeader(response, "X-Page-Size", pageSize);
+                    return (member, status);
+                }
+
+                if (attempt != 0 || !IsTransientProfileStatus(status) || response.Headers.RetryAfter is not null)
+                {
+                    logger.Log((int)status >= 500 ? LogLevel.Warning : LogLevel.Debug,
+                        "Member profile read for {MemberId} returned HTTP {StatusCode}.", id, (int)status);
+                    return (null, status);
+                }
+
+                logger.LogWarning("Retrying member profile read for {MemberId} after HTTP {StatusCode}.", id, (int)status);
+            }
+            catch (HttpRequestException ex) when (attempt == 0 && !cancellationToken.IsCancellationRequested &&
+                (ex.StatusCode is null || IsTransientProfileStatus(ex.StatusCode.Value)))
+            {
+                logger.LogWarning(ex, "Retrying a transient member profile read for {MemberId}.", id);
+            }
+            catch (OperationCanceledException ex) when (attempt == 0 && !cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "Retrying a timed-out member profile read for {MemberId}.", id);
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken);
+        }
+    }
+
+    private static bool IsTransientProfileStatus(HttpStatusCode status) =>
+        status is HttpStatusCode.RequestTimeout or HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+
     public async Task<AdminTemporaryPasswordResetResponse?> IssueTemporaryPasswordResetAsync(Guid memberId)
     {
         string? accessToken = tokenStore.AccessToken;
@@ -259,7 +331,10 @@ public class MemberService : IMemberService
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-                HandleErrorResponse(httpResponse);
+                if (httpResponse.StatusCode == HttpStatusCode.Conflict && memberToAdd.SelectedNextOfKinId.HasValue)
+                    alertService.ShowAlert("The selected contact could not be saved. Search again or enter the contact manually.");
+                else
+                    HandleErrorResponse(httpResponse);
                 return new MemberRead();
             }
 
@@ -283,35 +358,25 @@ public class MemberService : IMemberService
         }
     }
 
-    public async Task UpdateMemberDetails(MemberUpdateDto member)
+    public async Task<HttpStatusCode> UpdateMemberDetails(MemberUpdateDto member)
     {
-        string json = JsonConvert.SerializeObject(member);
-        StringContent content = new StringContent(json, Encoding.UTF8, "application/json-patch+json");
-        string requestUri = $"api/v1/members/{member.Id}/update-member";
-
-        try
+        string? accessToken = tokenStore.AccessToken;
+        if (string.IsNullOrEmpty(accessToken))
         {
-            string? accessToken = tokenStore.AccessToken;
-            if (!string.IsNullOrEmpty(accessToken))
-            {
-                httpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", accessToken);
-            }
-            HttpResponseMessage httpResponse = await httpClient.PatchAsync(requestUri, content);
+            logger.LogDebug("Member profile update requires sign-in.");
+            return HttpStatusCode.Unauthorized;
+        }
 
-            if (!httpResponse.IsSuccessStatusCode)
-            {
-                HandleErrorResponse(httpResponse);
-                return;
-            }
-            return;
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e, "Error patching member details: {MemberId}", member.Id);
-            alertService.ShowAlert(e.Message);
-            return;
-        }
+        using var request = new HttpRequestMessage(HttpMethod.Patch, $"{MemberUri}/{member.Id}/update-member");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        request.Content = new StringContent(JsonConvert.SerializeObject(member), Encoding.UTF8, "application/json-patch+json");
+        using HttpResponseMessage response = await httpClient.SendAsync(request);
+        HttpStatusCode status = response.StatusCode;
+        if (!response.IsSuccessStatusCode)
+            logger.Log((int)status >= 500 ? LogLevel.Warning : LogLevel.Debug,
+                "Member profile update for {MemberId} returned HTTP {StatusCode}.", member.Id, (int)status);
+
+        return status;
     }
 
     public async Task<IEnumerable<MemberRead>> GetAllExistingMembersAsync()
@@ -431,14 +496,7 @@ public class MemberService : IMemberService
         if (member == null)
             return (false, null);
 
-        bool isComplete =
-            !string.IsNullOrEmpty(member.Title) &&
-            !string.IsNullOrEmpty(member.NextOfKin) &&
-            !string.IsNullOrEmpty(member.NextOfKinContact) &&
-            !string.IsNullOrEmpty(member.Relationship) &&
-            member.MembershipDate.HasValue;
-
-        return (isComplete, member);
+        return (member.IsRegistrationComplete(), member);
     }
 
     public async Task<CampaignMembersResponse> GetCampaignMembersAsync(

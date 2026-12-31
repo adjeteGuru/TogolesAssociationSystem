@@ -194,12 +194,37 @@
 
 <div class="member-detail-container">
     <div class="container">
+        @if (IsAlertVisible && !string.IsNullOrWhiteSpace(AlertMessage))
+        {
+            <div class="alert alert-info mt-3" role="status">@AlertMessage</div>
+        }
+        @if (ProfileLoadError is not null)
+        {
+            <div class="alert alert-danger mt-3" role="alert">
+                @ProfileLoadError
+                @if (CanRetryProfileLoad)
+                {
+                    <button type="button" class="btn btn-outline-danger btn-sm ms-2" @onclick="RetryProfileLoadAsync">Try again</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-secondary btn-sm ms-2" @onclick="GoBack">Go back</button>
+                }
+            </div>
+        }
+        @if (ProfileUpdateError is not null)
+        {
+            <div class="alert alert-danger mt-3" role="alert">@ProfileUpdateError</div>
+        }
         @if (Member == null)
         {
-            <div class="text-center py-5">
-                <Spinner/>
-                <p class="mt-3 text-muted">Loading member details...</p>
-            </div>
+            @if (ProfileLoadError is null)
+            {
+                <div class="text-center py-5">
+                    <Spinner/>
+                    <p class="mt-3 text-muted">Loading member details...</p>
+                </div>
+            }
         }
         else
         {
@@ -281,6 +306,44 @@
                     </div>
                 </div>
 
+                @if (IsOwnProfile)
+                {
+                    <div class="mb-3">
+                        <p class="mb-2">Let signed-in members find your name and phone number by searching for your first name, surname or full name when choosing a next of kin. Turning this off stops future lookups, but does not remove details already saved.</p>
+                        <button type="button" id="kin-sharing-toggle"
+                                class="btn @(Member.SharesNextOfKinContact ? "btn-danger" : "btn-primary") fw-semibold rounded-pill shadow-sm px-4"
+                                @onclick="ToggleKinSharingAsync" disabled="@IsSavingKinSharing">
+                            @if (IsSavingKinSharing)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <i class="bi @(Member.SharesNextOfKinContact ? "bi-person-x-fill" : "bi-share-fill") me-2" aria-hidden="true"></i>
+                            }
+                            <span>@(Member.SharesNextOfKinContact ? "Stop sharing my next-of-kin contact details" : "Share my next-of-kin contact details")</span>
+                        </button>
+                        @if (Member.SharesNextOfKinContact && string.IsNullOrWhiteSpace(Member.Telephone))
+                        {
+                            <div>
+                                <div class="alert alert-warning d-inline-flex align-items-center gap-2 rounded-3 shadow-sm mt-2 mb-0 py-2 px-3" role="alert" id="kin-sharing-no-phone">
+                                    <i class="bi bi-telephone-x-fill" aria-hidden="true"></i>
+                                    <span class="fw-semibold">Sharing is on, but other members cannot find you until you add and save your own telephone number on this profile.</span>
+                                </div>
+                            </div>
+                        }
+                        @if (KinSharingMessage is not null)
+                        {
+                            <div>
+                                <div class="alert @(KinSharingSaved ? "alert-success" : "alert-warning") d-inline-flex align-items-center gap-2 rounded-3 shadow-sm mt-2 mb-0 py-2 px-3" role="status">
+                                    <i class="bi @(KinSharingSaved ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill")" aria-hidden="true"></i>
+                                    <span class="fw-semibold">@KinSharingMessage</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
                 @* Action Bar *@
                 <div class="action-bar">
                     <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
@@ -292,11 +355,11 @@
                         </button> *@
 
                         <div class="btn-group">
-                            <button 
+                            <button
                                 type="button"
                                 class="btn btn-success btn-lg"
                                 @onclick="@(() => UpdateMemberDetails(Member))"
-                                disabled="@isSubmitting">
+                                disabled="@(isSubmitting || isLoadingPage)">
                                 @if (isSubmitting)
                                 {
                                     <span class="spinner-border spinner-border-sm me-2"></span>

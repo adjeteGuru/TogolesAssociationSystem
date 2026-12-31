@@ -43,6 +43,7 @@ public static class DtoMapper
             IsEligibleToClaim = source.IsEligibleToClaim,
             MembershipDate = source.MembershipDate,
             NextOfKin = source.NextOfKin,
+            SharesNextOfKinContact = source.SharesNextOfKinContact,
             Email = source.Email,
             NextOfKinContact = source.NextOfKinContact,
             Relationship = source.Relationship,

@@ -30,9 +30,9 @@ public sealed record CommunitySettings(
                 "image/Logo2.png",
                 "togolesesolidarity@gmail.com",
                 "+447508330644",
-                "https://www.facebook.com/people/Togolese-Solidarity/61577023874206",
-                "https://x.com/Togosolidarity",
-                "https://www.instagram.com/togolesesolidarity",
+                OptionalHttpsUrl(configuration, "Community:Togo:FacebookUrl", "https://www.facebook.com/people/Togolese-Solidarity/61577023874206"),
+                OptionalHttpsUrl(configuration, "Community:Togo:XUrl", "https://x.com/Togosolidarity"),
+                OptionalHttpsUrl(configuration, "Community:Togo:InstagramUrl", "https://www.instagram.com/togolesesolidarity"),
                 null,
                 null,
                 true,
@@ -82,10 +82,12 @@ public sealed record CommunitySettings(
         return string.IsNullOrEmpty(value) ? null : value;
     }
 
-    private static string? OptionalHttpsUrl(IConfiguration configuration, string key)
+    private static string? OptionalHttpsUrl(IConfiguration configuration, string key, string? defaultValue = null)
     {
-        string? value = Optional(configuration, key);
-        if (value is null) return null;
+        string? configuredValue = configuration[key];
+        if (configuredValue is null) return defaultValue;
+        string value = configuredValue.Trim();
+        if (value.Length == 0) return null;
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
             throw new InvalidOperationException($"{key} must be an HTTPS URL without credentials.");
