@@ -281,6 +281,46 @@ public class MemberDetailPageTests : BunitContext
         Assert.DoesNotContain("synthetic-password", page.Markup);
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("  ", true)]
+    [InlineData("07000000000", false)]
+    public void MemberDetail_WarnsWhenSharingIsOnWithoutTelephone(string? telephone, bool expectWarning)
+    {
+        var memberId = Guid.NewGuid();
+        SetAuthenticated(memberId);
+        var member = CompleteMember(memberId);
+        member.Telephone = telephone;
+        member.SharesNextOfKinContact = true;
+        _memberServiceMock.Setup(service => service.GetMemberProfileAsync(memberId, It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((member, HttpStatusCode.OK));
+
+        var page = Render<MemberDetail>(parameters => parameters.Add(p => p.Id, memberId));
+        page.WaitForAssertion(() => Assert.Contains("Test Member", page.Markup));
+
+        Assert.Equal(expectWarning, page.FindAll("#kin-sharing-no-phone").Count == 1);
+    }
+
+    [Theory]
+    [InlineData(false, "btn-primary", "Share my next-of-kin contact details")]
+    [InlineData(true, "btn-danger", "Stop sharing my next-of-kin contact details")]
+    public void MemberDetail_KinSharingButtonReflectsCurrentState(bool sharing, string expectedClass, string expectedText)
+    {
+        var memberId = Guid.NewGuid();
+        SetAuthenticated(memberId);
+        var member = CompleteMember(memberId);
+        member.SharesNextOfKinContact = sharing;
+        _memberServiceMock.Setup(service => service.GetMemberProfileAsync(memberId, It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((member, HttpStatusCode.OK));
+
+        var page = Render<MemberDetail>(parameters => parameters.Add(p => p.Id, memberId));
+        page.WaitForAssertion(() => Assert.Contains("Test Member", page.Markup));
+
+        var button = page.Find("#kin-sharing-toggle");
+        Assert.Contains(expectedClass, button.ClassList);
+        Assert.Equal(expectedText, button.TextContent.Trim());
+    }
+
     private void SetAuthenticated(Guid memberId, bool isAdmin = false)
     {
         _authProviderMock.Setup(provider => provider.GetAuthenticationStateAsync())

@@ -129,6 +129,8 @@ public class AdministratorManagementTests : IDisposable
             "/api/v1/members/next-of-kin?name=memb"))!));
         Assert.Equal(result, Assert.Single((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(
             "/api/v1/members/next-of-kin?name=bob%20member"))!));
+        Assert.Equal(result, Assert.Single((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(
+            "/api/v1/members/next-of-kin?name=member%20bo"))!));
         Assert.Equal(HttpStatusCode.BadRequest, (await requester.GetAsync("/api/v1/members/next-of-kin?name=bo")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PutAsJsonAsync(sharing, new { enabled = false })).StatusCode);
         Assert.Empty((await requester.GetFromJsonAsync<NextOfKinContactResponse[]>(search))!);

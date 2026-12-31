@@ -80,7 +80,7 @@ public class BrowserJourneysTests
             Assert.NotEmpty(joinDate);
 
             await page.Locator("#Title").FillAsync("Ms");
-            await page.Locator("#kin-search").FillAsync("Memb");
+            await page.Locator("#kin-search").FillAsync("Member Bo");
             await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
             if (useMemberContact)
             {

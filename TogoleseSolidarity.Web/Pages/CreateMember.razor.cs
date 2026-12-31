@@ -63,7 +63,7 @@ public class CreateMemberComponent : ComponentBase, IDisposable
         {
             KinMatches = await MemberService.FindNextOfKinAsync(term, lifetime.Token);
             if (KinMatches.Length == 0)
-                KinSearchMessage = "No shareable contact matched. Check the name or enter the contact manually.";
+                KinSearchMessage = "No shareable contact matched. Members only appear if they have turned on contact sharing and saved their own telephone number on their profile. Check the name or enter the contact manually.";
         }
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
         {

@@ -163,7 +163,8 @@ public class MemberRepository(
             ? candidates.Where(m => m.Id == id && (m.FirstName + " " + m.LastName).ToUpper() == normalizedName)
             : candidates.Where(m => m.FirstName.ToUpper().StartsWith(normalizedName) ||
                 m.LastName.ToUpper().StartsWith(normalizedName) ||
-                (m.FirstName + " " + m.LastName).ToUpper().StartsWith(normalizedName));
+                (m.FirstName + " " + m.LastName).ToUpper().StartsWith(normalizedName) ||
+                (m.LastName + " " + m.FirstName).ToUpper().StartsWith(normalizedName));
 
         return await matches
             .OrderBy(m => m.LastName).ThenBy(m => m.FirstName).ThenBy(m => m.Id).Take(10)

@@ -310,9 +310,28 @@
                 {
                     <div class="mb-3">
                         <p class="mb-2">Let signed-in members find your name and phone number by searching for your first name, surname or full name when choosing a next of kin. Turning this off stops future lookups, but does not remove details already saved.</p>
-                        <button type="button" class="btn btn-outline-secondary" @onclick="ToggleKinSharingAsync" disabled="@IsSavingKinSharing">
-                            @(Member.SharesNextOfKinContact ? "Stop sharing my next-of-kin contact details" : "Share my next-of-kin contact details")
+                        <button type="button" id="kin-sharing-toggle"
+                                class="btn @(Member.SharesNextOfKinContact ? "btn-danger" : "btn-primary") fw-semibold rounded-pill shadow-sm px-4"
+                                @onclick="ToggleKinSharingAsync" disabled="@IsSavingKinSharing">
+                            @if (IsSavingKinSharing)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <i class="bi @(Member.SharesNextOfKinContact ? "bi-person-x-fill" : "bi-share-fill") me-2" aria-hidden="true"></i>
+                            }
+                            <span>@(Member.SharesNextOfKinContact ? "Stop sharing my next-of-kin contact details" : "Share my next-of-kin contact details")</span>
                         </button>
+                        @if (Member.SharesNextOfKinContact && string.IsNullOrWhiteSpace(Member.Telephone))
+                        {
+                            <div>
+                                <div class="alert alert-warning d-inline-flex align-items-center gap-2 rounded-3 shadow-sm mt-2 mb-0 py-2 px-3" role="alert" id="kin-sharing-no-phone">
+                                    <i class="bi bi-telephone-x-fill" aria-hidden="true"></i>
+                                    <span class="fw-semibold">Sharing is on, but other members cannot find you until you add and save your own telephone number on this profile.</span>
+                                </div>
+                            </div>
+                        }
                         @if (KinSharingMessage is not null)
                         {
                             <div>
