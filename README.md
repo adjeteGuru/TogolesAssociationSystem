@@ -100,9 +100,10 @@ and no member claim. Active members who join before the event date are eligible,
 including those who join after collection closes; event payments are recorded
 manually. Disabling the feature prevents new events but preserves existing history.
 
-The checked-in migrations target SQL Server. PostgreSQL remains disabled until its
-separate initial migration and real-database tests are completed; see
-[PostgreSQL trial guidance](TogoleseSolidarity.PostgreSqlMigrations/README.md).
+The GitHub checkout has a separate
+[initial PostgreSQL migration for Fly.io](TogoleseSolidarity.PostgreSqlMigrations/README.md).
+It is for a new PostgreSQL database and must not be mixed with the SQL Server
+migrations. The Fly API does not yet enable PostgreSQL at runtime.
 
 ### Member profile reliability
 
@@ -125,7 +126,8 @@ match, enter the contact manually. Sharing is off by default. Saved details are
 a snapshot, not an update to the other member's profile.
 
 Apply the `NextOfKinContactSharing` migration to the SQL Server application
-database before deploying to SQL Server. This is not a PostgreSQL migration.
+database before deploying to SQL Server. For a new PostgreSQL database, the
+initial PostgreSQL migration already includes the sharing column.
 
 ## Local browser journey tests
 

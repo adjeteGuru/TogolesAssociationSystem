@@ -31,10 +31,11 @@ public class AppDbContext : DbContext
             .HasForeignKey(c => c.MemberId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Match the migration seed dates instead of changing the model each day.
-        var seedMembershipDate = Database.IsNpgsql()
-            ? new DateTime(2026, 3, 8)
-            : new DateTime(2026, 3, 8, 0, 0, 0, DateTimeKind.Local);
+        // A new PostgreSQL deployment starts with no sample member or administrator accounts.
+        if (Database.IsNpgsql())
+            return;
+
+        var seedMembershipDate = new DateTime(2026, 3, 8, 0, 0, 0, DateTimeKind.Local);
         builder.Entity<Member>()
             .HasData(
             new Member

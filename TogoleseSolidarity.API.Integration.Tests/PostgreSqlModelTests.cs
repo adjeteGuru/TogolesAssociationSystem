@@ -38,10 +38,10 @@ public class PostgreSqlModelTests
         foreach (var table in new[] { "Members", "Campaigns", "Claims", "Contributions", "CommunityFeatures", "RefreshTokens", "UnpaidContributionLogs" })
             Assert.Contains($"CREATE TABLE \"{table}\"", sql);
         Assert.Contains("FOREIGN KEY", sql);
-        Assert.Contains("f854fea5-35bd-4db4-9dc7-175b92e0cdc8", sql);
-        Assert.Contains("6451870a-f428-48b4-a839-1635b8cfd98a", sql);
-        Assert.Contains("d050288a-90f0-4066-a266-aff20730d1c9", sql);
+        Assert.Contains("INSERT INTO \"CommunityFeatures\"", sql);
+        Assert.DoesNotContain("INSERT INTO \"Members\"", sql);
         Assert.Contains("\"MustChangePassword\" boolean", sql);
+        Assert.Contains("\"SharesNextOfKinContact\" boolean", sql);
         Assert.Contains("\"EventDate\" timestamp without time zone", sql);
     }
 
@@ -66,5 +66,6 @@ public class PostgreSqlModelTests
         Assert.Contains("20261204130000_AdminTemporaryPasswordReset", migrations);
         Assert.Contains("20261230190219_PreserveDeceasedContributionHistory", migrations);
         Assert.Contains("20261230204028_EventCampaigns", migrations);
+        Assert.Contains("20261231183950_NextOfKinContactSharing", migrations);
     }
 }

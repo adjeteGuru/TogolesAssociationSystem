@@ -22,7 +22,7 @@ The image intentionally contains no appsettings files. Set sensitive values as F
 | `JwtOptions__Issuer`, `JwtOptions__Audience` | Consistent trial-only JWT issuer and audience; configure for token issuance and validation. |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Optional Azure Monitor exporter connection; leave unset unless intentionally using a trial telemetry resource. |
 
-Provision any isolated database schema through a separately reviewed process; this configuration neither provisions nor migrates it. The current API explicitly uses EF Core SQL Server and SQL Server migrations. **PostgreSQL is not supported by this configuration:** a PostgreSQL trial requires separately implementing and testing a compatible provider, configuration, schema/migrations, and data conversion; merely supplying a PostgreSQL connection string will not work. Ensure network reachability, encryption, access controls, and backups for the selected trial database.
+Provision the isolated database separately; this workflow neither provisions nor migrates it. The API still runs on SQL Server in this configuration. The [initial PostgreSQL migration guide](TogoleseSolidarity.PostgreSqlMigrations/README.md) shows how to prepare an empty Fly PostgreSQL database manually. Applying that migration does not enable PostgreSQL in the API; provider registration and real-server application tests are still required. Verify network reachability, TLS, access controls, and backups before deployment.
 
 For the separately hosted frontend, public community branding and the community API
 address are configured through the frontend appsettings files. The existing public
