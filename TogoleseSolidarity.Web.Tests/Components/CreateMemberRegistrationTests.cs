@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Bunit;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using TogoleseSolidarity.Core.DTOs;
@@ -58,6 +59,30 @@ public class CreateMemberRegistrationTests : BunitContext
         page.Find("form").Submit();
 
         members.Verify(m => m.CreateMemberAsync(It.Is<MemberToAdd>(x => x.MembershipDate == joined)), Times.Once);
+    }
+
+    [Fact]
+    public async Task NextOfKinSearch_ShowsProgressThenConfirmsSelection()
+    {
+        members.Setup(m => m.IsMemberRegistrationComplete(memberId))
+            .ReturnsAsync((false, new MemberRead { Id = memberId, MembershipDate = new DateTime(2026, 12, 5) }));
+        var lookup = new TaskCompletionSource<NextOfKinContact[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        members.Setup(m => m.FindNextOfKinAsync("Alex", It.IsAny<CancellationToken>())).Returns(lookup.Task);
+
+        var page = Render<CreateMember>();
+        page.Find("#kin-search").Change("Alex");
+        var searching = page.FindAll("button").Single(button => button.TextContent.Trim() == "Search")
+            .ClickAsync(new MouseEventArgs());
+        page.WaitForAssertion(() =>
+        {
+            var searchButton = page.FindAll("button").Single(button => button.TextContent.Trim() == "Searching...");
+            Assert.True(searchButton.HasAttribute("disabled"));
+        });
+
+        lookup.SetResult([new NextOfKinContact(Guid.NewGuid(), "Alex Member", "07123456780")]);
+        await searching;
+        page.FindAll("button").Single(button => button.TextContent.Contains("Use Alex Member")).Click();
+        Assert.Contains("Contact selected: Alex Member", page.Find("[role=status]:has(.alert-success)").TextContent);
     }
 
     [Fact]

@@ -4,6 +4,8 @@ namespace TogoleseSolidarity.Domain.Interfaces
 {
     public interface IMemberRepository
     {
+        Task<IReadOnlyList<Member>> FindNextOfKinAsync(Guid requesterId, string name, CancellationToken cancellationToken, Guid? selectedId = null);
+        Task<bool> SetNextOfKinSharingAsync(Guid memberId, bool enabled, CancellationToken cancellationToken);
         Task<IEnumerable<Member>> GetMembersAsync(string? filter, int pageNumber, int pageSize);
         Task<Member?> GetMemberByIdAsync(Guid id);
         Task<Member?> RetrieveMember(string firsname, string lastname);

@@ -67,19 +67,24 @@ public class LoginDisplayComponent : ComponentBase
 
         loggedMemberId = memberId;
 
-        (bool isCompleted, MemberRead memberRead) =
+        (bool isCompleted, MemberRead? memberRead) =
             await IsMemberRegistrationComplete(loggedMemberId);
+
+        if (memberRead is null)
+            return;
 
         if (!isCompleted)
         {
-            RedirectToCreateMemberPage();
+            if (!IsCurrentPage("/createmember"))
+                RedirectToCreateMemberPage();
             return;
         }
 
-        RedirectToMemberDetailPage(loggedMemberId);
+        if (IsCurrentPage("/") || IsCurrentPage("/authentication/login") || IsCurrentPage("/createmember"))
+            RedirectToMemberDetailPage(loggedMemberId);
     }
 
-    private async Task<(bool, MemberRead)> IsMemberRegistrationComplete(Guid? memberId)
+    private async Task<(bool, MemberRead?)> IsMemberRegistrationComplete(Guid? memberId)
     {
         (bool isComplete, MemberRead? member) = await MemberService.IsMemberRegistrationComplete(memberId);
         return (isComplete, member);
@@ -94,4 +99,7 @@ public class LoginDisplayComponent : ComponentBase
     {
         Navigation.NavigateTo($"/memberdetail/{id}/edit");
     }
+
+    private bool IsCurrentPage(string path) =>
+        string.Equals(new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/'), path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
 }

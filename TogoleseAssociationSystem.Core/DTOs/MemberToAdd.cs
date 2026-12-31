@@ -4,6 +4,7 @@ namespace TogoleseSolidarity.Core.DTOs;
 
 public class MemberToAdd
 {
+    public Guid? SelectedNextOfKinId { get; set; }
     [Required(ErrorMessage = "Title is required")]
     public string? Title { get; set; }
 

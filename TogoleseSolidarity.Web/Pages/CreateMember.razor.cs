@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using System.Security.Claims;
+using System.Text.Json;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
 
@@ -38,6 +39,63 @@ public class CreateMemberComponent : ComponentBase, IDisposable
     protected bool IsProfileCompletionRequired { get; private set; }
     protected string? ProfileLoadError { get; private set; }
     private bool subscribedToAlerts;
+    private readonly CancellationTokenSource lifetime = new();
+    protected string KinSearch { get; set; } = "";
+    protected string? KinSearchMessage { get; private set; }
+    protected NextOfKinContact[] KinMatches { get; private set; } = [];
+    protected bool IsSearchingKin { get; private set; }
+    [Inject] private ILogger<CreateMemberComponent> Logger { get; set; } = null!;
+
+    protected async Task SearchKinAsync()
+    {
+        if (IsSearchingKin || isSubmitting) return;
+        var term = string.Join(' ', KinSearch.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        KinMatches = [];
+        if (term.Length < 3)
+        {
+            KinSearchMessage = "Enter at least 3 characters of the member's name to search.";
+            return;
+        }
+
+        IsSearchingKin = true;
+        KinSearchMessage = null;
+        try
+        {
+            KinMatches = await MemberService.FindNextOfKinAsync(term, lifetime.Token);
+            if (KinMatches.Length == 0)
+                KinSearchMessage = "No shareable contact matched. Check the name or enter the contact manually.";
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Next-of-kin search could not be completed.");
+            KinSearchMessage = "Search is unavailable. Try again or enter the contact manually.";
+        }
+        finally
+        {
+            IsSearchingKin = false;
+        }
+    }
+
+    protected void SelectKin(NextOfKinContact contact)
+    {
+        if (Member is null || isSubmitting) return;
+        Member.SelectedNextOfKinId = contact.Id;
+        Member.NextOfKin = contact.FullName;
+        Member.NextOfKinContact = contact.Telephone;
+        KinMatches = [];
+        KinSearchMessage = null;
+    }
+
+    protected void ClearSelectedKin()
+    {
+        if (Member is null || isSubmitting) return;
+        Member.SelectedNextOfKinId = null;
+        Member.NextOfKin = null;
+        Member.NextOfKinContact = null;
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -235,6 +293,8 @@ public class CreateMemberComponent : ComponentBase, IDisposable
 
     public void Dispose()
     {
+        lifetime.Cancel();
+        lifetime.Dispose();
         AlertService.OnAlert -= HandleAlert;
         GC.SuppressFinalize(this);
     }

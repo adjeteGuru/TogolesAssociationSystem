@@ -36,6 +36,8 @@ public class AdministratorNavigationTests : BunitContext
 
         var menu = Render<NavMenu>();
         Assert.Single(menu.FindAll("a[href='/administrators']"));
+        Assert.Equal("/memberlist", menu.Find("a.navbar-brand").GetAttribute("href"));
+        Assert.Equal("/memberlist", menu.FindAll("a").Single(link => link.TextContent.Trim() == "Home").GetAttribute("href"));
     }
 
     [Fact]
@@ -46,6 +48,8 @@ public class AdministratorNavigationTests : BunitContext
 
         var menu = Render<NavMenu>();
         Assert.Empty(menu.FindAll("a[href='/administrators']"));
+        Assert.Equal("/memberdetail", menu.Find("a.navbar-brand").GetAttribute("href"));
+        Assert.Equal("/memberdetail", menu.FindAll("a").Single(link => link.TextContent.Trim() == "Home").GetAttribute("href"));
     }
 
     [Fact]

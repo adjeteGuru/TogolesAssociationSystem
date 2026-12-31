@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using TogoleseSolidarity.Application.DTOs;
 using TogoleseSolidarity.Application.Mapping;
@@ -187,7 +188,7 @@ public class MemberController(
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<MemberRead>> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd)
+    public async Task<ActionResult<MemberRead>> CreateNewMemberAsync([FromBody] MemberToAdd memberToAdd, CancellationToken cancellationToken = default)
     {
         if (memberToAdd is null)
         {
@@ -215,6 +216,17 @@ public class MemberController(
                     !string.Equals(currentMember.Email, memberToAdd.Email.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
                     return Forbid();
+                }
+
+                if (memberToAdd.SelectedNextOfKinId is Guid selectedId)
+                {
+                    var contacts = await memberService.FindNextOfKinAsync(currentMember.Id, memberToAdd.NextOfKin?.Trim() ?? "", cancellationToken, selectedId);
+                    var contact = contacts.SingleOrDefault();
+                    if (contact is null)
+                        return Problem(statusCode: StatusCodes.Status409Conflict, detail: "This contact is no longer available. Search again or choose manual entry.");
+
+                    memberToAdd.NextOfKin = $"{contact.FirstName?.Trim()} {contact.LastName?.Trim()}";
+                    memberToAdd.NextOfKinContact = contact.Telephone;
                 }
 
                 // Profile completion updates only the authenticated member. Keep
@@ -266,6 +278,40 @@ public class MemberController(
             logger.LogError("Error creating new member. Error: {ErrorMessage}", ex.Message);
             return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while processing your request.");
         }
+    }
+
+    /// <summary>Finds opted-in, active next-of-kin contacts by a first name, surname or full name prefix.</summary>
+    [Authorize]
+    [HttpGet("next-of-kin")]
+    [EnableRateLimiting("NextOfKinLookup")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<NextOfKinContactResponse[]>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<NextOfKinContactResponse[]>> FindNextOfKinAsync(
+        [FromQuery] string name, CancellationToken cancellationToken)
+    {
+        if (GetCurrentMemberId() is not Guid requesterId) return Forbid();
+        name = string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (name.Length is < 3 or > 200)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: "Enter 3 to 200 characters of the member's name.");
+
+        var matches = await memberService.FindNextOfKinAsync(requesterId, name, cancellationToken);
+        return Ok(matches.Select(m => new NextOfKinContactResponse(m.Id,
+            $"{m.FirstName?.Trim()} {m.LastName?.Trim()}", m.Telephone!)).ToArray());
+    }
+
+    /// <summary>Updates the signed-in member's own next-of-kin contact sharing preference.</summary>
+    [Authorize]
+    [HttpPut("next-of-kin/sharing")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetNextOfKinSharingAsync(UpdateNextOfKinSharingRequest request, CancellationToken cancellationToken)
+    {
+        if (GetCurrentMemberId() is not Guid memberId) return Forbid();
+        if (request.Enabled is not bool enabled)
+            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: "Specify whether to share your contact details.");
+
+        return await memberService.SetNextOfKinSharingAsync(memberId, enabled, cancellationToken)
+            ? NoContent()
+            : Problem(statusCode: StatusCodes.Status404NotFound, detail: "Your active member profile was not found.");
     }
 
     [Authorize(Policy = "AdminPrivilege")]

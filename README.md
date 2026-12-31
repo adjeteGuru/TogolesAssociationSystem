@@ -89,6 +89,11 @@ and subsequent indexes. Never place secrets in frontend configuration. See
 [FLY_TRIAL.md](FLY_TRIAL.md) for the existing API URL override and trial safeguards.
 Each community's privacy notice is a draft and requires review before launch.
 
+Set `FacebookUrl`, `XUrl`, and `InstagramUrl` on the selected community to
+configure the footer. For the Togo profile, omit a URL to keep its existing
+default or use an empty string to hide it. URLs must use HTTPS and cannot include
+credentials. Verify that each URL opens the intended community profile.
+
 Administrators can enable optional event campaigns under Campaign Settings after
 the database schema has been updated. Event campaigns have a fixed GBP contribution
 and no member claim. Active members who join before the event date are eligible,
@@ -98,3 +103,55 @@ manually. Disabling the feature prevents new events but preserves existing histo
 The checked-in migrations target SQL Server. PostgreSQL remains disabled until its
 separate initial migration and real-database tests are completed; see
 [PostgreSQL trial guidance](TogoleseSolidarity.PostgreSqlMigrations/README.md).
+
+### Member profile reliability
+
+The member profile retries a failed read once for a network failure, timeout or
+HTTP 408, 502, 503 or 504, unless the server sends `Retry-After`. A failed
+contribution-history page keeps the last loaded page visible and lets the user
+retry the requested page. Leaving a profile cancels its pending read and hides
+the previous member's details. Profile updates are not retried automatically.
+If an update cannot be confirmed, refresh and check it before trying again.
+Preventing duplicate submissions in one page does not prevent conflicts across
+separate sessions.
+
+### Next-of-kin lookup during registration
+
+After sign-in, the profile completion form can search by the start of a first
+name, surname or full name (at least three characters). Only active members who
+have opted in through their own profile appear. Select a match to fill the
+contact fields, then enter the relationship separately. If there is no suitable
+match, enter the contact manually. Sharing is off by default. Saved details are
+a snapshot, not an update to the other member's profile.
+
+Apply the `NextOfKinContactSharing` migration to the SQL Server application
+database before deploying to SQL Server. This is not a PostgreSQL migration.
+
+## Local browser journey tests
+
+These opt-in tests use Windows SQL Server LocalDB (`MSSQLLocalDB`), the .NET SDK,
+the ASP.NET Core HTTPS development certificate, and Playwright's Chromium. They
+create a uniquely named `TogoBrowserTest_<guid>` database, apply the SQL Server
+migrations, and seed synthetic accounts and campaign data. Do not point the tests
+at a real database.
+
+From the repository root in PowerShell:
+
+```powershell
+dotnet build .\TogoleseSolidarity.API.Integration.Tests\TogoleseSolidarity.API.Integration.Tests.csproj
+.\TogoleseSolidarity.API.Integration.Tests\bin\Debug\net10.0\playwright.ps1 install chromium
+dotnet dev-certs https --check
+dotnet publish .\TogoleseSolidarity.Web\TogoleseSolidarity.Web.csproj --no-restore -c Debug -o .\TogoleseSolidarity.Web\bin\BrowserTests\publish
+$env:TOGO_BROWSER_TESTS = '1'
+dotnet test .\TogoleseSolidarity.API.Integration.Tests\TogoleseSolidarity.API.Integration.Tests.csproj --no-restore --filter 'FullyQualifiedName~BrowserJourneysTests'
+Remove-Item Env:\TOGO_BROWSER_TESTS
+```
+
+Republish after changing the frontend. The tests normally delete their generated
+database even if a test fails; inspect any database left by an interrupted process
+before deleting it manually.
+
+The browser journeys cover registration, both next-of-kin entry paths, sign-in,
+profile updates, access restrictions, and creating and viewing disability,
+memorial, and event campaigns. They do not verify campaign closure, payments,
+production CORS or certificate trust, or PostgreSQL compatibility.

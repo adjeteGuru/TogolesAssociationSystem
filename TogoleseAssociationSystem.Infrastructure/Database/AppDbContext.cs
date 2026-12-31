@@ -31,11 +31,10 @@ public class AppDbContext : DbContext
             .HasForeignKey(c => c.MemberId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Keep the existing SQL Server model unchanged. PostgreSQL uses a stable seed
-        // so that a new model does not generate data updates every day.
+        // Match the migration seed dates instead of changing the model each day.
         var seedMembershipDate = Database.IsNpgsql()
             ? new DateTime(2026, 3, 8)
-            : DateTime.Today;
+            : new DateTime(2026, 3, 8, 0, 0, 0, DateTimeKind.Local);
         builder.Entity<Member>()
             .HasData(
             new Member

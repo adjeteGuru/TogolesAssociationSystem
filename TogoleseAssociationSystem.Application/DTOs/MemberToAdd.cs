@@ -2,6 +2,7 @@
 
 public class MemberToAdd
 {
+    public Guid? SelectedNextOfKinId { get; set; }
     public string? Title { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;

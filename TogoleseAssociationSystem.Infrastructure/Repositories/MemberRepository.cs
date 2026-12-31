@@ -151,6 +151,36 @@ public class MemberRepository(
 
     public Task UpdateMember(Member member) => UpdateMemberCore(member, false);
 
+    public async Task<IReadOnlyList<Member>> FindNextOfKinAsync(Guid requesterId, string name, CancellationToken cancellationToken, Guid? selectedId = null)
+    {
+        var normalizedName = name.ToUpperInvariant();
+        var candidates = dbContext.Members.AsNoTracking()
+            .Where(m => m.IsActive && m.SharesNextOfKinContact && m.Id != requesterId &&
+                m.Telephone != null && m.Telephone.Trim() != "" &&
+                m.FirstName != null && m.FirstName.Trim() != "" && m.LastName != null && m.LastName.Trim() != "")
+            .Select(m => new { m.Id, FirstName = m.FirstName!.Trim(), LastName = m.LastName!.Trim(), m.Telephone });
+        var matches = selectedId is Guid id
+            ? candidates.Where(m => m.Id == id && (m.FirstName + " " + m.LastName).ToUpper() == normalizedName)
+            : candidates.Where(m => m.FirstName.ToUpper().StartsWith(normalizedName) ||
+                m.LastName.ToUpper().StartsWith(normalizedName) ||
+                (m.FirstName + " " + m.LastName).ToUpper().StartsWith(normalizedName));
+
+        return await matches
+            .OrderBy(m => m.LastName).ThenBy(m => m.FirstName).ThenBy(m => m.Id).Take(10)
+            .Select(m => new Member { Id = m.Id, FirstName = m.FirstName, LastName = m.LastName, Telephone = m.Telephone })
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> SetNextOfKinSharingAsync(Guid memberId, bool enabled, CancellationToken cancellationToken)
+    {
+        var member = await dbContext.Members.AsTracking()
+            .SingleOrDefaultAsync(m => m.Id == memberId && m.IsActive, cancellationToken);
+        if (member is null) return false;
+        member.SharesNextOfKinContact = enabled;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public Task UpdateMemberWithStatus(Member member) => UpdateMemberCore(member, true);
 
     private async Task UpdateMemberCore(Member member, bool updateStatus)
@@ -177,6 +207,7 @@ public class MemberRepository(
             dbContext.Members.Update(member);
             // A detached or cached entity can contain an obsolete privilege value.
             dbContext.Entry(member).Property(m => m.IsAdmin).IsModified = false;
+            dbContext.Entry(member).Property(m => m.SharesNextOfKinContact).IsModified = false;
             if (!updateStatus) dbContext.Entry(member).Property(m => m.IsActive).IsModified = false;
             await SaveChangesAsync();
             if (transaction != null) await transaction.CommitAsync();

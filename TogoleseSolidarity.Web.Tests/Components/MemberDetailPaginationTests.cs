@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Security.Claims;
 using Bunit;
@@ -28,19 +29,19 @@ public class MemberDetailPaginationTests : BunitContext
         Services.AddSingleton(Mock.Of<IAlertService>());
         Services.AddSingleton(Mock.Of<ICampaignService>());
 
-        _members.Setup(x => x.IsMemberRegistrationComplete(It.IsAny<Guid?>()))
-            .ReturnsAsync((true, new MemberRead { Id = _id }));
-        _members.Setup(x => x.GetMemberByIdAsync(It.IsAny<Guid?>(), It.IsAny<int>(), It.IsAny<int>()))
-            .ReturnsAsync((Guid? id, int page, int size) =>
+        _members.Setup(x => x.GetMemberProfileAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, int page, int size, CancellationToken token) =>
             {
                 _requests.Add((page, size));
-                return new MemberRead
+                return (new MemberRead
                 {
                     Id = _id, FirstName = "Test", LastName = "Member",
+                    Title = "Mr", NextOfKin = "Contact", NextOfKinContact = "07000000000",
+                    Relationship = "Family", MembershipDate = new DateTime(2020, 1, 1),
                     CurrentPage = page, PageSize = size, TotalContributionsCount = _total,
                     TotalPages = (int)Math.Ceiling((double)_total / size),
                     Memberships = _total == 0 ? [] : [new ContributionReadDto { CampaignName = $"Contribution page {page}" }]
-                };
+                }, HttpStatusCode.OK);
             });
     }
 
@@ -89,8 +90,8 @@ public class MemberDetailPaginationTests : BunitContext
     [Fact]
     public async Task PendingPageLoad_DisablesControls_AndIgnoresRapidPaginationEvents()
     {
-        var pending = new TaskCompletionSource<MemberRead?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _members.Setup(x => x.GetMemberByIdAsync(_id, 2, 20))
+        var pending = new TaskCompletionSource<(MemberRead?, HttpStatusCode)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _members.Setup(x => x.GetMemberProfileAsync(_id, 2, 20, It.IsAny<CancellationToken>()))
             .Callback(() => _requests.Add((2, 20)))
             .Returns(pending.Task);
 
@@ -124,12 +125,14 @@ public class MemberDetailPaginationTests : BunitContext
 
         Assert.True(Number(page, 2).HasAttribute("disabled"));
 
-        pending.SetResult(new MemberRead
+        pending.SetResult((new MemberRead
         {
             Id = _id, FirstName = "Test", LastName = "Member", CurrentPage = 2, PageSize = 20,
+            Title = "Mr", NextOfKin = "Contact", NextOfKinContact = "07000000000",
+            Relationship = "Family", MembershipDate = new DateTime(2020, 1, 1),
             TotalContributionsCount = 45, TotalPages = 3,
             Memberships = [new ContributionReadDto { CampaignName = "Contribution page 2" }]
-        });
+        }, HttpStatusCode.OK));
         await click;
         page.WaitForAssertion(() => Assert.Contains("Contribution page 2", page.Markup));
         Assert.Contains("21 - 40", page.Find(".pagination-info").TextContent);
@@ -140,6 +143,33 @@ public class MemberDetailPaginationTests : BunitContext
         Next(page).Click();
         page.WaitForAssertion(() => Assert.Contains("Contribution page 3", page.Markup));
         Assert.Equal((3, 20), _requests.Last());
+    }
+
+    [Fact]
+    public void FailedPageLoad_KeepsDisplayedPageAndRetriesTheRequestedPage()
+    {
+        _members.SetupSequence(x => x.GetMemberProfileAsync(_id, 2, 20, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((null, HttpStatusCode.ServiceUnavailable))
+            .ReturnsAsync((new MemberRead
+            {
+                Id = _id, Title = "Mr", NextOfKin = "Contact", NextOfKinContact = "07000000000",
+                Relationship = "Family", MembershipDate = new DateTime(2020, 1, 1),
+                CurrentPage = 2, PageSize = 20, TotalContributionsCount = 45, TotalPages = 3,
+                Memberships = [new ContributionReadDto { CampaignName = "Contribution page 2" }]
+            }, HttpStatusCode.OK));
+
+        var page = RenderPage();
+        Next(page).Click();
+
+        Assert.Contains("The service is busy", page.Find("[role='alert']").TextContent);
+        Assert.Contains("Contribution page 1", page.Markup);
+        Assert.Contains("1 - 20", page.Find(".pagination-info").TextContent);
+        page.Find("[role='alert'] button").Click();
+
+        Assert.Empty(page.FindAll("[role='alert']"));
+        Assert.Contains("Contribution page 2", page.Markup);
+        Assert.Contains("21 - 40", page.Find(".pagination-info").TextContent);
+        _members.Verify(x => x.GetMemberProfileAsync(_id, 2, 20, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]

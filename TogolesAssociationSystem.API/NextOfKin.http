@@ -1,0 +1,20 @@
+@baseUrl = https://localhost:7203
+@accessToken = replace-with-a-local-test-account-token
+
+### Find opted-in active members whose first name, surname or full name starts with this text
+GET {{baseUrl}}/api/v1/members/next-of-kin?name=Mem
+Authorization: Bearer {{accessToken}}
+
+### Opt in using the signed-in member's own account
+PUT {{baseUrl}}/api/v1/members/next-of-kin/sharing
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "enabled": true }
+
+### Opt out again
+PUT {{baseUrl}}/api/v1/members/next-of-kin/sharing
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "enabled": false }

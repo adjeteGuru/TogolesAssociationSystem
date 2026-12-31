@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
+using System.Net;
 using System.Security.Claims;
 using TogoleseSolidarity.Core.DTOs;
 using TogoleseSolidarity.Core.ServiceProvider.Interfaces;
@@ -21,10 +21,44 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     [Parameter] public bool IsAlertVisible { get; set; }
     public MemberRead? Member { get; set; }
     protected bool IsCurrentUserAdmin { get; private set; }
+    protected bool IsOwnProfile => Member?.Id == loggedMemberId;
+    protected bool IsSavingKinSharing { get; private set; }
+    protected string? KinSharingMessage { get; private set; }
+    protected bool KinSharingSaved { get; private set; }
+
+    protected async Task ToggleKinSharingAsync()
+    {
+        if (Member is not { } member || !IsOwnProfile || IsSavingKinSharing) return;
+        bool enabled = !member.SharesNextOfKinContact;
+        IsSavingKinSharing = true;
+        KinSharingMessage = null;
+        KinSharingSaved = false;
+        try
+        {
+            bool saved = await MemberService.SetNextOfKinSharingAsync(enabled);
+            if (!ReferenceEquals(Member, member)) return;
+            if (saved) member.SharesNextOfKinContact = enabled;
+            KinSharingSaved = saved;
+            KinSharingMessage = saved ? "Sharing preference saved." : "Sharing preference could not be saved. Try again.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            Logger.LogWarning(ex, "Saving next-of-kin contact sharing could not be confirmed.");
+            if (ReferenceEquals(Member, member))
+                KinSharingMessage = "The change could not be confirmed. Refresh your profile before trying again.";
+        }
+        finally
+        {
+            IsSavingKinSharing = false;
+        }
+    }
     protected bool IsConfirmingTemporaryPasswordReset { get; private set; }
     protected bool IsIssuingTemporaryPassword { get; private set; }
     protected string? IssuedTemporaryPassword { get; private set; }
     protected DateTime? TemporaryPasswordExpiresAt { get; private set; }
+    protected string? ProfileLoadError { get; private set; }
+    protected string? ProfileUpdateError { get; private set; }
+    protected bool CanRetryProfileLoad => _retryPage.HasValue;
     protected decimal TotalCount { get; private set; } = 0;
     protected bool isSubmitting = false;
 
@@ -35,20 +69,15 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     protected int totalContributions = 0;
     protected bool isLoadingPage = false;
 
-    private readonly object _loadLock = new();
+    private readonly SemaphoreSlim _loadLock = new(1, 1);
     private readonly object _ctsLock = new();
     private CancellationTokenSource _cts = new();
-    private bool _hasLoaded = false;
-    private bool _isLoading = false;
+    private int _parametersVersion;
     private Guid _currentLoadedId = Guid.Empty;
     private bool _disposed = false;
     private bool _subscribedToEvents = false;
     private Guid loggedMemberId;
-
-    // Prevent re-entrant navigation/loads and throttling loops
-    private string _lastNavigationUri = string.Empty;
-    private DateTime? _lastLoadFailedAt;
-    private readonly TimeSpan _loadFailureCooldown = TimeSpan.FromSeconds(5);
+    private (int Number, int Size)? _retryPage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -99,7 +128,6 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         if (_subscribedToEvents) return;
 
         AlertService.OnAlert += HandleAlert;
-        Navigation.LocationChanged += OnLocationChanged;
         _subscribedToEvents = true;
     }
 
@@ -108,7 +136,6 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         if (!_subscribedToEvents) return;
 
         try { AlertService.OnAlert -= HandleAlert; } catch { }
-        try { Navigation.LocationChanged -= OnLocationChanged; } catch { }
 
         _subscribedToEvents = false;
     }
@@ -141,11 +168,31 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected override async Task OnParametersSetAsync()
     {
+        int parametersVersion = ++_parametersVersion;
+        Guid targetId = Id;
+        ResetCts();
+        CancellationToken cancellationToken = GetTokenSafely();
         IsAlertVisible = false;
         AlertMessage = string.Empty;
+        ProfileLoadError = null;
+        ProfileUpdateError = null;
+        _retryPage = null;
+        if (targetId == Guid.Empty || targetId != _currentLoadedId)
+        {
+            Member = null;
+            _currentLoadedId = Guid.Empty;
+            currentPage = 1;
+            totalPages = 1;
+            totalContributions = 0;
+            TotalCount = 0;
+            IsConfirmingTemporaryPasswordReset = false;
+            IssuedTemporaryPassword = null;
+            TemporaryPasswordExpiresAt = null;
+        }
 
         AuthenticationState authState = await AuthenticationState.GetAuthenticationStateAsync();
 
+        if (parametersVersion != _parametersVersion || _disposed) return;
         ClaimsPrincipal user = authState.User;
 
         if (user.Identity?.IsAuthenticated != true)
@@ -166,186 +213,121 @@ public class MemberDetailComponent : ComponentBase, IDisposable
             return;
         }
 
-        // Resolve current member
-        if (Id == Guid.Empty)
+        if (targetId == Guid.Empty)
         {
-            (bool _, MemberRead? loggedMember) = await IsMemberRegistrationComplete(loggedMemberId);
-
-            if (loggedMember is null)
-            {
-                Navigation.NavigateTo("/login", true);
-                return;
-            }
-
-            Id = loggedMember.Id;
+            targetId = loggedMemberId;
+            Id = targetId;
         }
 
-        // Validate target member
-        (bool isCompleted, MemberRead? memberRead) = await IsMemberRegistrationComplete(Id);
-
-        if (memberRead is null)
+        if (_currentLoadedId != targetId || Member == null)
         {
-            Navigation.NavigateTo("/login", true);
-            return;
-        }
-
-        if (!isCompleted && !Navigation.Uri.Contains("/createmember", StringComparison.OrdinalIgnoreCase))
-        {
-            Navigation.NavigateTo("/createmember");
-            return;
-        }
-
-        if (_currentLoadedId != Id || Member == null)
-        {
-            ResetCts();
-            await SafeLoadMemberAsync(GetTokenSafely());
+            await SafeLoadMemberAsync(cancellationToken, targetId);
         }
     }
 
-    private async Task<(bool, MemberRead?)> IsMemberRegistrationComplete(Guid? memberId)
+    protected async Task RetryProfileLoadAsync()
     {
-        return await MemberService.IsMemberRegistrationComplete(memberId);
-    }
+        if (isLoadingPage || _retryPage is not { } page) return;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender && !_hasLoaded)
-        {
-            _hasLoaded = true;
-
-            // Don't attempt to load member data if user is not authenticated.
-            // OnInitializedAsync/OnParametersSetAsync already redirect unauthenticated users to /login,
-            // but OnAfterRenderAsync may still run and trigger a load which can cause a subsequent
-            // navigation (e.g. to /notfound) that overrides the login redirect. Check auth state here
-            // and skip the load when not authenticated.
-            try
-            {
-                AuthenticationState authState = await AuthenticationState.GetAuthenticationStateAsync();
-                if (authState.User.Identity?.IsAuthenticated != true)
-                {
-                    return;
-                }
-            }
-            catch
-            {
-                // If we cannot determine auth state, avoid loading to be safe.
-                return;
-            }
-
-            await SafeLoadMemberAsync(GetTokenSafely());
-        }
+        (currentPage, pageSize) = page;
+        _retryPage = null;
+        ResetCts();
+        await SafeLoadMemberAsync(GetTokenSafely());
     }
 
     // Safe wrapper to ensure only one load runs at a time and respects cancellation.
-    private async Task SafeLoadMemberAsync(CancellationToken cancellationToken)
+    private async Task SafeLoadMemberAsync(CancellationToken cancellationToken, Guid? targetId = null)
     {
-        // prevent overlapping loads
-        lock (_loadLock)
+        Guid memberId = targetId ?? Id;
+        try
         {
-            if (_isLoading) return;
-            _isLoading = true;
+            await _loadLock.WaitAsync(cancellationToken);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
 
         try
         {
-            await LoadMemberAsync(cancellationToken);
+            await LoadMemberAsync(cancellationToken, memberId);
         }
         finally
         {
-            lock (_loadLock) { _isLoading = false; }
+            _loadLock.Release();
         }
     }
 
-    private async Task LoadMemberAsync(CancellationToken cancellationToken)
+    private async Task LoadMemberAsync(CancellationToken cancellationToken, Guid memberId)
     {
-        if (cancellationToken.IsCancellationRequested) return;
+        if (cancellationToken.IsCancellationRequested || _disposed) return;
 
-        // If recent load failed, avoid immediate retry to prevent tight loop
-        if (_lastLoadFailedAt.HasValue && DateTime.UtcNow - _lastLoadFailedAt.Value < _loadFailureCooldown)
-        {
-            return;
-        }
-
+        isLoadingPage = true;
+        ProfileLoadError = null;
+        _retryPage = null;
         try
         {
-            try
+            var (member, status) = await MemberService.GetMemberProfileAsync(memberId, currentPage, pageSize, cancellationToken);
+            if (cancellationToken.IsCancellationRequested || _disposed) return;
+            if (member is null)
             {
-                isLoadingPage = true;
-                MemberRead? member = await MemberService.GetMemberByIdAsync(Id, currentPage, pageSize); // service will return null for 404
-                if (member is null)
-                {
-                    AlertService.ShowAlert($"Member with id {Id} not found (404). Redirecting...");
-                    if (!Navigation.Uri.EndsWith("/notfound", StringComparison.OrdinalIgnoreCase))
-                    {
-                        Navigation.NavigateTo("/notfound");
-                    }
-                    return;
-                }
-
-                Member = member;
-
-                // Extract pagination info
-                totalContributions = member.TotalContributionsCount;
-                totalPages = member.TotalPages;
-                currentPage = member.CurrentPage;
-
-                // The API now returns filtered memberships (excluding zero amounts) and calculated total
-                // No need for client-side filtering or calculation anymore!
-                TotalCount = member.TotalContributions;
-
-                _currentLoadedId = Id;
-                _lastLoadFailedAt = null;
-            }
-            catch (HttpRequestException hx)
-            {
-                _lastLoadFailedAt = DateTime.UtcNow;
-                AlertService.ShowAlert($"Server error while loading member: {hx.Message}");
-            }
-            catch (Exception ex)
-            {
-                _lastLoadFailedAt = DateTime.UtcNow;
-                AlertService.ShowAlert($"Failed to load member: {ex.Message}");
-            }
-            finally
-            {
-                isLoadingPage = false;
+                ShowProfileLoadError(status);
+                return;
             }
 
-            await InvokeAsync(StateHasChanged);
+            if (!member.IsRegistrationComplete() && !Navigation.Uri.Contains("/createmember", StringComparison.OrdinalIgnoreCase))
+            {
+                Navigation.NavigateTo("/createmember");
+                return;
+            }
+
+            Member = member;
+            totalContributions = member.TotalContributionsCount;
+            totalPages = member.TotalPages;
+            currentPage = member.CurrentPage;
+            pageSize = member.PageSize > 0 ? member.PageSize : pageSize;
+            TotalCount = member.TotalContributions;
+            _currentLoadedId = memberId;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || _disposed)
         {
-            // expected when cancellation occurs; swallow
-            isLoadingPage = false;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException
+            or InvalidDataException or Newtonsoft.Json.JsonException)
         {
-            _lastLoadFailedAt = DateTime.UtcNow;
-            AlertMessage = $"Failed to load member: {ex.Message}";
+            Logger.LogWarning(ex, "Failed to load member profile {MemberId}.", memberId);
+            if (!cancellationToken.IsCancellationRequested && !_disposed)
+                ShowProfileLoadError((ex as HttpRequestException)?.StatusCode);
+        }
+        finally
+        {
             isLoadingPage = false;
-            try { AlertService.ShowAlert(AlertMessage); } catch { /* ignore alert errors */ }
-            await InvokeAsync(StateHasChanged);
         }
     }
 
-    // LocationChanged must be sync; use InvokeAsync to call the async loader.
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    private void ShowProfileLoadError(HttpStatusCode? status)
     {
-        // Cancel any inflight loads and create a fresh token
-        ResetCts();
-
-        // If navigation did not actually change, ignore to avoid loops
-        string currentUri = Navigation.Uri;
-        if (string.Equals(_lastNavigationUri, currentUri, StringComparison.OrdinalIgnoreCase))
+        ProfileLoadError = status switch
         {
+            HttpStatusCode.Unauthorized => "Sign in again to view this member profile.",
+            HttpStatusCode.Forbidden => "You do not have permission to view this member profile.",
+            HttpStatusCode.NotFound => "This member profile was not found. Check the address or contact an administrator.",
+            HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable => "The service is busy. Wait a moment, then try again.",
+            HttpStatusCode.RequestTimeout or HttpStatusCode.GatewayTimeout => "The profile request timed out. Try again.",
+            HttpStatusCode code when (int)code >= 500 => "The profile service is unavailable. Try again later.",
+            _ => "The member profile could not be loaded. Check your connection and try again."
+        };
+
+        if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound)
+        {
+            Member = null;
+            _currentLoadedId = Guid.Empty;
             return;
         }
-        _lastNavigationUri = currentUri;
 
-        _ = InvokeAsync(async () =>
+        _retryPage = (currentPage, pageSize);
+        if (Member is { } member)
         {
-            await SafeLoadMemberAsync(GetTokenSafely());
-        });
+            currentPage = member.CurrentPage;
+            pageSize = member.PageSize > 0 ? member.PageSize : pageSize;
+        }
     }
 
     protected async Task GoBack() => await JSRuntime.InvokeVoidAsync("history.back");
@@ -367,16 +349,19 @@ public class MemberDetailComponent : ComponentBase, IDisposable
     {
         if (!IsCurrentUserAdmin || Member is null || IsIssuingTemporaryPassword) return;
 
+        Guid memberId = Member.Id;
+        int parametersVersion = _parametersVersion;
         IsConfirmingTemporaryPasswordReset = false;
         IsIssuingTemporaryPassword = true;
         IssuedTemporaryPassword = null;
         TemporaryPasswordExpiresAt = null;
         try
         {
-            AdminTemporaryPasswordResetResponse? result = await MemberService.IssueTemporaryPasswordResetAsync(Member.Id);
+            AdminTemporaryPasswordResetResponse? result = await MemberService.IssueTemporaryPasswordResetAsync(memberId);
+            if (_disposed || parametersVersion != _parametersVersion) return;
             if (result is null)
             {
-                AlertService.ShowAlert("Could not issue the temporary password. Confirm you have administrator access and try again.");
+                AlertService.ShowAlert("The temporary password reset could not be confirmed. Check its status before trying again.");
                 return;
             }
 
@@ -385,8 +370,9 @@ public class MemberDetailComponent : ComponentBase, IDisposable
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Temporary password reset failed for member {MemberId}.", Member.Id);
-            AlertService.ShowAlert("Could not issue the temporary password. Try again or contact support.");
+            Logger.LogError(ex, "Temporary password reset could not be confirmed for member {MemberId}.", memberId);
+            if (!_disposed && parametersVersion == _parametersVersion)
+                AlertService.ShowAlert("The temporary password reset could not be confirmed. Contact support before trying again.");
         }
         finally
         {
@@ -410,9 +396,12 @@ public class MemberDetailComponent : ComponentBase, IDisposable
 
     protected async Task UpdateMemberDetails(MemberRead member)
     {
-        if (member is null) return;
+        if (member is null || isSubmitting || isLoadingPage || !ReferenceEquals(member, Member) || member.Id != Id) return;
 
         isSubmitting = true;
+        int parametersVersion = _parametersVersion;
+        ProfileUpdateError = null;
+        IsAlertVisible = false;
 
         try
         {
@@ -423,7 +412,7 @@ public class MemberDetailComponent : ComponentBase, IDisposable
                 || string.IsNullOrWhiteSpace(member.LastName)
                 || string.IsNullOrWhiteSpace(member.Email))
             {
-                AlertService.ShowAlert("Please fill in all required fields.");
+                ProfileUpdateError = "Please fill in all required fields.";
                 return;
             }
 
@@ -444,22 +433,38 @@ public class MemberDetailComponent : ComponentBase, IDisposable
                 Relationship = member.Relationship
             };
 
-            await MemberService.UpdateMemberDetails(memberUpdateDto);
+            HttpStatusCode status = await MemberService.UpdateMemberDetails(memberUpdateDto);
 
+            if (_disposed || parametersVersion != _parametersVersion) return;
+            if ((int)status is < 200 or >= 300)
+            {
+                ProfileUpdateError = status switch
+                {
+                    HttpStatusCode.BadRequest or HttpStatusCode.UnprocessableEntity => "The update was not saved. Check your details and try again.",
+                    HttpStatusCode.Unauthorized => "The update was not saved. Sign in again before trying to save.",
+                    HttpStatusCode.Forbidden => "You do not have permission to update this profile.",
+                    HttpStatusCode.NotFound => "The update was not saved because this profile could not be found.",
+                    HttpStatusCode.Conflict => "The update was not saved. Refresh the profile and review your changes before trying again.",
+                    HttpStatusCode.TooManyRequests => "The update was not saved. Wait a moment before trying again.",
+                    _ => "The update could not be confirmed. Refresh the profile and check it before trying again."
+                };
+                return;
+            }
             SetAlert($"{member.FirstName} {member.LastName} is updated successfully");
 
             // Reload fresh data after update
             ResetCts();
             await SafeLoadMemberAsync(GetTokenSafely());
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or Newtonsoft.Json.JsonException)
         {
-            AlertService.ShowAlert($"Failed to update member: {ex.Message}");
+            Logger.LogError(ex, "Member profile update could not be confirmed for {MemberId}.", member.Id);
+            if (!_disposed && parametersVersion == _parametersVersion)
+                ProfileUpdateError = "The update could not be confirmed. Refresh the profile and check it before trying again.";
         }
         finally
         {
             isSubmitting = false;
-            await InvokeAsync(StateHasChanged);
         }
     }
 

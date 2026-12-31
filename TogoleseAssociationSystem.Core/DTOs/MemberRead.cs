@@ -4,6 +4,7 @@ namespace TogoleseSolidarity.Core.DTOs;
 
 public class MemberRead
 {
+    public bool SharesNextOfKinContact { get; set; }
     public Guid Id { get; set; }
 
     [Required(ErrorMessage = "Title is required")]
@@ -40,6 +41,13 @@ public class MemberRead
     public int? TotalClaimRemain { get; set; }
     public string FullName => $"{FirstName} {LastName}";
     public decimal TotalContributions { get; set; }
+
+    public bool IsRegistrationComplete() =>
+        !string.IsNullOrEmpty(Title) &&
+        !string.IsNullOrEmpty(NextOfKin) &&
+        !string.IsNullOrEmpty(NextOfKinContact) &&
+        !string.IsNullOrEmpty(Relationship) &&
+        MembershipDate.HasValue;
 
     // Pagination metadata
     public int TotalContributionsCount { get; set; }

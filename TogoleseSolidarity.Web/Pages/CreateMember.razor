@@ -5,7 +5,7 @@
 
 @if (DisplayAlert)
 {
-    <div class="alert alert-success fade-in" role="alert" visibility="@IsVisible">
+    <div class="alert alert-warning fade-in" role="alert" visibility="@IsVisible">
         @AlertMessage
     </div>
 }
@@ -41,6 +41,60 @@
             before providing their details.
         </p>
 
+        <div class="mb-4 rounded-3 border shadow-sm p-3">
+            <label for="kin-search" class="form-label fs-5 fw-bold text-primary">Find an existing member as your next of kin</label>
+            <div class="input-group">
+                <input id="kin-search" class="form-control" @bind="KinSearch" maxlength="200"
+                       placeholder="First name, surname or full name" aria-describedby="kin-search-help" disabled="@(IsSearchingKin || isSubmitting)" />
+                <button type="button" class="btn btn-primary" @onclick="SearchKinAsync"
+                        disabled="@(IsSearchingKin || isSubmitting)">
+                    @if (IsSearchingKin)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span><span>Searching...</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-search me-2" aria-hidden="true"></i><span>Search</span>
+                    }
+                </button>
+            </div>
+            <p id="kin-search-help" class="form-text mb-0">Enter at least 3 characters of their name here, then select Search. Only members who have chosen to share their details can appear. You can also enter a contact manually below.</p>
+            <div role="status">
+                @if (IsSearchingKin)
+                {
+                    <span class="visually-hidden">Searching for a next-of-kin contact.</span>
+                }
+                else if (KinSearchMessage is not null)
+                {
+                    <div class="alert alert-warning d-flex align-items-center gap-2 rounded-3 mt-2 mb-0 py-2 px-3">
+                        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                        <span>@KinSearchMessage</span>
+                    </div>
+                }
+                else if (Member.SelectedNextOfKinId.HasValue && KinMatches.Length == 0)
+                {
+                    <div class="alert alert-success d-flex align-items-center gap-2 rounded-3 mt-2 mb-0 py-2 px-3">
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <span class="fw-semibold">Contact selected: @Member.NextOfKin</span>
+                    </div>
+                }
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var contact in KinMatches)
+                {
+                    <button type="button" class="btn btn-outline-primary mt-2" disabled="@isSubmitting" @onclick="() => SelectKin(contact)">
+                        Use @contact.FullName (@contact.Telephone)
+                    </button>
+                }
+                @if (Member.SelectedNextOfKinId.HasValue)
+                {
+                    <button type="button" class="btn btn-outline-secondary mt-2" disabled="@isSubmitting" @onclick="ClearSelectedKin">
+                        Enter contact manually instead
+                    </button>
+                }
+            </div>
+        </div>
+
         <div class="mb-5 row">
             <div class="form-group col-md-1">
                 <label for="inputCity"><b>Title</b></label>
@@ -64,8 +118,8 @@
                 <ValidationMessage For="() => Member.LastName" />
             </div>
             <div class="form-group col-md-2">
-                <label for="inputState"><b>Next of kin</b></label>
-                <InputText id="FirstName"
+                <label for="NextOfKin"><b>Next of kin</b></label>
+                <InputText id="NextOfKin" readonly="@Member.SelectedNextOfKinId.HasValue"
                            class="form-control form-control-lg"
                            @bind-Value="Member.NextOfKin" />
                 <ValidationMessage For="() => Member.NextOfKin" />
@@ -78,8 +132,8 @@
                 <ValidationMessage For="() => Member.Relationship" />
             </div>
             <div class="form-group col-md-2">
-                <label for="inputZip"><b>Next of kin contact</b></label>
-                <InputText id="Telephone"
+                <label for="NextOfKinContact"><b>Next of kin contact</b></label>
+                <InputText id="NextOfKinContact" readonly="@Member.SelectedNextOfKinId.HasValue"
                            class="form-control form-control-lg"
                            @bind-Value="Member.NextOfKinContact" />
                 <ValidationMessage For="() => Member.NextOfKinContact" />
